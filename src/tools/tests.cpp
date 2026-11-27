@@ -5,10 +5,13 @@
 #include <cstdlib>
 #include <cstring>
 
+#include "content/assets.h"
 #include "content/mesh.h"
 #include "content/pack.h"
 #include "core/args.h"
+#include "core/clock.h"
 #include "core/png.h"
+#include "core/png_decode.h"
 #include "core/rng.h"
 #include "core/tuning.h"
 #include "tools/test_check.h"
@@ -102,6 +105,48 @@ static void testPack(const char* path) {
         }
     }
     SQ_CHECK(meshes >= 30 && clips >= 6);
+    // Every texture decodes to the pixels Pillow read (the pack's CRC-32), the arena reads, the atlas's sprites read.
+    test::g_test = "textures";
+    int textures = 0;
+    double ms = 0;
+    for (int i = 0; i < p.count(); ++i) {
+        const char* name = p.name(i);
+        if (std::strncmp(name, "tex/", 4) != 0) continue;
+        TexEntry t;
+        SQ_CHECK(readTex(p.find(name), t));
+        Image8 im;
+        const double t0 = nowSeconds();
+        const bool ok = decodePng(t.png, t.pngSize, im, name);
+        ms += (nowSeconds() - t0) * 1000.0;
+        SQ_CHECK(ok && im.w == t.w && im.h == t.h && im.channels == t.channels);
+        if (ok && t.crc) SQ_CHECK(crc32(im.pixels, size_t(im.w) * size_t(im.h) * size_t(im.channels)) == t.crc);
+        std::free(im.pixels);
+        ++textures;
+    }
+    std::printf("  textures: %d decoded in %.0f ms, each matching the pixels Pillow read\n", textures, ms);
+    SQ_CHECK(textures >= 11);
+    test::g_test = "arena";
+    ArenaView arena;
+    SQ_CHECK(parseArena(p.find("arena/w01_clearing"), arena, "w01_clearing") && arena.props > 100 && arena.spawners == 16);
+    bool propsKnown = true;
+    for (int i = 0; i < arena.props; ++i) {
+        char mesh[48];
+        std::snprintf(mesh, sizeof mesh, "mesh/%s", arena.prop(i).mesh);
+        propsKnown = propsKnown && p.find(mesh).data != nullptr;
+    }
+    SQ_CHECK(propsKnown);
+    FxSprite sprites[64];
+    const int ns = parseFx(p.find("fx"), sprites, 64);
+    SQ_CHECK(ns >= 20);
+    bool fire = false;
+    for (int i = 0; i < ns; ++i) fire = fire || (!std::strcmp(sprites[i].name, "fire") && sprites[i].frames == 16 && sprites[i].blend == 0);
+    SQ_CHECK(fire);
+    // The inflater on its own: a stored block (zlib's own stored block for "SQ!").
+    test::g_test = "inflate";
+    const u8 stored[] = {0x78, 0x01, 0x01, 0x03, 0x00, 0xFC, 0xFF, 'S', 'Q', '!', 0x01, 0xBF, 0x00, 0xC6};
+    u8 o[32] = {};
+    SQ_CHECK(inflateZlib(stored, sizeof stored, o, 3) && o[0] == 'S' && o[2] == '!');
+    SQ_CHECK(!inflateZlib(stored, sizeof stored - 1, o, 3));
     MeshView hero;
     const PackEntry he = p.find("mesh/hero");
     SQ_CHECK(parseMesh(he.data, he.size, hero, "hero") && hero.findAttach("grip") >= 0 && hero.lods == 2);

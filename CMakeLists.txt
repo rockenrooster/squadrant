@@ -107,7 +107,7 @@ add_custom_target(sq_shaders DEPENDS ${SQ_GEN}/shader_sources.inc)
 find_package(Python3 COMPONENTS Interpreter)
 set(SQ_PACK ${CMAKE_CURRENT_BINARY_DIR}/squadrant.sqpack)
 file(GLOB SQ_CONTENT_INPUTS CONFIGURE_DEPENDS ${SQ_ROOT}/design/*.json ${SQ_ROOT}/design/*.txt ${SQ_ROOT}/assets/mesh/*.sqm
-     ${SQ_ROOT}/assets/anim/*.sqa)
+     ${SQ_ROOT}/assets/anim/*.sqa ${SQ_ROOT}/assets/tex/*.png ${SQ_ROOT}/assets/arena/* ${SQ_ROOT}/assets/fx/*)
 if(Python3_FOUND)
   add_custom_command(OUTPUT ${SQ_PACK}
     COMMAND ${Python3_EXECUTABLE} -I -B ${SQ_ROOT}/tools/content.py --out ${SQ_PACK}
