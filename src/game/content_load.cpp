@@ -325,6 +325,8 @@ void loadAttack(const char* base, AttackDef& a) {
     a.diesAfter = tunf(0, "%s.diesAfter", base) > 0.5f;
     const char* on = textf("%s.on", base);
     a.onLanding = on && !std::strcmp(on, "landing");
+    a.hold = ticks(tunf(0, "%s.seconds", base));
+    a.dragSpeed = speedU(tunf(0, "%s.dragSpeed", base));
 }
 
 void loadEnemy(int i, EnemyDef& e) {
@@ -361,6 +363,9 @@ void loadEnemy(int i, EnemyDef& e) {
     std::snprintf(tb, sizeof tb, "%s.telegraph", base);
     e.leapTele = tele(tb);
     e.leapTeleRadius = metres(tunf(0, "%s.telegraph.radius", base));
+    e.burrowStuck = ticks(tunf(0, "%s.stuckSeconds", base));
+    e.dartSpeed = speedU(tunf(0, "%s.dartSpeed", base));
+    if (e.move == Move::Orbit) e.leapCooldown = ticks(tunf(2.5f, "%s.dartEverySeconds", base));
     if (e.move == Move::Burrow) {  // a burrow travels under the ground to its mark (TECH_SPEC; bosses.json's burrow steps)
         e.leapRange = metres(tunf(40, "%s.range", base));
         e.leapFlight = ticks(tunf(2.5f, "%s.underSeconds", base));
@@ -375,6 +380,14 @@ void loadEnemy(int i, EnemyDef& e) {
         if (!textf("%s.verb", base)) break;
         loadAttack(base, e.attacks[k]);
         ++e.attackCount;
+    }
+    e.armourIgnore = 0;
+    for (int k = 0; k < 6; ++k) {
+        const char* by = textf("enemies.%d.defence.ignoredBy.%d", i, k);
+        if (!by) break;
+        if (!std::strcmp(by, "blast")) e.armourIgnore |= 1;
+        if (!std::strcmp(by, "flame")) e.armourIgnore |= 2;
+        if (!std::strcmp(by, "arc")) e.armourIgnore |= 4;
     }
     std::snprintf(base, sizeof base, "enemies.%d.defence", i);
     const char* dv = textf("%s.verb", base);

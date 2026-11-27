@@ -386,6 +386,7 @@ void World::tickEnemy(int i, bool think) {
             if (--e.timer <= 0) {
                 e.z = 0;
                 e.state = EState::Moving;
+                if (burrow && d.burrowStuck > 0) e.state = EState::Stunned, e.timer = d.burrowStuck;
                 for (int k = 0; k < d.attackCount; ++k)
                     if (d.attacks[k].onLanding || (burrow && d.attacks[k].verb == Atk::Slam)) {
                         const AttackDef& a = d.attacks[k];
@@ -396,9 +397,21 @@ void World::tickEnemy(int i, bool think) {
             }
             return;
         }
-        case EState::Attacking:
+        case EState::Attacking: {
+            const AttackDef& a = d.attacks[e.attack];
+            if (a.verb == Atk::Pull)
+                for (int s = 0; s < cfg_.players; ++s) {
+                    Player& p = p_[s];
+                    if (p.state != PState::Standing || !within(p.x, p.y, e.x, e.y, a.range)) continue;
+                    const u16 to = atan2A(e.y - p.y, e.x - p.x);
+                    p.x += dirX(to, a.dragSpeed);
+                    p.y += dirY(to, a.dragSpeed);
+                    pushOut(p.x, p.y, c_->t.heroRadius);
+                }
             if (--e.timer <= 0) e.state = EState::Moving;
+            if (a.verb == Atk::Pull) return;  // it holds still while it pulls
             break;
+        }
         default: break;
     }
     if (!hasTarget) return;
@@ -456,6 +469,25 @@ void World::tickEnemy(int i, bool think) {
             } else {
                 dir = u16(toTarget + ((e.gen & 1) ? 16384 : -16384));  // strafe
                 speed /= 3;
+            }
+            break;
+        }
+        case Move::Orbit: {
+            if (e.dartTicks > 0) {  // the dart: straight in, fast
+                --e.dartTicks;
+                dir = toTarget;
+                speed = d.dartSpeed > 0 ? d.dartSpeed : speed * 2;
+                break;
+            }
+            if (dist > d.keepRange + d.keepBand) {
+                bool ok = false;
+                const u16 f = flowDir(e.target, e.x, e.y, ok);
+                if (ok) dir = f;
+            } else {
+                // round it, leaning in or out toward the ring
+                const i32 lean = dist < d.keepRange - d.keepBand ? -6000 : (dist > d.keepRange ? 6000 : 0);
+                dir = u16(toTarget + ((e.gen & 1) ? 16384 : -16384) + ((e.gen & 1) ? -lean : lean));
+                if (e.moveCd == 0) e.dartTicks = 24, e.moveCd = d.leapCooldown;
             }
             break;
         }
@@ -564,7 +596,7 @@ void World::enemyAttack(int i) {
     }
     e.cooldown[e.attack] = a.cooldown;
     e.state = EState::Attacking;
-    e.timer = 12;
+    e.timer = a.verb == Atk::Pull && a.hold > 0 ? a.hold : 12;
     emit({Ev::Attack, 255, u8(a.verb), u8(e.kind), e.x, e.y, e.tx, e.ty, a.radius, e.yaw, u16(i)});
     switch (a.verb) {
         case Atk::Bite:

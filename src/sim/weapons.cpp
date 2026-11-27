@@ -239,8 +239,10 @@ i32 World::damageEnemy(int i, i32 dmg, int seat, Status st, i32 fromX, i32 fromY
     const i32 aoff = off < 0 ? -off : off;
     const bool weak = e.state == EState::Stunned && d.weakQ8 != 256;  // a boss's weak point, open while it is stuck
     if (weak) dmg = i32(i64(dmg) * d.weakQ8 / 256);
-    // front armour (the kind's defence, the Armoured affix): blasts go round it, and the weak point
-    if (!blastDamage && !weak) {
+    // front armour (the kind's defence, the Armoured affix): blasts go round it, and the weak point; flame or arc too
+    // when the kind's defence says so (ignoredBy)
+    const bool around = (st == Status::Burn && (d.armourIgnore & 2)) || (st == Status::Shock && (d.armourIgnore & 4));
+    if (!blastDamage && !weak && !around) {
         if (d.defence == Def::FrontArmour && aoff <= d.defenceArc / 2) dmg = i32(i64(dmg) * d.defenceTimesQ8 / 256);
         if ((e.affixes & kArmoured) && aoff <= c_->t.armouredArc / 2) dmg = i32(i64(dmg) * c_->t.armouredQ8 / 256);
     }

@@ -69,6 +69,7 @@ struct AttackDef {
     i32 teleRadius = 0, teleLength = 0, teleWidth = 0;
     i32 poolRadius = 0, poolTicks = 0, poolDps = 0;
     u8 diesAfter = 0, onLanding = 0;
+    i32 hold = 0, dragSpeed = 0;  // pull: how long it holds, how fast it drags (units a tick)
 };
 
 struct EnemyDef {
@@ -91,6 +92,9 @@ struct EnemyDef {
     i32 defenceTimesQ8;
     i32 deathBlastRadius, deathBlastEnemies, deathBlastHeroes;  // a death that bursts (unless it swelled)
     i32 scrap;
+    i32 burrowStuck;           // a burrower's ticks stuck after it surfaces (move.stuckSeconds)
+    i32 dartSpeed;             // orbit: a dart's speed (units a tick); its period is leapCooldown
+    u8 armourIgnore;           // the front armour's ignoredBy: 1 blast, 2 flame, 4 arc
     // a boss (design/bosses.json): its weak point while stunned, a burrow's length by phase, the wounds' adds
     i32 weakQ8;                // damage x256 while it is stunned (256: none)
     int phaseCount;
