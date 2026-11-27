@@ -113,6 +113,11 @@ int main(int argc, char** argv) {
     if (!pack.open(data, u64(n))) return 1;
     const PackEntry t = pack.find("tuning"), tx = pack.find("text");
     if (!tuningLoad(t.data, t.size) || !textLoad(tx.data, tx.size)) return 1;
+    for (int i = 1; i + 1 < argc; ++i)  // --set name=value, as the game's (a tuning experiment without a rebuild)
+        if (!std::strcmp(argv[i], "--set") && !setTuningPair(argv[i + 1])) {
+            std::fprintf(stderr, "headless: --set %s: unknown name or bad value\n", argv[i + 1]);
+            return 2;
+        }
     static Content c;
     if (!loadContent(pack, c)) return 1;
     const char* mode = arg(argc, argv, "--sim", "bake");

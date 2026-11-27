@@ -85,7 +85,7 @@ def load_json(rel):
         return {}
 
 
-GAME_TABLES = ('heroes', 'weapons', 'enemies', 'contracts', 'powerups', 'gadgets', 'suits', 'affixes')
+GAME_TABLES = ('heroes', 'weapons', 'enemies', 'contracts', 'powerups', 'gadgets', 'suits', 'affixes', 'bosses')
 
 # The vocabulary (CONTENT 2): what the code knows. A row naming anything else fails the check.
 VOCAB = {

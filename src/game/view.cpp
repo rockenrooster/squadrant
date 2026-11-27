@@ -495,6 +495,7 @@ void Game::syncActors(float alpha) {
             if (e.state == EState::Windup || e.state == EState::Swelling || e.state == EState::Leaping)
                 a.act = m.clipWindup >= 0 ? m.clipWindup : m.clipAttack, a.actTime = 0;
             else if (e.state == EState::Attacking) a.act = m.clipAttack, a.actTime = 0;
+            else if (e.state == EState::Stunned && m.clipSpecial >= 0) a.act = m.clipSpecial, a.actTime = 0;  // stuck: the weak point open
             a.lastState = int(e.state);
         }
     }

@@ -164,6 +164,7 @@ int World::spawnEnemy(int kind, i32 x, i32 y, u16 affixes, bool elite, u8 arriva
         e.bubble = (affixes & kShielded) ? e.maxHealth * c_->t.shieldedQ8 / 256 : 0;
         e.hurtTick = tick_;
         e.blinkCd = c_->t.phaseTicks;
+        e.addsNextQ8 = d.addsKind >= 0 ? d.addsFromQ8 : 0;
         e.lastTenth = 10;
         e.target = nearestPlayer(x, y);
         if (e.target < 0) e.target = 0;
@@ -310,6 +311,14 @@ void World::tickEnemy(int i, bool think) {
         return;
     }
     tickAffixes(i);
+    if (d.addsKind >= 0 && i64(e.health) * 256 <= i64(e.maxHealth) * e.addsNextQ8) {
+        // a boss's wounds: each step of health lost below the phase's share drops its adds round it
+        for (int n = 0; n < d.addsCount; ++n) {
+            const u16 a = u16(n * 65536 / maxv(1, d.addsCount) + e.yaw);
+            spawnEnemy(d.addsKind, e.x + dirX(a, e.radius + kOne), e.y + dirY(a, e.radius + kOne), 0, false, 0);
+        }
+        e.addsNextQ8 -= maxv(1, d.addsStepQ8);
+    }
     const bool frenzied = (e.affixes & kFrenzied) && e.health * 256LL < i64(e.maxHealth) * c_->t.frenziedBelowQ8;
     for (i32& cd : e.cooldown)
         if (cd > 0) cd -= frenzied ? 2 : 1;
@@ -364,14 +373,21 @@ void World::tickEnemy(int i, bool think) {
             // the arc to the mark; the slam on landing
             const i32 total = maxv(1, d.leapFlight);
             const i32 t = total - e.timer;
-            e.x = e.px + (e.tx - e.px) / maxv(1, e.timer);
-            e.y = e.py + (e.ty - e.py) / maxv(1, e.timer);
-            e.z = i32(i64(kOne * 3) * t * (total - t) * 4 / (i64(total) * total));
+            const bool burrow = d.move == Move::Burrow;
+            if (burrow) {  // a straight line under the ground, the body out of sight
+                e.x += (e.tx - e.x) / maxv(1, e.timer);
+                e.y += (e.ty - e.y) / maxv(1, e.timer);
+                e.z = -kOne * 5;
+            } else {
+                e.x = e.px + (e.tx - e.px) / maxv(1, e.timer);
+                e.y = e.py + (e.ty - e.py) / maxv(1, e.timer);
+                e.z = i32(i64(kOne * 3) * t * (total - t) * 4 / (i64(total) * total));
+            }
             if (--e.timer <= 0) {
                 e.z = 0;
                 e.state = EState::Moving;
                 for (int k = 0; k < d.attackCount; ++k)
-                    if (d.attacks[k].onLanding) {
+                    if (d.attacks[k].onLanding || (burrow && d.attacks[k].verb == Atk::Slam)) {
                         const AttackDef& a = d.attacks[k];
                         emit({Ev::Attack, 255, 1, u8(e.kind), e.x, e.y, 0, 0, a.radius, e.yaw, u16(i)});
                         for (int s = 0; s < cfg_.players; ++s)
@@ -443,8 +459,38 @@ void World::tickEnemy(int i, bool think) {
             }
             break;
         }
+        case Move::Burrow: {
+            // under the ground to the hero furthest from the squad's middle, untouchable; it surfaces with a slam there
+            if (e.moveCd == 0 && dist > kOne * 4) {
+                int pick = e.target;
+                i64 far = -1;
+                for (int s = 0; s < cfg_.players; ++s)
+                    if (p_[s].state == PState::Standing) {
+                        const i64 f = sq64(p_[s].x - ax_) + sq64(p_[s].y - ay_);
+                        if (f > far) far = f, pick = s;
+                    }
+                i32 under = d.leapFlight;
+                for (int k = 0; k < d.phaseCount; ++k)
+                    if (i64(e.health) * 256 <= i64(e.maxHealth) * d.phaseBelowQ8[k] && d.phaseUnderTicks[k] > 0) under = d.phaseUnderTicks[k];
+                e.state = EState::Leaping;
+                e.timer = maxv(1, under);
+                e.px = e.x, e.py = e.y;
+                e.tx = p_[pick].x, e.ty = p_[pick].y;
+                e.yaw = atan2A(e.ty - e.y, e.tx - e.x);
+                e.moveCd = d.leapCooldown;
+                const int zi = addZone(ZoneKind::Telegraph);
+                if (zi >= 0) {
+                    Zone& z = z_[zi];
+                    z.tele = d.leapTele != Telegraph::None ? d.leapTele : Telegraph::Disc, z.source = i, z.x = e.tx, z.y = e.ty;
+                    z.radius = d.leapTeleRadius > 0 ? d.leapTeleRadius : kOne * 4, z.ticks = z.total = e.timer;
+                }
+                emit({Ev::TeleStart, 255, u8(Atk::Slam), u8(e.kind), e.x, e.y, e.tx, e.ty, e.timer, e.yaw, u16(i)});
+                return;
+            }
+            [[fallthrough]];
+        }
         case Move::Leap: {
-            if (e.moveCd == 0 && dist < d.leapRange && dist > kOne * 2) {
+            if (d.move == Move::Leap && e.moveCd == 0 && dist < d.leapRange && dist > kOne * 2) {
                 // onto the hero furthest back or the weakest
                 int pick = e.target;
                 i32 low = 0x7FFFFFFF;

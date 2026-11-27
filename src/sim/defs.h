@@ -91,6 +91,12 @@ struct EnemyDef {
     i32 defenceTimesQ8;
     i32 deathBlastRadius, deathBlastEnemies, deathBlastHeroes;  // a death that bursts (unless it swelled)
     i32 scrap;
+    // a boss (design/bosses.json): its weak point while stunned, a burrow's length by phase, the wounds' adds
+    i32 weakQ8;                // damage x256 while it is stunned (256: none)
+    int phaseCount;
+    i32 phaseBelowQ8[3], phaseUnderTicks[3];  // a phase from this health share down; its burrow (0: the move's)
+    int addsKind, addsCount;   // -1: none
+    i32 addsFromQ8, addsStepQ8;  // from this health share, each step lost spawns addsCount
 };
 
 struct BeatDef {

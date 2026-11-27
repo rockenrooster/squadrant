@@ -233,11 +233,14 @@ i32 World::damageEnemy(int i, i32 dmg, int seat, Status st, i32 fromX, i32 fromY
     Enemy& e = e_[i];
     if (e.state == EState::Dead || e.state == EState::Arriving || dmg <= 0) return 0;
     const EnemyDef& d = c_->enemies[e.kind];
+    if (e.state == EState::Leaping && d.move == Move::Burrow) return 0;  // under the ground
     const u16 from = atan2A(fromY - e.y, fromX - e.x);
     const i32 off = angleDiff(e.yaw, from);
     const i32 aoff = off < 0 ? -off : off;
-    // front armour (the kind's defence, the Armoured affix): blasts go round it
-    if (!blastDamage) {
+    const bool weak = e.state == EState::Stunned && d.weakQ8 != 256;  // a boss's weak point, open while it is stuck
+    if (weak) dmg = i32(i64(dmg) * d.weakQ8 / 256);
+    // front armour (the kind's defence, the Armoured affix): blasts go round it, and the weak point
+    if (!blastDamage && !weak) {
         if (d.defence == Def::FrontArmour && aoff <= d.defenceArc / 2) dmg = i32(i64(dmg) * d.defenceTimesQ8 / 256);
         if ((e.affixes & kArmoured) && aoff <= c_->t.armouredArc / 2) dmg = i32(i64(dmg) * c_->t.armouredQ8 / 256);
     }

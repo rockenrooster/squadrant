@@ -92,6 +92,7 @@ struct Enemy {
     u32 hurtTick = 0;             // Regenerating waits for quiet
     i32 blinkCd = 0;              // Phasing
     i32 lastTenth = 10;           // a boss lights its quadrant each tenth it loses
+    i32 addsNextQ8 = 0;           // a boss's next health share that drops adds
     SimRng rng;
 };
 

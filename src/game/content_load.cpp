@@ -361,6 +361,14 @@ void loadEnemy(int i, EnemyDef& e) {
     std::snprintf(tb, sizeof tb, "%s.telegraph", base);
     e.leapTele = tele(tb);
     e.leapTeleRadius = metres(tunf(0, "%s.telegraph.radius", base));
+    if (e.move == Move::Burrow) {  // a burrow travels under the ground to its mark (TECH_SPEC; bosses.json's burrow steps)
+        e.leapRange = metres(tunf(40, "%s.range", base));
+        e.leapFlight = ticks(tunf(2.5f, "%s.underSeconds", base));
+        e.leapCooldown = ticks(tunf(6, "%s.cooldown", base));  // PLACEHOLDER: the row has no cooldown; bosses.json loops it
+    }
+    e.weakQ8 = 256;
+    e.phaseCount = 0;
+    e.addsKind = -1;
     e.attackCount = 0;
     for (int k = 0; k < 2; ++k) {
         std::snprintf(base, sizeof base, "enemies.%d.attacks.%d", i, k);
@@ -591,6 +599,34 @@ bool loadContent(const Pack& pack, Content& c) {
     while (c.weaponCount < kMaxWeapons && textf("weapons.%d.id", c.weaponCount)) loadWeapon(c.weaponCount, c.weapons[c.weaponCount]), ++c.weaponCount;
     c.enemyCount = 0;
     while (c.enemyCount < kMaxEnemyKinds && textf("enemies.%d.id", c.enemyCount)) loadEnemy(c.enemyCount, c.enemies[c.enemyCount]), ++c.enemyCount;
+    // design/bosses.json onto the rows it names: the weak point, each phase's threshold and burrow, the wounds' adds. Lanes,
+    // churned ground and per-phase targets wait for the arenas' sites (PLACEHOLDER: they run as the row's own attacks).
+    for (int b = 0; textf("bosses.%d.id", b); ++b) {
+        const int k = enemyIndex(c, textf("bosses.%d.enemy", b));
+        if (k < 0) {
+            SQ_ERR("content: bosses.%d.enemy is no enemy", b);
+            g_ok = false;
+            continue;
+        }
+        EnemyDef& e = c.enemies[k];
+        e.weakQ8 = q8(tunf(1, "bosses.%d.weakPoint.damageTimes", b));
+        for (int p = 0; p < 3 && tunHasf("bosses.%d.phases.%d.belowHealthShare", b, p); ++p) {
+            e.phaseBelowQ8[p] = q8(tunf(1, "bosses.%d.phases.%d.belowHealthShare", b, p));
+            e.phaseUnderTicks[p] = 0;
+            for (int s = 0; s < 6; ++s) {
+                const char* verb = textf("bosses.%d.phases.%d.loop.%d.verb", b, p, s);
+                if (verb && !std::strcmp(verb, "burrow")) e.phaseUnderTicks[p] = ticks(tunf(2.5f, "bosses.%d.phases.%d.loop.%d.seconds", b, p, s));
+            }
+            if (const char* ak = textf("bosses.%d.phases.%d.adds.kind", b, p)) {
+                e.addsKind = enemyIndex(c, ak);
+                e.addsCount = rnd(tunf(4, "bosses.%d.phases.%d.adds.count", b, p));
+                e.addsFromQ8 = e.phaseBelowQ8[p];
+                // PLACEHOLDER: the row says "each 5% of its health lost" in words; a number (adds.everyHealthShare) replaces it
+                e.addsStepQ8 = q8(tunf(0.05f, "bosses.%d.phases.%d.adds.everyHealthShare", b, p));
+            }
+            e.phaseCount = p + 1;
+        }
+    }
     c.heroCount = 0;
     while (c.heroCount < kMaxHeroes && textf("heroes.%d.id", c.heroCount)) loadHero(c.heroCount, c.heroes[c.heroCount]), ++c.heroCount;
     c.powerupCount = 0;
