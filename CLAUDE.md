@@ -38,7 +38,8 @@ App arguments: `--scenario play|bench_idle|bench_horde|bench_play|sim_hash`, `--
 (debuggable builds); in a browser `?args=...`. Desktop exit codes: 0 ok, 1 start-up failed (a missing or bad pack is one),
 2 bad arguments, 3 GL errors, 4 benchmark invalid, 5 capture failed, 6 flow test failed, 7 a lint failed. Log tags:
 `SQUADRANT`, `SQBENCH`, `SQSIM`, `SQLIFE`, `SQNET`, `FLOW`. Keys: WASD or arrows move, Space dash, Q gadget, E swap, F
-Overtime, P pause, Esc back, F1 the debug line. Touch: a stick where a finger lands, the left side moves, the right aims.
+Overtime, P pause, Esc back, F1 the debug line. Touch: fixed sticks (the aim stick at the centre of the buttons' arc, the move stick mirrored); a finger anywhere in a side takes
+that side's stick, the left side moves, the right aims.
 
 ## Who does what (the owner's rule, 2026-11-26)
 
@@ -88,6 +89,7 @@ Overtime, P pause, Esc back, F1 the debug line. Touch: a stick where a finger la
 | Pack A3: the icon atlas, logo, paper and stamps (`assets\ui\`); `--install` also writes the launcher and browser icons | `python -I -B tools\art\make_ui.py [--install]` |
 | Pack A4's actors and props; their sheets | `blender ... -P tools\art\make_actors.py -- --only mauler_prime,goremaw,w01_more`; `preview.py -- --out x.png --sheet a4_boss\|a4_prime\|a4_props\|a3_poses` |
 | Pack A5, world 2: its ground set, gobo and arenas; its actors and props; their sheets | `python -I -B tools\art\make_w02.py [--no-ground] [--only w02_salt_pan]`; `blender ... -P tools\art\make_actors_w02.py [-- --only scrapback,props]`; `preview.py -- --out x.png --sheet a5_fauna\|a5_boss\|a5_props` |
+| Pack A6, world 3, the same | `python -I -B tools\art\make_w03.py [--no-ground] [--only w03_frozen_lake]`; `blender ... -P tools\art\make_actors_w03.py [-- --only rimeling,props]`; `preview.py -- --out x.png --sheet a6_fauna\|a6_boss\|a6_props` |
 | A sheet of every actor read back from its exported files | `blender -b --factory-startup -t 4 -P tools\art\preview.py -- --out captures\a1_actors.png --sheet actors` |
 | The stencil font (`design\vector_font.txt`) and the screen concepts | `python -I -B tools\art\make_font.py`, `make_screens.py` |
 | Rebuild pack S1's sounds | `python -I -B tools\audio\make_sfx.py` |

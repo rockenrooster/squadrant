@@ -35,6 +35,14 @@ void main() {
     albedo = albedo * (1.0 - f.a) + f.rgb;
     float gloss = f.a * smoothstep(0.03, 0.15, max(f.r, max(f.g, f.b)));
     rough = mix(rough, 0.12, gloss);
+    // the edge of the field: where a hero's body stops (the arena's rectangle less 1 m; World::pushOut), a painted line,
+    // the ground beyond it darker (the owner, 2026-11-27: the edge could not be seen). PLACEHOLDER: Fable's look.
+    highp vec2 q = abs(vWorld.xy) + uArena.xy + 1.0;  // the arena is centred on 0: x0 = -width / 2
+    float outside = max(q.x, q.y);
+    albedo *= mix(1.0, 0.4, smoothstep(0.0, 1.5, outside));
+    float line = 1.0 - smoothstep(0.06, 0.1, abs(outside - 0.08));
+    albedo = mix(albedo, vec3(0.85, 0.78, 0.55), line);
+    rough = mix(rough, 0.6, line);
     vec3 c = shade(vWorld, N, albedo, 1.0, rough, 0.0, 0.0, 1.0);
     oColor = sceneOut(fogged(c, vWorld), 1.0);
 }

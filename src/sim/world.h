@@ -27,6 +27,7 @@ struct WeaponState {
     i32 applyIn = 0;          // a stream's ticks to the next application
     i32 statusIn = 0;
     bool firing = false;      // fired this tick
+    bool held = false;        // the trigger held last tick (a spin-up's wind-up starts on the press)
 };
 
 enum class PState : u8 { Out, Dropping, Standing, Down, BledOut, Extracted };

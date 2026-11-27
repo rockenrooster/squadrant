@@ -89,7 +89,12 @@ void World::fire(int s, i32) {
         const WeaponDef& od = c_->weapons[other.def];
         other.heat = maxv(0, other.heat - od.coolPerTick);
         other.spin = maxv(0, other.spin - 2);
+        // swapped away mid-stream or mid-wind-up: its sound ends too
+        const bool stream = od.pattern == Pattern::Spray || od.pattern == Pattern::Beam || od.pattern == Pattern::SpinUp;
+        if (stream && other.firing) emit({Ev::StreamOff, u8(s), 0, u8(p.active ^ 1), p.x, p.y, 0, 0, other.def});
+        else if (od.pattern == Pattern::SpinUp && other.held) emit({Ev::StreamOff, u8(s), 1, u8(p.active ^ 1), p.x, p.y, 0, 0, other.def});
         other.firing = false;
+        other.held = false;
     }
     if (w.def < 0) return;
     const WeaponDef& d = c_->weapons[w.def];
@@ -128,9 +133,15 @@ void World::fire(int s, i32) {
         return;
     }
     if (d.pattern == Pattern::SpinUp) {
+        // flags 1: the wind-up (the press, before full spin) and its cut-off (let go before full spin); flags 0: the
+        // stream itself, from full spin on (the owner, 2026-11-27: the wind-up sound came with the first shots)
+        const bool trig = want;
         if (want) w.spin = minv(d.spinUpTicks, w.spin + 1);
         else w.spin = maxv(0, w.spin - maxv(1, d.spinUpTicks / maxv(1, d.spinDownTicks)));
         if (w.spin < d.spinUpTicks) want = false;
+        if (trig && !w.held && !want) emit({Ev::StreamOn, u8(s), 1, u8(p.active), p.x, p.y, 0, 0, w.def, p.aim});
+        if (!trig && w.held && !wasFiring) emit({Ev::StreamOff, u8(s), 1, u8(p.active), p.x, p.y, 0, 0, w.def});
+        w.held = trig;
         if (want && !wasFiring) emit({Ev::StreamOn, u8(s), 0, u8(p.active), p.x, p.y, 0, 0, w.def, p.aim});
         if (!want && wasFiring) emit({Ev::StreamOff, u8(s), 0, u8(p.active), p.x, p.y, 0, 0, w.def});
     }

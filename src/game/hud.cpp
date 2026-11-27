@@ -52,15 +52,31 @@ Rect Game::buttonRect(int i) const {
     return out;
 }
 
+// Fixed sticks (the owner, 2026-11-27; they were born where a finger landed): the aim stick at the centre of the
+// buttons' arc (buttonRect), the move stick mirrored on the other side; both swap sides when left-handed.
+V2 Game::stickBase(const Stick* s) const {
+    const Layout& L = layout_;
+    const float r = L.px(stickRadiusDp_ * float(save_.stickPct) / 100.0f);
+    const float off = maxv(L.px(70), r + L.px(14));
+    const bool right = (s == &aim_) != save_.leftHanded;
+    return {right ? float(L.w) - L.safe.right - off : L.safe.left + off, L.bottom() - off};
+}
+
 void Game::drawSticks() {
     const float radius = layout_.px(stickRadiusDp_ * float(save_.stickPct) / 100.0f);
     const Stick* sticks[2] = {&move_, &aim_};
     for (int i = 0; i < 2; ++i) {
         const Stick& s = *sticks[i];
-        if (!s.on) continue;
-        const V3 col = i == 0 ? V3{0.8f, 0.8f, 0.85f} : hexLinear(0xFFFFFF) * 0.0f + seat_[localSeat_];
-        arc(hudLines_, s.base, radius, 0, 2 * kPi, layout_.px(1.5f), col * 0.7f);
-        hudLines_.disc(s.knob, radius * 0.42f, col * 0.75f);
+        if (!s.on && platform::hasKeyboard()) continue;  // a computer: drawn only while a finger holds one
+        const V3 col = i == 0 ? V3{0.8f, 0.8f, 0.85f} : seat_[localSeat_];
+        const V2 b = stickBase(&s);
+        V2 k = s.on ? s.knob : b;
+        const V2 d = k - b;
+        const float len = std::sqrt(d.x * d.x + d.y * d.y);
+        if (len > radius) k = b + d * (radius / len);
+        const float lit = s.on ? 1.0f : 0.55f;
+        arc(hudLines_, b, radius, 0, 2 * kPi, layout_.px(1.5f), col * (0.7f * lit));
+        hudLines_.disc(k, radius * 0.42f, col * (0.75f * lit));
     }
 }
 

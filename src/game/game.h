@@ -124,12 +124,13 @@ private:
     M4 shadowFit(V3 eye, V3 target) const;
     V3 simPos(i32 x, i32 y, float z = 0) const;
     bool worldToScreen(V3 p, V2& out) const;
-    void sound(int ev, V3 at, float gain = 1, int seat = -1);
+    u32 sound(int ev, V3 at, float gain = 1, int seat = -1);
     void shake(float amount, V3 at);
     void haptic(float strength);
     // hud.cpp
     void drawHud();
     void drawSticks();
+    V2 stickBase(const Stick* s) const;
     // screens.cpp (P5)
     void loadProgress();
     void persist();
@@ -237,7 +238,7 @@ private:
     char weather_[16] = "";
     FxSprite sprites_[64];
     int spriteCount_ = 0;
-    static constexpr int kMaxMeshes = 48;
+    static constexpr int kMaxMeshes = 256;  // was 48: the pack grew to 95 and the guns (wpn_*, last by name) fell off
     char meshName_[kMaxMeshes][40] = {};
     MeshView mesh_[kMaxMeshes];
     ClipSet clips_[kMaxMeshes];
@@ -291,6 +292,7 @@ private:
     int bannerWave_ = 0;
     float sweepFlash_ = 0;
     u32 streamHandle_[4][2] = {};
+    u32 windHandle_[4][2] = {};  // a spin-up's wind-up sound, cut short when the trigger lets go
     int heroActor_[4] = {-1, -1, -1, -1};
     float lastShot_[4] = {};
     static constexpr int kMaxNumbers = 48;

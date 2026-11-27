@@ -74,8 +74,8 @@ bool Game::worldToScreen(V3 p, V2& out) const {
     return true;
 }
 
-void Game::sound(int ev, V3 at, float gain, int seat) {
-    if (ev < 0) return;
+u32 Game::sound(int ev, V3 at, float gain, int seat) {
+    if (ev < 0) return 0;
     V2 s;
     float pan = 0;
     if (worldToScreen(at, s)) pan = clampv((s.x / float(maxv(1, env_.frameW))) * 2.0f - 1.0f, -1.0f, 1.0f) * 0.8f;
@@ -85,7 +85,7 @@ void Game::sound(int ev, V3 at, float gain, int seat) {
     const int bus = seat < 0 ? -1 : (seat == localSeat_ ? audio::kOwnGun : audio::kSquadGuns);
     // the squad's guns: low-passed by distance, 12 kHz at 5 m to 3 kHz at 25 m (AUDIO_DIRECTION 2)
     const float lp = bus == audio::kSquadGuns ? 12000.0f * std::pow(0.25f, clampv((d - 5.0f) / 20.0f, 0.0f, 1.0f)) : 0.0f;
-    mixer_.post(ev, pan, gain, bus, 1.0f, lp);
+    return mixer_.post(ev, pan, gain, bus, 1.0f, lp);
 }
 
 void Game::shake(float amount, V3 at) {
@@ -189,15 +189,24 @@ void Game::viewEvents() {
             }
             case Ev::StreamOn: {
                 const WeaponView& v = g_wv[e.value];
-                sound(v.start, at, 1, e.seat);
+                const bool spin = g_content.weapons[e.value].pattern == Pattern::SpinUp;
+                if (e.flags & 1) {  // a spin-up's wind-up: only its sound, the shots wait for full spin
+                    mixer_.stop(windHandle_[e.seat][e.kind]);
+                    windHandle_[e.seat][e.kind] = sound(v.start, at, 1, e.seat);
+                    break;
+                }
+                if (!spin) sound(v.start, at, 1, e.seat);
                 if (v.loop >= 0 && !streamHandle_[e.seat][e.kind]) streamHandle_[e.seat][e.kind] = mixer_.post(v.loop, 0, 1, e.seat == localSeat_ ? 0 : 1);
                 break;
             }
             case Ev::StreamOff: {
                 const WeaponView& v = g_wv[e.value];
+                mixer_.stop(windHandle_[e.seat][e.kind]);
+                windHandle_[e.seat][e.kind] = 0;
                 mixer_.stop(streamHandle_[e.seat][e.kind]);
                 streamHandle_[e.seat][e.kind] = 0;
                 sound(v.stop, at, 1, e.seat);
+                if (e.flags & 1) break;  // let go before full spin: the spin-down, no tail
                 sound(v.tail, at, 0.8f, e.seat);
                 break;
             }
@@ -644,16 +653,8 @@ void Game::drawZones() {
         if (p.otTicks > 0 && h.overtime == OvertimeKind::Triage) fx_.decal("glow", 0, at, float(h.otRadius) / kOne * 2, 0, seat_[s], 0.3f, true);
         if (p.bubble > 0) fx_.decal("ring", 0, at + V3{0, 0, 0.9f}, 2.0f, t, V3{0.47f, 0.82f, 1.0f} * 2.0f, 0.6f, true);
     }
-    // the quadrant guide lines for the first contracts and whenever one quadrant is the only one missing
-    int lit = 0;
-    for (int q = 0; q < 4; ++q) lit += g_world.quadrantTicks(q) > 0;
-    if (g_world.contract().guideLines || lit == 3) {
-        const V3 a = simPos(g_world.anchorX(), g_world.anchorY(), 0.03f);
-        for (int k = 0; k < 4; ++k) {
-            const float ang = kPi * 0.25f + float(k) * kPi * 0.5f;
-            fx_.decalRect("quadrant_line", a + V3{std::cos(ang), std::sin(ang), 0} * 7.0f, 0.25f, 12.0f, ang - kPi * 0.5f, V3{1, 1, 1}, 0.35f, false);
-        }
-    }
+    // (the quadrant guide lines on the ground, an X from the squad, are gone: the owner, 2026-11-27, "pretty distracting";
+    // the HUD's Sweep ring and the first contracts' hint still teach the rule)
 }
 
 void Game::ambientSounds(float dt) {

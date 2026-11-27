@@ -83,7 +83,8 @@ u32 Mixer::post(int ev, float pan, float gain, int busOverride, float pitch, flo
     lastPost_[ev] = now;
     const u32 h = head_.load(std::memory_order_relaxed);
     if (h - tail_.load(std::memory_order_acquire) >= kQueue) return 0;
-    const u32 handle = (e.flags & 1) ? nextHandle_.fetch_add(1) : 0;
+    u32 handle = nextHandle_.fetch_add(1);  // every voice can be released early (a loop, or a wind-up cut short)
+    if (!handle) handle = nextHandle_.fetch_add(1);
     queue_[h % kQueue] = {u16(ev), u8(busOverride >= 0 ? busOverride : 255), 0, pan, gain, pitch, handle, lowpassHz};
     head_.store(h + 1, std::memory_order_release);
     return handle;

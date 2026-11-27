@@ -97,6 +97,7 @@ bool Game::loadPack() {
         hasClips_[meshCount_] = a.data && parseClips(a.data, a.size, clips_[meshCount_], an);
         ++meshCount_;
     }
+    if (meshCount_ == kMaxMeshes) SQ_WARN("content: more meshes than %d; the rest are left out", kMaxMeshes);
     if (!loadContent(pack_, g_content)) return false;
     const PackEntry au = pack_.find("audio"), snd = pack_.find("snd");
     if (!mixer_.load(au.data, au.size, snd.data, snd.size)) SQ_WARN("audio: the pack's sounds did not load");
@@ -647,16 +648,17 @@ void Game::pointer(const PointerEvent& e) {
     if (e.type == PtrType::Up && ui_.pointerUp(e.id, e.x, e.y)) return;
     if (screen_ != Screen::Fight) return;
     const float w = float(env_.frameW);
-    const float radius = layout_.px(stickRadiusDp_ * float(save_.stickPct) / 100.0f);
     if (e.type == PtrType::Down) {
-        // TECH_SPEC 4: a stick is born where a finger lands in its side of the screen (mirrored when left-handed)
+        // a finger in a side of the screen takes that side's stick (mirrored when left-handed); the stick stays put
+        // (stickBase: fixed sticks, the owner 2026-11-27), the knob goes where the finger is
         Stick* left = save_.leftHanded ? &aim_ : &move_;
         Stick* right = save_.leftHanded ? &move_ : &aim_;
         Stick* s = e.x < w * 0.45f ? left : (e.x > w * 0.55f ? right : nullptr);
         if (s && !s->on) {
             s->on = true;
             s->id = e.id;
-            s->base = s->knob = {e.x, e.y};
+            s->base = stickBase(s);
+            s->knob = {e.x, e.y};
             mouseAim_ = false;
         }
         return;
@@ -668,9 +670,6 @@ void Game::pointer(const PointerEvent& e) {
             continue;
         }
         s->knob = {e.x, e.y};
-        const V2 d = s->knob - s->base;
-        const float len = std::sqrt(d.x * d.x + d.y * d.y);
-        if (len > radius) s->base = s->knob - d * (radius / len);
     }
 }
 
