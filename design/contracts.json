@@ -756,6 +756,269 @@
      "crate": "powerup"}
    ],
    "ends": "boss-dead", "extract": false,
-   "firstTime": {"guideLines": false, "hints": ["A DOOR A SIDE. BREAK ONE AND SHOOT WHAT GLOWS BEHIND IT."]}}
+   "firstTime": {"guideLines": false, "hints": ["A DOOR A SIDE. BREAK ONE AND SHOOT WHAT GLOWS BEHIND IT."]}},
+
+  {"id": "4.1", "world": 4, "number": 1, "index": 37, "type": "blackout", "arena": "w04_glow_garden", "name": "Lights Out",
+   "clause": "Clause 9: the client is not liable for the client.", "par": 220, "sweepsForStar": 3,
+   "mutators": [],
+   "blackout": {"lamps": 6, "relightSeconds": 3.0, "safeMetres": 6.0, "heroConeMetres": 9.0},
+   "waves": [
+    {"name": "Wave 1", "beats": [
+      {"shape": "trickle", "seconds": 10, "budget": 6, "mix": {"sporeling": 1}, "from": ["left"]},
+      {"shape": "build", "seconds": 22, "budget": 24, "mix": {"sporeling": 6, "glowmoth": 1}},
+      {"shape": "peak", "seconds": 10, "budget": 18, "mix": {"sporeling": 6, "glowmoth": 2}}]},
+    {"name": "Wave 2", "beats": [
+      {"shape": "trickle", "seconds": 8, "budget": 6, "mix": {"sporeling": 1}},
+      {"shape": "build", "seconds": 26, "budget": 34, "mix": {"sporeling": 6, "glowmoth": 2, "skitter": 2}},
+      {"shape": "peak", "seconds": 12, "budget": 26, "mix": {"sporeling": 6, "glowmoth": 2, "skitter": 2}}],
+     "crate": "heavy_ammo"},
+    {"name": "Wave 3", "beats": [
+      {"shape": "ambush", "seconds": 6, "budget": 14, "mix": {"glowmoth": 1}, "from": ["up", "down"]},
+      {"shape": "build", "seconds": 28, "budget": 40, "mix": {"sporeling": 6, "glowmoth": 2, "skitter": 2}},
+      {"shape": "peak", "seconds": 14, "budget": 34, "mix": {"sporeling": 6, "glowmoth": 2, "burster": 1}, "elites": {"sporeling": 2}, "eliteAffixes": ["swift"]}],
+     "crate": "powerup"},
+    {"name": "Wave 4", "beats": [
+      {"shape": "build", "seconds": 24, "budget": 44, "mix": {"sporeling": 6, "glowmoth": 2, "skitter": 2}},
+      {"shape": "peak", "seconds": 24, "budget": 42, "mix": {"sporeling": 6, "glowmoth": 2, "burster": 1}}]}
+   ],
+   "ends": "last-lamp-lit", "extract": false,
+   "firstTime": {"guideLines": false, "hints": ["RELIGHT THE LAMPS. A LIT LAMP IS A SAFE CIRCLE.", "KILL A SPORELING AT YOUR FEET AND YOU FIGHT IN ITS CLOUD."]}},
+
+  {"id": "4.2", "world": 4, "number": 2, "index": 38, "type": "sweep", "arena": "w04_dripstone", "name": "Growth Targets",
+   "clause": "Clause 12: ammunition is billed at cost. Our cost.", "par": 225, "sweepsForStar": 3,
+   "mutators": [],
+   "waves": [
+    {"name": "Wave 1", "beats": [
+      {"shape": "trickle", "seconds": 10, "budget": 6, "mix": {"sporeling": 3, "lantern": 1}, "from": ["left"]},
+      {"shape": "build", "seconds": 22, "budget": 24, "mix": {"sporeling": 6, "lantern": 1}},
+      {"shape": "peak", "seconds": 10, "budget": 18, "mix": {"sporeling": 6, "lantern": 1, "glowmoth": 1}}]},
+    {"name": "Wave 2", "beats": [
+      {"shape": "trickle", "seconds": 8, "budget": 6, "mix": {"sporeling": 1}},
+      {"shape": "build", "seconds": 26, "budget": 34, "mix": {"sporeling": 6, "lantern": 1, "glowmoth": 2}},
+      {"shape": "peak", "seconds": 12, "budget": 26, "mix": {"sporeling": 6, "lantern": 1, "glowmoth": 2}}],
+     "crate": "heavy_ammo"},
+    {"name": "Wave 3", "beats": [
+      {"shape": "ambush", "seconds": 6, "budget": 14, "mix": {"sporeling": 1}, "from": ["up", "down"]},
+      {"shape": "build", "seconds": 28, "budget": 40, "mix": {"sporeling": 6, "lantern": 1, "glowmoth": 2, "rimeling": 2}},
+      {"shape": "peak", "seconds": 14, "budget": 34, "mix": {"sporeling": 6, "lantern": 1, "glowmoth": 2, "rimeling": 2}, "elites": {"lantern": 1}, "eliteAffixes": ["shielded"]}],
+     "crate": "powerup"},
+    {"name": "Wave 4", "beats": [
+      {"shape": "build", "seconds": 24, "budget": 44, "mix": {"sporeling": 6, "lantern": 1, "glowmoth": 2, "rimeling": 2}},
+      {"shape": "peak", "seconds": 24, "budget": 42, "mix": {"sporeling": 6, "lantern": 1, "glowmoth": 2, "sledder": 1}}]}
+   ],
+   "ends": "last-enemy-dead", "extract": false,
+   "firstTime": {"guideLines": false, "hints": ["ITS LIGHT MAKES YOU SOFT: +25% TO YOU WHILE YOU STAND IN IT. PICK YOUR MOMENT TO POP IT."]}},
+
+  {"id": "4.3", "world": 4, "number": 3, "index": 39, "type": "nest", "arena": "w04_deep_roots", "name": "Pest Control, Phase Four",
+   "clause": "Clause 14: 'cleared' means cleared.", "par": 215, "sweepsForStar": 3,
+   "mutators": [],
+   "nest": {"count": 4, "health": 950, "spawnEverySeconds": 5, "spawn": {"sporeling": 4, "glowmoth": 2}, "armourTimes": 0.25, "glowArcDegrees": 120, "glowTurnDegreesPerSecond": 55},
+   "waves": [
+    {"name": "Wave 1", "beats": [
+      {"shape": "trickle", "seconds": 12, "budget": 6, "mix": {"sporeling": 1}},
+      {"shape": "build", "seconds": 24, "budget": 26, "mix": {"sporeling": 6, "rootling": 1, "glowmoth": 1}},
+      {"shape": "peak", "seconds": 12, "budget": 22, "mix": {"sporeling": 6, "rootling": 1, "glowmoth": 2}}]},
+    {"name": "Wave 2", "beats": [
+      {"shape": "build", "seconds": 26, "budget": 36, "mix": {"sporeling": 6, "lantern": 1, "rootling": 1, "glowmoth": 2}},
+      {"shape": "peak", "seconds": 14, "budget": 32, "mix": {"sporeling": 6, "lantern": 1, "rootling": 1, "glowmoth": 2}}],
+     "crate": "heavy_ammo"},
+    {"name": "Wave 3", "beats": [
+      {"shape": "ambush", "seconds": 6, "budget": 16, "mix": {"sporeling": 1}, "from": ["up", "down"]},
+      {"shape": "build", "seconds": 26, "budget": 44, "mix": {"sporeling": 6, "lantern": 1, "rootling": 1, "glowmoth": 2}},
+      {"shape": "peak", "seconds": 14, "budget": 40, "mix": {"sporeling": 6, "lantern": 1, "rootling": 1, "glowmoth": 2}, "elites": {"rootling": 1}, "eliteAffixes": ["regenerating"]}],
+     "crate": "powerup"}
+   ],
+   "ends": "last-nest-bursts", "extract": false,
+   "firstTime": {"guideLines": false, "hints": ["ROOTLINGS REGROW UNLESS THE ONES THEY ARE TIED TO DIE WITH THEM."]}},
+
+  {"id": "4.4", "world": 4, "number": 4, "index": 40, "type": "blackout", "arena": "w04_the_vein", "name": "Tunnel Vision",
+   "clause": "Clause 16: the site is as described. The description may vary.", "par": 185, "sweepsForStar": 3,
+   "mutators": [],
+   "blackout": {"lamps": 6, "relightSeconds": 3.0, "safeMetres": 6.0, "heroConeMetres": 9.0},
+   "waves": [
+    {"name": "Wave 1", "beats": [
+      {"shape": "trickle", "seconds": 10, "budget": 5, "mix": {"sporeling": 1}},
+      {"shape": "build", "seconds": 24, "budget": 23, "mix": {"sporeling": 6, "lantern": 1, "glowmoth": 2}},
+      {"shape": "peak", "seconds": 12, "budget": 18, "mix": {"sporeling": 6, "lantern": 1, "glowmoth": 2}}]},
+    {"name": "Wave 2", "beats": [
+      {"shape": "build", "seconds": 26, "budget": 30, "mix": {"sporeling": 6, "lantern": 1, "glowmoth": 2}},
+      {"shape": "peak", "seconds": 14, "budget": 25, "mix": {"sporeling": 6, "lantern": 1, "glowmoth": 2, "shambler": 16}, "exactly": {"shambler": 1}}],
+     "crate": "heavy_ammo"},
+    {"name": "Wave 3", "beats": [
+      {"shape": "ambush", "seconds": 6, "budget": 12, "mix": {"glowmoth": 1}, "from": ["left", "right"]},
+      {"shape": "build", "seconds": 26, "budget": 35, "mix": {"sporeling": 6, "lantern": 1, "glowmoth": 2}},
+      {"shape": "peak", "seconds": 14, "budget": 31, "mix": {"sporeling": 6, "lantern": 1, "glowmoth": 2}, "elites": {"sporeling": 2}, "eliteAffixes": ["volatile"]}],
+     "crate": "powerup"}
+   ],
+   "ends": "last-lamp-lit", "extract": false,
+   "firstTime": {"guideLines": false, "hints": ["IT RAISES WHAT YOU KILLED. BURN THE BODIES, OR KILL IT FIRST."]}},
+
+  {"id": "4.5", "world": 4, "number": 5, "index": 41, "type": "hold", "arena": "w04_mirror_pool", "name": "Period of Reflection",
+   "clause": "Clause 19: remains found on site become site property.", "par": 125, "sweepsForStar": 3,
+   "mutators": [],
+   "spike": true,
+   "objectiveSeconds": 100,
+   "waves": [
+    {"name": "Uplink 1", "beats": [
+      {"shape": "siege", "seconds": 20, "budget": 24, "mix": {"sporeling": 6, "glowmoth": 2}},
+      {"shape": "build", "seconds": 20, "budget": 32, "mix": {"sporeling": 6, "lantern": 1, "rootling": 1, "glowmoth": 2}},
+      {"shape": "peak", "seconds": 12, "budget": 28, "mix": {"sporeling": 6, "lantern": 1, "rootling": 1, "glowmoth": 2}}]},
+    {"name": "Uplink 2", "beats": [
+      {"shape": "siege", "seconds": 22, "budget": 36, "mix": {"sporeling": 6, "lantern": 1, "rootling": 1, "glowmoth": 2}},
+      {"shape": "build", "seconds": 24, "budget": 44, "mix": {"sporeling": 6, "lantern": 1, "rootling": 1, "glowmoth": 2, "shambler": 16}, "exactly": {"shambler": 1}},
+      {"shape": "peak", "seconds": 14, "budget": 36, "mix": {"sporeling": 6, "lantern": 1, "rootling": 1, "glowmoth": 2}, "elites": {"sporeling": 2}, "eliteAffixes": ["swift"]}],
+     "crate": "heavy_ammo"},
+    {"name": "Uplink 3", "beats": [
+      {"shape": "ambush", "seconds": 6, "budget": 18, "mix": {"glowmoth": 1}, "from": ["left", "right"]},
+      {"shape": "siege", "seconds": 26, "budget": 52, "mix": {"sporeling": 6, "lantern": 1, "rootling": 1, "glowmoth": 2}},
+      {"shape": "peak", "seconds": 14, "budget": 44, "mix": {"sporeling": 6, "lantern": 1, "rootling": 1, "glowmoth": 2}, "elites": {"lantern": 1}, "eliteAffixes": ["regenerating"]}],
+     "crate": "powerup"}
+   ],
+   "ends": "upload-complete", "extract": false},
+
+  {"id": "4.6", "world": 4, "number": 6, "index": 42, "type": "payday", "arena": "w04_glow_garden", "name": "Low-Hanging Fruit",
+   "clause": "Clause 21: do not read clause 22.", "par": 80, "sweepsForStar": 1,
+   "mutators": [],
+   "objectiveSeconds": 75,
+   "light": {"name": "the bloom", "fixedLightTimes": 1.5, "ambientTimes": 1.4, "weather": "spores"},
+   "waves": [
+    {"name": "Payday", "beats": [
+      {"shape": "trickle", "seconds": 75, "budget": 45, "mix": {"sporeling": 6, "glowmoth": 1}}]}
+   ],
+   "ends": "clock", "extract": false},
+
+  {"id": "4.7", "world": 4, "number": 7, "index": 43, "type": "hunt", "arena": "w04_spore_cathedral", "name": "Organic Growth",
+   "clause": "Clause 27: supervisors are fauna. Fauna are not supervisors. Usually.", "par": 110, "sweepsForStar": 3,
+   "mutators": [],
+   "marks": 4,
+   "waves": [
+    {"name": "Wave 1", "beats": [
+      {"shape": "trickle", "seconds": 12, "budget": 7, "mix": {"sporeling": 1}},
+      {"shape": "build", "seconds": 26, "budget": 28, "mix": {"sporeling": 6, "lantern": 1, "glowmoth": 2}},
+      {"shape": "peak", "seconds": 12, "budget": 22, "mix": {"sporeling": 6, "lantern": 1, "glowmoth": 2}}]},
+    {"name": "Wave 2", "beats": [
+      {"shape": "build", "seconds": 26, "budget": 38, "mix": {"sporeling": 6, "lantern": 1, "glowmoth": 2}},
+      {"shape": "peak", "seconds": 14, "budget": 32, "mix": {"sporeling": 6, "lantern": 1, "glowmoth": 2}}],
+     "crate": "heavy_ammo"},
+    {"name": "Wave 3", "beats": [
+      {"shape": "build", "seconds": 26, "budget": 44, "mix": {"sporeling": 6, "lantern": 1, "glowmoth": 2}},
+      {"shape": "peak", "seconds": 14, "budget": 40, "mix": {"sporeling": 6, "lantern": 1, "glowmoth": 2}}],
+     "crate": "powerup"}
+   ],
+   "ends": "last-mark-dead", "extract": false},
+
+  {"id": "4.8", "world": 4, "number": 8, "index": 44, "type": "salvage", "arena": "w04_the_vein", "name": "Buried Assets",
+   "clause": "Clause 30: overtime is mandatory and unpaid, except where it is neither.", "par": 165, "sweepsForStar": 3,
+   "mutators": [],
+   "salvage": {"quota": 5, "crates": 4, "carrySpeedTimes": 0.8, "throwMetres": 5},
+   "light": {"name": "lamps out", "fixedLightTimes": 0.6, "ambientTimes": 0.8, "weather": "spores"},
+   "waves": [
+    {"name": "Wave 1", "beats": [
+      {"shape": "trickle", "seconds": 10, "budget": 7, "mix": {"sporeling": 1}},
+      {"shape": "build", "seconds": 24, "budget": 34, "mix": {"sporeling": 6, "lantern": 1, "rootling": 1, "glowmoth": 2}},
+      {"shape": "peak", "seconds": 12, "budget": 27, "mix": {"sporeling": 6, "lantern": 1, "rootling": 1, "glowmoth": 2}}]},
+    {"name": "Wave 2", "beats": [
+      {"shape": "ambush", "seconds": 6, "budget": 16, "mix": {"glowmoth": 1}, "from": ["right"]},
+      {"shape": "build", "seconds": 26, "budget": 45, "mix": {"sporeling": 6, "lantern": 1, "rootling": 1, "glowmoth": 2}},
+      {"shape": "peak", "seconds": 14, "budget": 38, "mix": {"sporeling": 6, "lantern": 1, "rootling": 1, "glowmoth": 2}, "elites": {"rootling": 1}, "eliteAffixes": ["shielded"]}],
+     "crate": "heavy_ammo"},
+    {"name": "Wave 3", "beats": [
+      {"shape": "build", "seconds": 26, "budget": 52, "mix": {"sporeling": 6, "lantern": 1, "rootling": 1, "glowmoth": 2, "rimeling": 2}},
+      {"shape": "peak", "seconds": 14, "budget": 47, "mix": {"sporeling": 6, "lantern": 1, "rootling": 1, "glowmoth": 2, "shambler": 16}, "exactly": {"shambler": 1}}],
+     "crate": "powerup"},
+    {"name": "Wave 4", "beats": [
+      {"shape": "build", "seconds": 24, "budget": 56, "mix": {"sporeling": 6, "lantern": 1, "rootling": 1, "glowmoth": 2, "rimeling": 2}},
+      {"shape": "peak", "seconds": 22, "budget": 54, "mix": {"sporeling": 6, "lantern": 1, "rootling": 1, "glowmoth": 2}, "elites": {"sporeling": 2}, "eliteAffixes": ["volatile"]}]}
+   ],
+   "ends": "quota-in", "extract": false},
+
+  {"id": "4.9", "world": 4, "number": 9, "index": 45, "type": "blackout", "arena": "w04_dripstone", "name": "Dark Pattern",
+   "clause": "Clause 41: the pod leaves on time. You may not.", "par": 225, "sweepsForStar": 3,
+   "mutators": [],
+   "spike": true,
+   "blackout": {"lamps": 6, "relightSeconds": 4.0, "safeMetres": 6.0, "heroConeMetres": 9.0},
+   "light": {"name": "deep dark", "fixedLightTimes": 0.7, "ambientTimes": 0.5, "weather": "spores"},
+   "waves": [
+    {"name": "Wave 1", "beats": [
+      {"shape": "trickle", "seconds": 10, "budget": 7, "mix": {"sporeling": 1}},
+      {"shape": "build", "seconds": 24, "budget": 32, "mix": {"sporeling": 6, "lantern": 1, "glowmoth": 2}},
+      {"shape": "peak", "seconds": 12, "budget": 26, "mix": {"sporeling": 6, "lantern": 1, "glowmoth": 2}}]},
+    {"name": "Wave 2", "beats": [
+      {"shape": "build", "seconds": 26, "budget": 40, "mix": {"sporeling": 6, "lantern": 1, "glowmoth": 2}},
+      {"shape": "peak", "seconds": 14, "budget": 34, "mix": {"sporeling": 6, "lantern": 1, "glowmoth": 2, "shambler": 16}, "exactly": {"shambler": 1}}],
+     "crate": "heavy_ammo"},
+    {"name": "Wave 3", "beats": [
+      {"shape": "ambush", "seconds": 6, "budget": 16, "mix": {"glowmoth": 1}, "from": ["up", "down"]},
+      {"shape": "build", "seconds": 26, "budget": 46, "mix": {"sporeling": 6, "lantern": 1, "glowmoth": 2}},
+      {"shape": "peak", "seconds": 14, "budget": 42, "mix": {"sporeling": 6, "lantern": 1, "glowmoth": 2}, "elites": {"lantern": 1, "sporeling": 2}, "eliteAffixes": ["shielded", "swift"]}],
+     "crate": "powerup"},
+    {"name": "Wave 4", "beats": [
+      {"shape": "build", "seconds": 24, "budget": 48, "mix": {"sporeling": 6, "lantern": 1, "glowmoth": 2}},
+      {"shape": "peak", "seconds": 22, "budget": 46, "mix": {"sporeling": 6, "lantern": 1, "glowmoth": 2, "shambler": 16}, "exactly": {"shambler": 1}}]}
+   ],
+   "ends": "last-lamp-lit", "extract": false},
+
+  {"id": "4.10", "world": 4, "number": 10, "index": 46, "type": "last-call", "arena": "w04_deep_roots", "name": "Root and Branch",
+   "clause": "Clause 50: thank you for choosing to have been chosen.", "par": 190, "sweepsForStar": 3,
+   "mutators": [],
+   "objectiveSeconds": 175,
+   "light": {"name": "spore fall", "fixedLightTimes": 1.1, "ambientTimes": 1.2, "fogTimes": 2.0, "weather": "spores"},
+   "waves": [
+    {"name": "The long wait", "beats": [
+      {"shape": "siege", "seconds": 30, "budget": 32, "mix": {"sporeling": 6, "glowmoth": 2}},
+      {"shape": "siege", "seconds": 30, "budget": 42, "mix": {"sporeling": 6, "lantern": 1, "rootling": 1, "glowmoth": 2}},
+      {"shape": "siege", "seconds": 30, "budget": 52, "mix": {"sporeling": 6, "lantern": 1, "rootling": 1, "glowmoth": 2}, "elites": {"sporeling": 2}, "eliteAffixes": ["volatile"]},
+      {"shape": "siege", "seconds": 30, "budget": 56, "mix": {"sporeling": 6, "lantern": 1, "rootling": 1, "glowmoth": 2, "shambler": 16}, "exactly": {"shambler": 1}},
+      {"shape": "siege", "seconds": 30, "budget": 60, "mix": {"sporeling": 6, "lantern": 1, "rootling": 1, "glowmoth": 2}, "elites": {"lantern": 1}, "eliteAffixes": ["regenerating"]},
+      {"shape": "peak", "seconds": 20, "budget": 50, "mix": {"sporeling": 6, "lantern": 1, "rootling": 1, "glowmoth": 2}, "elites": {"sporeling": 2}, "eliteAffixes": ["swift"]}],
+     "crate": "heavy_ammo"}
+   ],
+   "ends": "clock-then-pod", "extract": true,
+   "firstTime": {"guideLines": false, "hints": ["THE POD LANDS WHERE THE RING IS. BE IN IT."]}},
+
+  {"id": "4.11", "world": 4, "number": 11, "index": 47, "type": "boss", "arena": "w04_mirror_pool", "name": "Legacy Systems",
+   "clause": "Clause 3: fauna is the contractor's problem.", "par": 115, "sweepsForStar": 3,
+   "mutators": [],
+   "boss": {"kind": "old_shambles", "supervisor": true, "affixes": ["giant", "regenerating"], "arriveSeconds": 6},
+   "light": {"name": "still water", "fixedLightTimes": 1.3, "ambientTimes": 1.2, "wetnessAdd": 0.2, "weather": "spores"},
+   "waves": [
+    {"name": "Retinue 1", "beats": [
+      {"shape": "trickle", "seconds": 10, "budget": 5, "mix": {"sporeling": 1}},
+      {"shape": "build", "seconds": 26, "budget": 21, "mix": {"sporeling": 6, "glowmoth": 2}},
+      {"shape": "peak", "seconds": 14, "budget": 18, "mix": {"sporeling": 6, "glowmoth": 2}}]},
+    {"name": "Retinue 2", "beats": [
+      {"shape": "build", "seconds": 26, "budget": 26, "mix": {"sporeling": 6, "glowmoth": 2, "lantern": 1}},
+      {"shape": "peak", "seconds": 14, "budget": 22, "mix": {"sporeling": 6, "glowmoth": 2, "lantern": 1}}],
+     "crate": "heavy_ammo"},
+    {"name": "Retinue 3", "beats": [
+      {"shape": "build", "seconds": 26, "budget": 28, "mix": {"sporeling": 6, "glowmoth": 2, "lantern": 1}},
+      {"shape": "peak", "seconds": 14, "budget": 26, "mix": {"sporeling": 6, "glowmoth": 2, "lantern": 1}}],
+     "crate": "health"}
+   ],
+   "ends": "boss-dead", "extract": false,
+   "firstTime": {"guideLines": false, "hints": ["DO NOT LET GO OF IT: IT MENDS WHEN IT IS LEFT ALONE."]}},
+
+  {"id": "4.12", "world": 4, "number": 12, "index": 48, "type": "boss", "arena": "w04_spore_cathedral", "name": "Growth Mindset",
+   "clause": "Clause 7: hazard pay is void if the hazard is survived.", "par": 150, "sweepsForStar": 3,
+   "mutators": [],
+   "boss": {"kind": "mother_cap", "supervisor": false, "affixes": [], "arriveSeconds": 6, "at": "sites.boss.at"},
+   "light": {"name": "the bloom", "fixedLightTimes": 1.4, "ambientTimes": 1.3, "weather": "spores"},
+   "waves": [
+    {"name": "Phase 1", "beats": [
+      {"shape": "trickle", "seconds": 14, "budget": 6, "mix": {"sporeling": 1}},
+      {"shape": "build", "seconds": 26, "budget": 22, "mix": {"sporeling": 6, "glowmoth": 1}},
+      {"shape": "peak", "seconds": 12, "budget": 18, "mix": {"sporeling": 6, "glowmoth": 1}}],
+     "crate": "heavy_ammo"},
+    {"name": "Phase 2", "beats": [
+      {"shape": "build", "seconds": 26, "budget": 26, "mix": {"sporeling": 6, "glowmoth": 2}},
+      {"shape": "peak", "seconds": 14, "budget": 24, "mix": {"sporeling": 6, "glowmoth": 2}}],
+     "crate": "health"},
+    {"name": "Phase 3", "beats": [
+      {"shape": "build", "seconds": 26, "budget": 30, "mix": {"sporeling": 6, "glowmoth": 2, "lantern": 1}},
+      {"shape": "peak", "seconds": 14, "budget": 28, "mix": {"sporeling": 6, "glowmoth": 2, "lantern": 1}}],
+     "crate": "powerup"}
+   ],
+   "ends": "boss-dead", "extract": false,
+   "firstTime": {"guideLines": false, "hints": ["FOUR ROOTS, FOUR SIDES. KILL THEM IN ONE SWEEP AND SHE OPENS."]}}
  ]
 }

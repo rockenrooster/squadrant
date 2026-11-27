@@ -1,6 +1,6 @@
 {
  "_schema": "An enemy kind is one movement verb, up to two attack verbs and a defence verb with numbers (CONTENT 2, 3; TECH_SPEC 3.3). health, damage at contract index 1 for one player. cost is threat points. radius and scale in metres; times in seconds. telegraph: disc (a ground shape of that radius), line (a path of that length and width), ring (follows its target). size: small enemies can be shoved, staggered, pinned; large cannot.",
- "_status": "World 1: its five kinds, its supervisor (mauler_prime) and its boss (goremaw: design/bosses.json has its phases; until burrow is built it chases, and its run clip is it ploughing under the soil). World 2: its five kinds (orbit, pull and rooted have no code yet: a Dustdevil chases, a Magnetick's pull does nothing, a Junkhurler stands and lobs), The Repo Man and The Hoarder. World 3: its five kinds (curl, slide and a kind's own spawn have no code yet: a Shardback only bites, a Sledder's slide is its charge, a Frostmother only slams; a Ventworm burrows to a hero, not between vents), Nanny Frost and Permafrost. The other 35 rows of CONTENT 3 arrive with their worlds.",
+ "_status": "World 1: its five kinds, its supervisor (mauler_prime) and its boss (goremaw: design/bosses.json has its phases; until burrow is built it chases, and its run clip is it ploughing under the soil). World 2: its five kinds (orbit, pull and rooted have no code yet: a Dustdevil chases, a Magnetick's pull does nothing, a Junkhurler stands and lobs), The Repo Man and The Hoarder. World 3: its five kinds (curl, slide and a kind's own spawn have no code yet: a Shardback only bites, a Sledder's slide is its charge, a Frostmother only slams; a Ventworm burrows to a hero, not between vents), Nanny Frost and Permafrost. World 4: its five kinds (fly, aura, tether, linked-regeneration, a death's cloud or flash have no code yet: a Lantern drifts at you harmless, a Rootling only winds up, a Glowmoth chases), Old Shambles, The Mother Cap and her root node. The other 30 rows of CONTENT 3 arrive with their worlds.",
  "enemies": [
   {"id": "skitter", "name": "Skitter", "world": 1, "mesh": "skitter", "scale": 1.0, "scaleJitter": [0.85, 1.3], "size": "small",
    "health": 30, "speed": 4.6, "radius": 0.45, "cost": 1, "arrival": ["burrow", "edge"],
@@ -149,6 +149,61 @@
    "attacks": [{"verb": "slam", "damage": 22, "radius": 4.5, "windup": 1.1, "cooldown": 4.5, "trigger": 5.0, "telegraph": {"kind": "disc", "radius": 4.5}, "clip": "windup", "releaseClip": "attack"},
                {"verb": "lob", "damage": 18, "range": 22, "windup": 1.0, "cooldown": 6.0, "flightSeconds": 1.2, "telegraph": {"kind": "disc", "radius": 3.5}, "clip": "windup", "releaseClip": "attack"}],
    "defence": {"verb": "front-armour", "arcDegrees": 200, "damageTimes": 0.5, "note": "its freezer doors; design/bosses.json has a door a quadrant"},
-   "sound": {"windup": "maul_windup", "attack": "maul_roar", "step": "maul_step", "death": "explosion_large"}, "hit": "metal", "hitFront": "armour", "gooScale": 5.0, "scrap": 800, "shake": 0.5}
+   "sound": {"windup": "maul_windup", "attack": "maul_roar", "step": "maul_step", "death": "explosion_large"}, "hit": "metal", "hitFront": "armour", "gooScale": 5.0, "scrap": 800, "shake": 0.5},
+
+  {"id": "sporeling", "name": "Sporeling", "world": 4, "mesh": "sporeling", "scale": 1.0, "scaleJitter": [0.85, 1.25], "size": "small",
+   "health": 25, "speed": 4.2, "radius": 0.4, "cost": 1, "arrival": ["burrow", "edge"],
+   "move": {"verb": "chase", "turnDegreesPerSecond": 360},
+   "attacks": [{"verb": "bite", "damage": 7, "range": 0.9, "windup": 0.25, "cooldown": 1.0, "clip": "attack"}],
+   "onDeath": {"cloud": {"radius": 3.0, "seconds": 4.0, "heroViewMetres": 5.0}},
+   "sound": {"idle": "skitter_idle", "attack": "skitter_attack", "death": "death_small"}, "hit": "flesh", "gooScale": 0.6, "scrap": 4},
+
+  {"id": "lantern", "name": "Lantern", "world": 4, "mesh": "lantern", "scale": 1.0, "size": "small",
+   "health": 50, "speed": 2.0, "radius": 0.5, "cost": 3, "arrival": ["edge", "burrow"],
+   "move": {"verb": "fly", "height": 1.7, "turnDegreesPerSecond": 120},
+   "attacks": [{"verb": "aura", "radius": 8.0, "heroDamageTakenTimes": 1.25, "light": {"color": "#C58CFF", "strength": 5.0, "range": 8.0}}],
+   "onDeath": {"flash": {"radius": 8.0, "stunSeconds": 2.0, "stuns": "shun-light", "clip": "attack"}},
+   "sound": {"death": "explosion_small"}, "hit": "flesh", "gooScale": 0.8, "scrap": 12},
+
+  {"id": "rootling", "name": "Rootling", "world": 4, "mesh": "rootling", "scale": 1.0, "scaleJitter": [0.9, 1.2], "size": "medium",
+   "health": 80, "speed": 0, "radius": 0.6, "cost": 4, "arrival": ["burrow"],
+   "move": {"verb": "rooted"},
+   "attacks": [{"verb": "tether", "range": 10.0, "to": "rootling", "damagePerSecond": 30, "windup": 0.4, "cooldown": 1.0, "clip": "windup", "holdClip": "attack"}],
+   "defence": {"verb": "linked-regeneration", "unlessPartnersDieWithinSeconds": 3.0, "linkMetres": 10.0},
+   "sound": {"windup": "spitter_windup", "death": "death_medium"}, "hit": "flesh", "gooScale": 1.0, "scrap": 16},
+
+  {"id": "shambler", "name": "Shambler", "world": 4, "mesh": "shambler", "scale": 1.0, "size": "large",
+   "health": 800, "speed": 2.2, "radius": 1.5, "cost": 16, "arrival": ["edge"], "healthBar": true,
+   "move": {"verb": "chase", "turnDegreesPerSecond": 100},
+   "attacks": [{"verb": "slam", "damage": 20, "radius": 4.0, "windup": 1.0, "cooldown": 3.5, "trigger": 3.2, "telegraph": {"kind": "disc", "radius": 4.0}, "clip": "windup", "releaseClip": "attack"},
+               {"verb": "spawn", "kind": "sporeling", "count": 4, "everySeconds": 6.0, "fromCorpses": true, "corpseMetres": 12.0, "clip": "special",
+                "note": "it raises dead Sporelings, four at most a time: with no body within 12 m (or all burnt) nothing rises"}],
+   "sound": {"windup": "maul_windup", "attack": "maul_roar", "step": "maul_step", "death": "death_large"}, "hit": "flesh", "gooScale": 3.0, "scrap": 70, "shake": 0.2},
+
+  {"id": "glowmoth", "name": "Glowmoth", "world": 4, "mesh": "glowmoth", "scale": 1.0, "scaleJitter": [0.9, 1.3], "size": "small",
+   "health": 12, "speed": 6.5, "radius": 0.3, "cost": 0.5, "arrival": ["edge", "burrow"], "pack": 6,
+   "move": {"verb": "fly", "height": 1.3, "turnDegreesPerSecond": 400, "target": "fired-last", "note": "CONTENT 3.4: 8.0 once it dives and climbs; while it only chases it is 6.5"},
+   "attacks": [{"verb": "bite", "damage": 3, "range": 0.7, "windup": 0.2, "cooldown": 1.5, "clip": "attack"}],
+   "sound": {"death": "death_small"}, "hit": "flesh", "gooScale": 0.3, "scrap": 2},
+
+  {"id": "old_shambles", "name": "Old Shambles", "title": "Site Supervisor", "world": 4, "mesh": "old_shambles", "scale": 1.0, "size": "large", "role": "supervisor",
+   "health": 700, "speed": 2.2, "radius": 1.5, "cost": 60, "arrival": ["edge"], "healthBar": true,
+   "move": {"verb": "chase", "turnDegreesPerSecond": 100},
+   "attacks": [{"verb": "slam", "damage": 12, "radius": 3.5, "windup": 1.2, "cooldown": 5.0, "trigger": 3.0, "telegraph": {"kind": "disc", "radius": 3.5}, "clip": "windup", "releaseClip": "attack"},
+               {"verb": "spawn", "kind": "sporeling", "count": 2, "everySeconds": 8.0, "fromCorpses": true, "corpseMetres": 12.0, "clip": "special", "note": "two every 8 s while raising needs no bodies; its rule in bosses.json (every body within 12 m) replaces this"}],
+   "sound": {"windup": "maul_windup", "attack": "maul_roar", "step": "maul_step", "death": "death_large"}, "hit": "flesh", "gooScale": 4.0, "scrap": 300, "shake": 0.3},
+
+  {"id": "cap_node", "name": "Root Node", "world": 4, "mesh": "cap_node", "scale": 1.0, "size": "large", "role": "boss-part",
+   "health": 250, "speed": 0, "radius": 0.9, "cost": 8, "arrival": ["burrow"],
+   "move": {"verb": "rooted"}, "attacks": [],
+   "sound": {"death": "death_medium"}, "hit": "flesh", "gooScale": 1.6, "scrap": 20},
+
+  {"id": "mother_cap", "name": "The Mother Cap", "title": "Chief Growth Officer", "world": 4, "mesh": "mother_cap", "scale": 1.0, "size": "large", "role": "boss",
+   "health": 1400, "speed": 0, "radius": 3.0, "cost": 120, "arrival": ["edge"], "healthBar": true,
+   "move": {"verb": "rooted"},
+   "attacks": [{"verb": "lob", "damage": 18, "range": 30, "windup": 1.2, "cooldown": 3.5, "flightSeconds": 1.4, "telegraph": {"kind": "disc", "radius": 3.5}, "clip": "windup", "releaseClip": "attack"},
+               {"verb": "slam", "damage": 22, "radius": 5.0, "windup": 1.2, "cooldown": 5.0, "trigger": 5.5, "telegraph": {"kind": "disc", "radius": 5.0}, "clip": "windup", "releaseClip": "attack"}],
+   "defence": {"verb": "front-armour", "arcDegrees": 360, "damageTimes": 0.5, "note": "her cap: closed all round until she is stunned (design/bosses.json); 1400 at half damage is 2800 to shoot through"},
+   "sound": {"windup": "maul_windup", "attack": "maul_roar", "death": "explosion_large"}, "hit": "flesh", "hitFront": "shell", "gooScale": 5.0, "scrap": 900, "shake": 0.5}
  ]
 }

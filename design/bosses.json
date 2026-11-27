@@ -1,6 +1,6 @@
 {
  "_schema": "Supervisors and bosses (CONTENT 3.11; GAME_DESIGN 7: phases at 70% and 35%, an arena rule). enemy is the row of enemies.json the simulation spawns (health, size, the attacks it has today); a contract names it in its boss field. A phase: belowHealthShare (1.0 is the start), then what changes, in CONTENT 2's verbs. Places (circles, lanes) are the arena's sites.boss. Numbers are for contract index 1 and one player, as everywhere.",
- "_status": "Worlds 1 to 3 (2026-11-27). The loader reads the weak point, each phase's threshold and burrow seconds and the adds (kind, count, everyHealthShare); lanes, churned ground, shells, piles and per-phase attacks have no code yet (docs/FABLE_TODO.md, For the coder): until then a boss fights with its enemies.json row. The other seven worlds' rows come with their packs.",
+ "_status": "Worlds 1 to 4 (2026-11-27). The loader reads the weak point, each phase's threshold and burrow seconds and the adds (kind, count, everyHealthShare); lanes, churned ground, shells, piles and per-phase attacks have no code yet (docs/FABLE_TODO.md, For the coder): until then a boss fights with its enemies.json row. The other six worlds' rows come with their packs.",
  "supervisors": [
   {"id": "mauler_prime", "name": "Mauler Prime", "title": "Site Supervisor", "world": 1, "contract": "1.11", "enemy": "mauler_prime", "is": "maul",
    "affixes": ["giant", "commanding"], "arena": "w01_overhang",
@@ -16,7 +16,12 @@
    "affixes": ["giant", "shielded"], "arena": "w03_whiteout_ridge",
    "retinue": "her own brood (four Rimelings every 4 s while a sac is left) and the contract's waves",
    "rule": {"note": "in the whiteout her brood cannot be seen beyond 9 m, and her lamp can: the lamp on her crook is the one light that shows through it", "lampMetres": 6.0},
-   "bar": {"name": "NANNY FROST", "sub": "SITE SUPERVISOR"}, "pay": {"parts": 1, "scrapTimes": 1.0}}
+   "bar": {"name": "NANNY FROST", "sub": "SITE SUPERVISOR"}, "pay": {"parts": 1, "scrapTimes": 1.0}},
+  {"id": "old_shambles", "name": "Old Shambles", "title": "Site Supervisor", "world": 4, "contract": "4.11", "enemy": "old_shambles", "is": "shambler",
+   "affixes": ["giant", "regenerating"], "arena": "w04_mirror_pool",
+   "retinue": "what it raises (every dead Sporeling within 12 m, not four) and the contract's waves",
+   "rule": {"note": "the lamp on its helmet is the brightest thing in the cave: light-shunners keep 6 m from it, and it can be seen through any cloud", "lampMetres": 6.0, "raisesAll": true},
+   "bar": {"name": "OLD SHAMBLES", "sub": "SITE SUPERVISOR"}, "pay": {"parts": 1, "scrapTimes": 1.0}}
  ],
  "bosses": [
   {"id": "goremaw", "name": "Goremaw", "title": "Regional Apex Predator", "world": 1, "contract": "1.12", "enemy": "goremaw", "arena": "w01_nursery",
@@ -100,6 +105,34 @@
       {"verb": "slam", "count": 3, "gapSeconds": 0.7, "telegraph": {"kind": "disc", "radius": 4.5, "seconds": 0.9}, "damage": 22, "clip": "windup"},
       {"verb": "trail", "what": "three lanes", "count": 3, "telegraph": {"kind": "line", "length": 44, "width": 4.0, "seconds": 1.0}, "clip": "windup"}]}
    ],
-   "bar": {"name": "PERMAFROST", "sub": "HEAD OF COLD STORAGE"}, "pay": {"parts": 3, "scrapTimes": 2.0}, "opens": "Hazard rank on world 3; world 4"}
+   "bar": {"name": "PERMAFROST", "sub": "HEAD OF COLD STORAGE"}, "pay": {"parts": 3, "scrapTimes": 2.0}, "opens": "Hazard rank on world 3; world 4"},
+  {"id": "mother_cap", "name": "The Mother Cap", "title": "Chief Growth Officer", "world": 4, "contract": "4.12", "enemy": "mother_cap", "arena": "w04_spore_cathedral",
+   "what": "A rooted giant mushroom in the dark.",
+   "at": "sites.boss.at",
+   "arenaRule": {"sporeRain": {"everySeconds": 2.0, "radius": 2.5, "damage": 12, "warnSeconds": 1.0}, "note": "spores rain on red discs the whole fight; she never moves"},
+   "nodes": {"kind": "cap_node", "at": "sites.boss.nodes", "count": 4, "regrowSeconds": 8.0,
+             "note": "four root nodes, one a quadrant of her. All four dead inside one Sweep window (tuning sweep.windowSeconds) stuns her; a node left alone regrows"},
+   "weakPoint": {"when": "stunned", "what": "the gills (the cap thrown back, clip special)", "damageTimes": 2.5, "stunSeconds": 6.0},
+   "phases": [
+    {"name": "Spore rain", "belowHealthShare": 1.0,
+     "loop": [
+      {"verb": "lob", "count": 2, "gapSeconds": 0.6, "telegraph": {"kind": "disc", "radius": 3.5, "seconds": 1.2}, "damage": 18, "clip": "windup"},
+      {"verb": "slam", "telegraph": {"kind": "disc", "radius": 5.0, "seconds": 1.2}, "damage": 22, "clip": "windup", "note": "a ring of spores off her skirt, for whoever stands at her foot"}]},
+    {"name": "Overgrowth", "belowHealthShare": 0.7,
+     "adds": {"verb": "spawn", "every": "each 10% of her health lost", "everyHealthShare": 0.1, "kind": "lantern", "count": 2, "from": "her cap"},
+     "nodes": {"regrowSeconds": 6.0},
+     "loop": [
+      {"verb": "lob", "count": 3, "gapSeconds": 0.5, "telegraph": {"kind": "disc", "radius": 3.5, "seconds": 1.1}, "damage": 18, "clip": "windup"},
+      {"verb": "tether", "between": "her living nodes", "damagePerSecond": 30, "seconds": 4.0, "note": "the nodes tie to each other across the floor"},
+      {"verb": "slam", "telegraph": {"kind": "disc", "radius": 5.0, "seconds": 1.1}, "damage": 22, "clip": "windup"}]},
+    {"name": "Last flush", "belowHealthShare": 0.35,
+     "adds": {"verb": "spawn", "every": "each 5% of her health lost", "everyHealthShare": 0.05, "kind": "glowmoth", "count": 6, "from": "her cap"},
+     "nodes": {"regrowSeconds": 5.0},
+     "arenaRule": {"sporeRain": {"everySeconds": 1.0}},
+     "loop": [
+      {"verb": "lob", "count": 4, "gapSeconds": 0.4, "telegraph": {"kind": "disc", "radius": 3.5, "seconds": 1.0}, "damage": 18, "clip": "windup"},
+      {"verb": "slam", "count": 2, "gapSeconds": 0.8, "telegraph": {"kind": "disc", "radius": 5.0, "seconds": 1.0}, "damage": 22, "clip": "windup"}]}
+   ],
+   "bar": {"name": "THE MOTHER CAP", "sub": "CHIEF GROWTH OFFICER"}, "pay": {"parts": 3, "scrapTimes": 2.0}, "opens": "Hazard rank on world 4; world 5"}
  ]
 }

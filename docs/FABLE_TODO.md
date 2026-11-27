@@ -1,7 +1,7 @@
 # SQUADRANT — the planner's (Fable's) work: what is done, what the coder is asked for, what comes later
 
-State on 2026-11-27, after pack A6 (world 3, Coldharbor). Packs A3 to A5 are wired in and committed; A6 is in the tree,
-not committed. Worlds 4 to 10 still stand on world 1's art.
+State on 2026-11-27, after pack A7 (world 4, The Underglow). Packs A3 to A6 are wired in and committed; A7 is in the
+tree, not committed. Worlds 5 to 10 still stand on world 1's art.
 
 ## Done
 
@@ -15,15 +15,25 @@ not committed. Worlds 4 to 10 still stand on world 1's art.
 | Pack A4: world 1 complete | five arenas, eleven props, Mauler Prime, Goremaw, rows, contracts 1.1 to 1.12 | `captures/fable/a4_*.png`, `eng_*.png` looked at; the bake below |
 | Pack A5: world 2 complete | ground set, six arenas, 18 props, the Scrapshells, The Repo Man, The Hoarder, rows, contracts 2.1 to 2.12 | `captures/fable/a5_*.png`, `eng2_*.png` looked at; the bake below |
 | **Pack A6: world 3 complete** | `../assets/tex/w03_*` (ground set, 2.0 MB; a plain white gobo), `../assets/arena/w03_*` (six arenas), 18 props `mesh/w03_*`, the five Rimefolk, `nanny_frost`, `permafrost` (`mesh/` and `anim/`), `design/enemies.json` (+7 rows), `design/bosses.json` (+2), `design/contracts.json` (3.1 to 3.12). 3.39 MB in all | `sq_check.py` on all 120 mesh and clip files: no bad file. `content.py --check` passes (196 entries, 19.78 MB). Every PNG and JSON of the pack was opened again after the PC's crashes. Looked at: `captures/fable/a6_ground.png`, `a6_arenas_sheet.png`, `a6_fauna.png`, `a6_boss.png`, `a6_props.png` (Blender, from the exported files) and `eng3_*.png` (the game on a pack of these files: all six arenas, Nanny Frost, Permafrost). The bake below |
+| **Pack A7: world 4 complete** | `../assets/tex/w04_*` (ground set, a plain white gobo), `../assets/arena/w04_*` (six arenas), 15 props `mesh/w04_*`, the five Mycelids, `old_shambles`, `cap_node`, `mother_cap` (`mesh/` and `anim/`), `design/enemies.json` (+8 rows), `design/bosses.json` (+2), `design/contracts.json` (4.1 to 4.12). 52 files, 3.07 MB | `sq_check.py` on the 31 mesh and clip files: no bad file. `content.py --check` passes. Looked at: `captures/fable/a7_arenas_sheet.png`, `a7_fauna.png`, `a7_boss.png`, `a7_props.png` (Blender, from the exported files) and nine `eng4_*.png` (the game on a pack of these files: all six arenas, 4.9's light, Old Shambles, The Mother Cap). The bake below |
 
-World 3's concept picture is `concept/world_03_coldharbor.png`, made with the plan.
+World 3's and world 4's concept pictures are `concept/world_03_coldharbor.png` and `world_04_underglow.png`, made
+with the plan.
 
 Generators: `tools/art/make_actors.py`, `make_arenas.py` (also the library: `fbm`, `save_material`, `Arena`),
-`make_ui.py`, `make_w02.py`, `make_actors_w02.py`, `make_w03.py`, `make_actors_w03.py`, `preview.py --sheet …`. The
-planner's working files are in `captures/fable/`: `bake_w.py <world>` (packs and bakes), `w02_rows.py` and
-`w03_rows.py` (how those worlds' rows were written and scaled).
+`make_ui.py`, `make_w02.py`, `make_actors_w02.py`, `make_w03.py`, `make_actors_w03.py`, `make_w04.py`,
+`make_actors_w04.py`, `preview.py --sheet …`. The planner's working files are in `captures/fable/`: `bake_w.py <world>`
+(packs and bakes), `w02_rows.py`, `w03_rows.py` and `w04_rows.py` (how those worlds' rows were written and scaled).
 
-**Changed outside world 3 this run:**
+**Changed outside world 4 in the A7 run:**
+
+- **The Giant affix's slam** (`design/affixes.json`): damage 20 to 16, windup 0.7 to 1.0 s, cooldown 3.0 to 3.5 s. It
+  is on Mauler Prime (1.11), Nanny Frost (3.11) and Old Shambles (4.11). Baked again with it, 10 seeds: 1.11 still
+  finishes 7 (time 0.80 of par), 3.11 finishes 9 (1.03).
+- `make_arenas.py`: world 4's pocket filler (`w04_rock`); the map drawing skips an empty site list. `preview.py`: the
+  three `a7_*` sheets.
+
+**Changed outside world 3 in the A6 run:**
 
 - **Every generated arena of worlds 1 and 2 was rebuilt** (not The Clearing). `make_arenas.py` now fills **pockets**:
   ground a body can stand on that has no way to the pod (a corner the rim's blockers close off, the strip behind a
@@ -55,6 +65,21 @@ planner's working files are in `captures/fable/`: `bake_w.py <world>` (packs and
 | 3.11 | Supervisor | Whiteout Ridge | Childcare Provision (Nanny Frost: Giant, Shielded) |
 | 3.12 | Boss | Frozen Lake | Cold Storage (Permafrost) |
 
+| # | Type | Arena | Name |
+|---|---|---|---|
+| 4.1 | BLACKOUT | Glow Garden | Lights Out |
+| 4.2 | SWEEP | Dripstone | Growth Targets |
+| 4.3 | NEST | Deep Roots | Pest Control, Phase Four |
+| 4.4 | BLACKOUT | The Vein | Tunnel Vision |
+| 4.5 | HOLD (spike) | Mirror Pool | Period of Reflection |
+| 4.6 | PAYDAY | Glow Garden | Low-Hanging Fruit |
+| 4.7 | HUNT | Spore Cathedral | Organic Growth |
+| 4.8 | SALVAGE | The Vein | Buried Assets |
+| 4.9 | BLACKOUT (spike) | Dripstone | Dark Pattern |
+| 4.10 | LAST CALL | Deep Roots | Root and Branch |
+| 4.11 | Supervisor | Mirror Pool | Legacy Systems (Old Shambles: Giant, Regenerating) |
+| 4.12 | Boss | Spore Cathedral | Growth Mindset (The Mother Cap) |
+
 Worlds 1 and 2's tables are in `design/contracts.json` (and in this file's history). Each arena is used twice, never
 for the same type; the second use has a `light`. World 3 brings its kinds in over 3.1 to 3.4 (Rimeling and Sledder,
 Shardback, Ventworm, Frostmother) and mixes in Skitters, Bursters, Dustdevils, a Scrapback and a Maul.
@@ -84,6 +109,20 @@ World 1 is 114 of 120, world 2 119, world 3 117. 1.2, 1.12 and 2.11's ratios are
 themselves were made before the par was changed). The pars of the types that run as another are estimates. 1.11
 (Mauler Prime) is the weak one: three seeds die in the first minute.
 
+**World 4** (`bake_w04.txt`, 10 seeds, the careful bot, run after the arenas' last rebuild; no bleed-out):
+
+| Contract | Finished | Time / par | Contract | Finished | Time / par |
+|---|---|---|---|---|---|
+| 4.1 BL (as SWEEP) | 10 | 0.94 | 4.7 HU | 10 | 0.84 |
+| 4.2 SW | 10 | 0.94 | 4.8 SA (as HOLD) | 10 | 0.81 |
+| 4.3 NE (as HUNT) | 10 | 0.43 | 4.9 BL (as SWEEP) | 10 | 0.95 |
+| 4.4 BL (as SWEEP) | 10 | 0.84 | 4.10 LC | 9 | 0.98 |
+| 4.5 HO | 10 | 0.82 | 4.11 SV | 8 | 0.99 |
+| 4.6 PD | 10 | 0.96 | 4.12 BO | 10 | 0.81 |
+
+World 4 is 117 of 120. 4.8's ratio is for its new par (165; the run, 133.8 s, was made at par 235). 4.11's two lost
+seeds both die at 49 s. Whether 4.12's wins come through her nodes and stun or by shooting through the closed cap I did not check.
+
 World 3's budgets are 0.45 to 0.60 of the same shapes in world 1. A Sledder's row has speed 3.0 and a `charge` of
 speed 12 (`CONTENT` 3.3's 12 is the slide); the other rows have `CONTENT`'s numbers.
 
@@ -91,7 +130,32 @@ speed 12 (`CONTENT` 3.3's 12 is the slide); the other rows have `CONTENT`'s numb
 
 Nothing here was changed in `src/`, `shaders/`, `scripts/`, `tools/content.py`, `android/` build files or `web/*.js`.
 
-1. **World 3's verbs with no code**, by row (the rows load and play today as said):
+0. **World 4 (pack A7).** The rows load and the twelve contracts play. I did not read the simulation, so I do not
+   know which of these already run; the names are all in `content_load.cpp`'s lists. What the rows ask for:
+   - **A light on each hero** (every arena's `dark` hazard, `viewMetres` 0; `CONTENT` 1: "heroes carry a cone of
+     light, guns light the room"). This is the one that matters for the picture: today unlit rock, stalagmites,
+     columns and enemy bodies are black shapes on dark ground, found only by their glow rims (`eng4_dripstone.png`:
+     dark share 0.661, mean luminance 0.082; `eng4_the_vein.png` 0.663, 0.074). Asked for: a cone of 14 m and 70
+     degrees along the aim, warm white `#FFE8C0`, strength as the muzzle flash's pool, plus a 3 m round pool at the
+     feet; give me the names in `look.json` and I will tune them from captures.
+   - `sporeling`: `onDeath.cloud` (radius 3, 4 s, `heroViewMetres` 5: a hero inside sees 5 m).
+   - `lantern`: `aura` (heroes within 8 m take 1.25 times damage) with its own `light`; `onDeath.flash` (radius 8,
+     stuns enemies that shun light for 2 s).
+   - `rootling`: `tether` to another Rootling within 10 m (the line between them burns, 30 a second);
+     `linked-regeneration` (it comes back unless its partners die within 3 s).
+   - `shambler`, `old_shambles`: `spawn` with `fromCorpses` (raises dead Sporelings within 12 m, none if there are
+     no bodies or they are burnt). Old Shambles' rule in `bosses.json` raises every body within 12 m.
+   - `glowmoth`: `move.target` "fired-last" (it goes for whoever fired last), `pack` 6.
+   - `mother_cap` and `bosses.json`: `nodes` (four `cap_node`s at the arena's `sites.boss.nodes`, `regrowSeconds`
+     8 then 6; all four dead inside one Sweep window stun her for `stunSeconds` 6, clip `special`, and the gills take
+     `weakPoint.damageTimes` 2.5), `arenaRule.sporeRain`, the phases' Lantern adds. Her `front-armour` over 360
+     degrees at 0.5 is the closed cap.
+   - Hazards (each arena's `hazards`): `chain-explosive` puff caps, `heal-pool` glow pools (enemies only), the
+     Mirror Pool's `deep-water` (its blockers are "low": shots pass over). The splat here: red mycelium mat, green
+     glow moss, blue black water.
+   - BLACKOUT's rule with `sites.lamps` (six lamp posts an arena); weather `spores`.
+1. **World 3's verbs with no code**, by row (the rows load and play today as said; the coder has since wired frost,
+   the curl, `bounces`, the Ventworm's vents and the brood):
    - `rimeling`: its bite's `status` "frost" (`stacks` 1; `tuning.json` `statuses.frost`: 8% slower a stack, six at
      most; fire melts them). Today it only bites.
    - `shardback`: `defence.verb` "curl" (`whenShot`, `reflectSeconds` 1.5, `openSeconds` 3, `reflects` the bullet
@@ -141,7 +205,14 @@ Nothing here was changed in `src/`, `shaders/`, `scripts/`, `tools/content.py`, 
   lamps. `eng3_frozen_lake.png`, `eng3_pipeline.png`, `eng3_whiteout_ridge.png` and `eng3_nanny_frost.png` may be from the
   first, bluer snow and weaker lamps (the PC crashed between captures and I cannot tell), and the Pipeline's and the
   Ridge's predate their last layout change; their maps in `a6_arenas_sheet.png` are current.
-- The novice bot was not run on world 3.
+- The novice bot was not run on world 3 or world 4.
+- World 4 in the engine is dark by design and darker than intended until heroes carry a light (For the coder, 0).
+  The Mirror Pool's water draws as flat black with the spore motes over it (`eng4_mirror_pool.png`): no reflection.
+- `eng4_mother_cap.png` shows only the edge of her cap (the bot stood off to one side); her whole shape was judged
+  from `a7_boss.png`. `eng4_spore_cathedral.png` was captured 12 s before the arenas' last rebuild (by the
+  files' times); the other eight after it.
+- 4.3 (NEST as HUNT) ends at 0.43 of its par: the par is for the real NEST rule.
+- Dripstone is at 58 blockers of 64.
 
 ## Not made yet
 
@@ -150,4 +221,4 @@ Nothing here was changed in `src/`, `shaders/`, `scripts/`, `tools/content.py`, 
 | With pack A3, later | Per-hero helmets and packs; the twelve affix marks of `affixes.json` |
 | Before P4's content | 58 weapons, `traits.json`, `mods.json`, `certs.json`, `mutators.json`, 29 power-ups, 11 gadgets, 9 suits; worlds 1 to 3's shop weapon models |
 | Packs S2 to S13 | Every remaining sound; the theme and ten songs in four layers (each needs the owner's yes) |
-| Packs A7 to A13 | Worlds 4 to 10, a world at a time, as A6 (worlds 4, 5, 6 and 9 have no sun: their arenas are lit by fixed lights alone); `worlds.json`; the concept pictures of worlds 5 to 10 |
+| Packs A8 to A13 | Worlds 5 to 10, a world at a time, as A7 (worlds 5, 6 and 9 have no sun: their arenas are lit by fixed lights alone); `worlds.json`; the concept pictures of worlds 5 to 10 |

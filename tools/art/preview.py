@@ -21,7 +21,7 @@ def arg(n, d):
 OUT = os.path.abspath(arg('--out', 'captures/preview.png'))
 SHEET = arg('--sheet', 'actors')
 SEATS = [(1.0, 0.25, 0.02), (0.03, 0.30, 1.0), (1.0, 0.66, 0.02), (0.36, 1.0, 0.04)]
-FACTION = {'a5': (0.035, 0.74, 0.63), 'a6': (1.0, 0.195, 0.027)}.get(SHEET[:2], (1.0, 0.03, 0.25))      # the world's fauna glow, linear: 2 teal, 3 ember, 1 magenta
+FACTION = {'a5': (0.035, 0.74, 0.63), 'a6': (1.0, 0.195, 0.027), 'a7': (0.56, 0.26, 1.0)}.get(SHEET[:2], (1.0, 0.03, 0.25))      # the world's fauna glow, linear: 2 teal, 3 ember, 4 violet, 1 magenta
 bpy.ops.wm.read_factory_settings(use_empty=True)
 scene = bpy.context.scene
 _cache = {}
@@ -236,6 +236,36 @@ elif SHEET == 'a6_props':
         add(n, at=(x, y), yaw=yaw)
     add('hero', 'idle', 0, at=(16.5, -7.0), yaw=0.5, seat=2, weapon='wpn_timecard')
     target, dist = V((0.0, 2.0, 1.0)), 56.0
+elif SHEET == 'a7_fauna':                     # world 4's five kinds, Old Shambles and a root node, a hero for size
+    for i, (c, f) in enumerate((('idle', 0), ('run', 2), ('attack', 5))):
+        add('sporeling', c, f, at=(-14 + i * 2.2, 8.0), yaw=0.4)
+    for i, (c, f) in enumerate((('idle', 0), ('run', 6), ('attack', 6))):
+        add('lantern', c, f, at=(-6 + i * 2.6, 8.0), yaw=0.4)
+    for i, (c, f) in enumerate((('idle', 0), ('windup', 11), ('attack', 5))):
+        add('rootling', c, f, at=(3 + i * 2.8, 8.0), yaw=0.4)
+    for i, (c, f) in enumerate((('idle', 0), ('idle', 2), ('attack', 5))):
+        add('glowmoth', c, f, at=(12 + i * 1.6, 8.0), yaw=0.4)
+    for i, (c, f) in enumerate((('idle', 0), ('run', 6), ('windup', 29), ('special', 5))):
+        add('shambler', c, f, at=(-12 + i * 6.0, 1.5), yaw=0.4)
+    add('cap_node', 'idle', 0, at=(13.0, 1.5))
+    add('old_shambles', 'idle', 0, at=(-10.0, -5.5), yaw=0.4)
+    add('old_shambles', 'run', 6, at=(-3.0, -5.5), yaw=2.6)
+    add('old_shambles', 'attack', 6, at=(4.5, -5.5), yaw=-0.9)
+    add('hero', 'idle', 0, at=(11.0, -5.5), yaw=0.5, seat=0, weapon='wpn_timecard')
+    target, dist = V((0.0, 1.5, 1.0)), 42.0
+elif SHEET == 'a7_boss':                      # The Mother Cap
+    for i, (c, f) in enumerate((('idle', 0), ('windup', 35), ('attack', 12), ('special', 5))):
+        add('mother_cap', c, f, at=(-24 + i * 16.0, 4.0), yaw=0.0)
+    add('cap_node', 'idle', 0, at=(-16.0, -6.0))
+    add('hero', 'idle', 0, at=(-12.0, -6.0), yaw=0.5, seat=0, weapon='wpn_timecard')
+    target, dist = V((0.0, 0.5, 3.0)), 70.0
+elif SHEET == 'a7_props':
+    for n, x, y, yaw in (('w04_shroom_big', -15, -7, 0), ('w04_shroom_a', -11.5, -7, 0), ('w04_shroom_b', -9.5, -7, 0), ('w04_puffcap', -7, -7, 0), ('w04_moss', -2.5, -7, 0),
+                         ('w04_lamp', 1.5, -7, 0), ('w04_rock', 4.5, -7, 0), ('w04_stalag_a', 7.5, -7, 0), ('w04_stalag_b', 10, -7, 0), ('w04_root', -12, 0, 0.2),
+                         ('w04_rubble', -2, 0, 0.1), ('w04_pillar', 6, 0.5, 0), ('w04_wall', -11, 8, 0), ('w04_shroom_tree', 0, 9, 0), ('w04_column', 9, 9, 0)):
+        add(n, at=(x, y), yaw=yaw)
+    add('hero', 'idle', 0, at=(13.0, -7.0), yaw=0.5, seat=2, weapon='wpn_timecard')
+    target, dist = V((0.0, 1.0, 1.0)), 50.0
 elif SHEET == 'a3_poses':                     # the crew screen's eight stances, and the three pickups of pack A2
     for i, h in enumerate(('brick', 'volt', 'ember', 'boomer', 'patch', 'dozer', 'spook', 'lucky')):
         add('hero', 'pose_' + h, 8, at=(-10.5 + (i % 4) * 4.2, 2.6 - (i // 4) * 5.2), yaw=-0.9, seat=i % 4, weapon='wpn_timecard')
@@ -261,7 +291,7 @@ try:
 except Exception:
     pass
 pb = next(n for n in g.node_tree.nodes if n.bl_idname == 'ShaderNodeBsdfPrincipled')
-pb.inputs['Base Color'].default_value = {'a5': (0.42, 0.36, 0.28, 1), 'a6': (0.16, 0.24, 0.36, 1)}.get(SHEET[:2], (0.14, 0.10, 0.07, 1))
+pb.inputs['Base Color'].default_value = {'a5': (0.42, 0.36, 0.28, 1), 'a6': (0.16, 0.24, 0.36, 1), 'a7': (0.22, 0.26, 0.28, 1)}.get(SHEET[:2], (0.14, 0.10, 0.07, 1))
 pb.inputs['Roughness'].default_value = 0.8
 gm.materials.append(g)
 scene.collection.objects.link(bpy.data.objects.new('ground', gm))

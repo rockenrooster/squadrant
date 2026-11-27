@@ -111,7 +111,34 @@ A world 3 arena's `hazards` name ice (`slick`, traction 0.3, where the splat's r
 `vent`s, the Frozen Lake's five `thin-ice` patches and the Whiteout Ridge's blizzard; `sites.vents` (Pump Station) is
 where a Ventworm should come up; `sites.boss` (Frozen Lake) has Permafrost's lanes.
 
-**Every generated arena (worlds 1 to 3, not The Clearing) is now built with two proofs** (`make_arenas.py`): each
+## Pack A7 (world 4, The Underglow)
+
+52 files, 3.07 MB. `tools/art/make_w04.py` (ground set, arenas), `make_actors_w04.py` (Blender: actors, props).
+
+| Folder | Files | What |
+|---|---|---|
+| `tex/` | `w04_albedo_0..3.png`, `w04_nrh_0..3.png` | The Underglow's ground: 0 wet rock, 1 mycelium mat, 2 glow moss, 3 black water |
+| | `w04_gobo.png` | Plain white: no sun, no gobo |
+| `mesh/`, `anim/` | `sporeling` | A walking cap on four legs, violet spots. `idle`, `run`, `attack`, `hit` |
+| | `lantern` | A floating cap with a violet lamp under it (1.7 m up). `idle`, `run`, `attack` (the death flash), `hit` |
+| | `rootling` | A rooted stalk on a star of roots, a violet bulb for a head. `idle`, `windup`, `attack` (the tether held, a loop), `hit` |
+| | `shambler` | 3.3 m: a body of caps with two club arms. `idle`, `run`, `windup`, `attack`, `special` (raising the dead, a loop), `hit` |
+| | `glowmoth` | A moth 1.1 m across the wings. `idle`, `run`, `attack`, `hit` |
+| | `old_shambles` | The supervisor: the Shambler's skeleton and clips with a hard hat and lamp, a survey staff |
+| | `cap_node` | A root node of The Mother Cap (r 0.9, 1.7 m high). `idle`, `hit` |
+| | `mother_cap` | The boss, 8.6 m across, 7.7 m high: a rooted cap with a violet rim. `idle`, `run` (the same sway: she never moves), `windup`, `attack`, `special` (the cap thrown back, the gills open: the stun's loop), `hit` |
+| `mesh/` | `w04_rock`, `w04_stalag_a/b`, `w04_wall`, `w04_rubble`, `w04_root` | Cover and walls; the footprint is its blocker |
+| | `w04_shroom_a/b` (clusters), `w04_shroom_big` (each is a green fixed light), `w04_moss` (flat, r 2.6, cyan), `w04_puffcap` (the explosive), `w04_lamp` (an orange work lamp, a fixed light) | What lights the caves |
+| | `w04_pillar`, `w04_column`, `w04_shroom_tree` | Tall: on the far rim only |
+| `arena/` | `w04_glow_garden` (64 x 48 m), `w04_the_vein` (80 x 30), `w04_spore_cathedral` (68 x 48), `w04_dripstone` (64 x 48), `w04_mirror_pool` (68 x 48), `w04_deep_roots` (64 x 48), each `.json` + `_splat.png` | World 4's six. 73 to 116 props, 29 to 58 blockers, 12 to 14 fixed lights (there is no sun). The splat's channels here: red mycelium mat, green glow moss, blue black water, what is left wet rock |
+
+A world 4 arena's `hazards` name the dark (`dark`, `viewMetres` 0: heroes should carry a light), three puff caps
+(`chain-explosive`, radius 3, 40, lit by burn, chains over 5 m; also `sites.puffCaps`), glow pools that heal enemies
+(`heal-pool`, radius 2.6, 20 a second; `sites.glowPools`; none in the Glow Garden or Mirror Pool) and the Mirror Pool's
+`deep-water`. `sites.lamps` are six lamp posts for BLACKOUT; `sites.rush` (The Vein) has RUSH's start, end and gates;
+`sites.boss` (Spore Cathedral) has The Mother Cap's place and her four root nodes.
+
+**Every generated arena (worlds 1 to 4, not The Clearing) is now built with two proofs** (`make_arenas.py`): each
 spawner the simulation uses can reach the pod, and there is no pocket (ground a body can stand on with no way to the
 pod); a pocket is filled with one more blocker and a rim prop.
 
@@ -140,3 +167,4 @@ any file that misses one) and are the owner's to judge at the P2 and P6 gates.
 | `captures/fable/eng_<name>.png` | The game itself on the new arenas and with Goremaw in it, from a pack of these files |
 | `captures/fable/a5_ground.png`, `a5_arena_<name>.png`, `a5_arenas_sheet.png`, `a5_fauna.png`, `a5_boss.png`, `a5_props.png`, `eng2_<name>.png` | Pack A5 the same way: the ground set (albedo over normal), each arena's map, the actors and props from their files, the game on world 2 |
 | `captures/fable/a6_ground.png`, `a6_arena_<name>.png`, `a6_arenas_sheet.png`, `a6_fauna.png`, `a6_boss.png`, `a6_props.png`, `eng3_<name>.png` | Pack A6 the same way |
+| `captures/fable/a7_ground.png`, `a7_arena_<name>.png`, `a7_arenas_sheet.png`, `a7_fauna.png`, `a7_boss.png`, `a7_props.png`, `eng4_<name>.png` | Pack A7 the same way |

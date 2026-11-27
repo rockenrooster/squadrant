@@ -10,7 +10,7 @@
   {"id": "magnetic", "name": "Magnetic", "bendsBulletsMetres": 4.0, "dragsScrap": true, "ignoredBy": ["beam", "flame", "arc", "blast"], "mark": "magnet"},
   {"id": "frenzied", "name": "Frenzied", "belowHealthShare": 0.5, "attackRateTimes": 2.0, "mark": "teeth"},
   {"id": "vampiric", "name": "Vampiric", "healsByDamageDone": 1.0, "healsNeighboursMetres": 5.0, "neighbourShare": 0.5, "mark": "drop"},
-  {"id": "giant", "name": "Giant", "scaleTimes": 1.6, "healthTimes": 2.0, "unshovable": true, "gains": {"verb": "slam", "damage": 20, "radius": 3.5, "windup": 0.7, "cooldown": 3.0}, "mark": "big"},
+  {"id": "giant", "name": "Giant", "scaleTimes": 1.6, "healthTimes": 2.0, "unshovable": true, "gains": {"verb": "slam", "damage": 16, "radius": 3.5, "windup": 1.0, "cooldown": 3.5}, "mark": "big"},
   {"id": "phasing", "name": "Phasing", "blinkMetres": 5.0, "everySeconds": 4.0, "mark": "ghost"},
   {"id": "commanding", "name": "Commanding", "auraMetres": 8.0, "othersSpeedTimes": 1.3, "othersDamageTimes": 1.3, "mark": "flag"}
  ]
