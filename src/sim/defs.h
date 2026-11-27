@@ -93,6 +93,7 @@ struct EnemyDef {
     Def defence;
     u16 defenceArc;
     i32 defenceTimesQ8;
+    i32 curlTicks, openTicks;  // Curl: shot, it curls this long (shots come back), then stays open this long
     i32 deathBlastRadius, deathBlastEnemies, deathBlastHeroes;  // a death that bursts (unless it swelled)
     i32 scrap;
     i32 burrowStuck;           // a burrower's ticks stuck after it surfaces (move.stuckSeconds)

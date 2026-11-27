@@ -306,6 +306,8 @@ void World::tickEnemy(int i, bool think) {
         if (e.shoveX > -8 && e.shoveX < 8) e.shoveX = 0;
         if (e.shoveY > -8 && e.shoveY < 8) e.shoveY = 0;
     }
+    if (e.curlWait > 0) --e.curlWait;
+    if (e.curl > 0) --e.curl;  // curled (Def::Curl): Stunned meanwhile (still, the `special` clip); shots come back
     if (e.shockTicks > 0) {
         --e.shockTicks;
         pushOut(e.x, e.y, e.radius);

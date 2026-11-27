@@ -143,7 +143,8 @@ Input Bot::think(const World& w) {
     if (target_ >= 0 && w.enemy(target_).state != EState::Dead) {
         const Enemy& e = w.enemy(target_);
         if (!(in.buttons & kDash)) in.aim = u16(atan2A(e.y - me.y, e.x - me.x) + aimErr_);
-        in.buttons |= kAiming | kFire;
+        in.buttons |= kAiming;
+        if (e.curl == 0 || novice) in.buttons |= kFire;  // a curled one sends shots back: wait (the novice does not)
     }
     // the heavy for the big ones and the crowds; the gadget into a crowd; Overtime when it pays
     const bool heavyReady = me.slots[1].def >= 0 && me.slots[1].ammo > 0;

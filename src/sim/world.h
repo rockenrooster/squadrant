@@ -77,6 +77,7 @@ struct Enemy {
     i32 health = 0, maxHealth = 0;
     i32 speed = 0, radius = 0, damageQ8 = 256;
     i32 hitRadius = 0;            // the kind's hit radius at this one's scale
+    i32 curl = 0, curlWait = 0;   // Curl: ticks curled (shots come back), ticks till it can curl again
     i32 scaleQ8 = 256;
     i32 timer = 0;                // the state's ticks left
     int attack = 0;               // which attack the windup is for
@@ -258,6 +259,7 @@ private:
     void doSweep();
     void hurtPlayer(int s, i32 dmg, i32 fromX, i32 fromY);
     void frostPlayer(int s, i32 stacks);
+    void reflectShot(int enemy, int seat, i32 dmg);
     void giveScrap(int seat, i32 amount, i32 x, i32 y);
     void dropPickup(PickKind k, i32 x, i32 y, i32 value, int powerup, CrateKind crate, int seat);
     void applyPowerup(int pu, int seat);

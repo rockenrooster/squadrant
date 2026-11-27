@@ -576,7 +576,7 @@ sim::Input Game::localInput() {
         int target = -1;
         for (int i = 0; i < sim::kMaxEnemies; ++i) {
             const sim::Enemy& e = g_world.enemy(i);
-            if (e.state == sim::EState::Dead || e.state == sim::EState::Arriving) continue;
+            if (e.state == sim::EState::Dead || e.state == sim::EState::Arriving || e.curl > 0) continue;  // not a curled one
             const i64 d = sim::dist2(e.x, e.y, me.x, me.y);
             if (d < best) best = d, target = i;
         }

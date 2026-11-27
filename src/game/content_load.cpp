@@ -406,6 +406,8 @@ void loadEnemy(int i, EnemyDef& e) {
     e.defence = dv ? Def(pick(dv, kDefs, countOf(kDefs), base)) : Def::None;
     e.defenceArc = angle(tunf(0, "%s.arcDegrees", base));
     e.defenceTimesQ8 = q8(tunf(1, "%s.damageTimes", base));
+    e.curlTicks = ticks(tunf(0, "%s.reflectSeconds", base));
+    e.openTicks = ticks(tunf(0, "%s.openSeconds", base));
     e.deathBlastRadius = metres(tunf(0, "enemies.%d.onDeath.unlessSwelling.blast.radius", i));
     e.deathBlastEnemies = hp(tunf(0, "enemies.%d.onDeath.unlessSwelling.blast.damageToEnemies", i));
     e.deathBlastHeroes = hp(tunf(0, "enemies.%d.onDeath.unlessSwelling.blast.damageToHeroes", i));

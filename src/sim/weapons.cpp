@@ -33,7 +33,7 @@ int World::aimTarget(int s, u16 aim, u16 cone, i32 range) const {
     i64 bestD = sq64(range);
     for (int i = 0; i < kMaxEnemies; ++i) {
         const Enemy& e = e_[i];
-        if (e.state == EState::Dead || e.state == EState::Arriving || e.z > kOne * 2) continue;
+        if (e.state == EState::Dead || e.state == EState::Arriving || e.z > kOne * 2 || e.curl > 0) continue;  // not a curled one
         const i64 d2 = dist2(e.x, e.y, p.x, p.y);
         if (d2 >= bestD) continue;
         const i32 da = angleDiff(aim, atan2A(e.y - p.y, e.x - p.x));
@@ -240,6 +240,29 @@ void World::blast(i32 x, i32 y, i32 r, i32 dmg, i32 falloffQ8, i32 shove, int se
         if (within(p_[s].x, p_[s].y, x, y, r)) hurtPlayer(s, heroDmg, x, y);
 }
 
+// A curled enemy sends a shot back: an enemy shot from it to where the shooter stands now, at 30 m/s, 0.8 m wide, the
+// shot's damage (dodge it by moving). PLACEHOLDER numbers: the row's defence has no speed or share for it.
+void World::reflectShot(int enemy, int seat, i32 dmg) {
+    const Enemy& e = e_[enemy];
+    const Player& h = p_[seat];
+    for (Projectile& p : pr_) {
+        if (p.alive) continue;
+        const u16 g = p.gen;
+        p = Projectile{};
+        p.gen = u16(g + 1);
+        p.alive = true;
+        p.fromEnemy = 1;
+        p.owner = 255;
+        p.x = p.px = e.x, p.y = p.py = e.y;
+        p.ticks = maxv(4, length(h.x - e.x, h.y - e.y) / (kOne / 2));
+        p.vx = (h.x - e.x) / p.ticks;
+        p.vy = (h.y - e.y) / p.ticks;
+        p.damage = dmg;
+        p.radius = kOne * 8 / 10;
+        return;
+    }
+}
+
 i32 World::damageEnemy(int i, i32 dmg, int seat, Status st, i32 fromX, i32 fromY, i32 shove, bool crit, bool blastDamage) {
     Enemy& e = e_[i];
     if (e.state == EState::Dead || e.state == EState::Arriving || dmg <= 0) return 0;
@@ -354,7 +377,22 @@ void World::tickProjectiles() {
                             break;
                         }
                         const WeaponDef& w = c_->weapons[p.weapon];
+                        const EnemyDef& ed = c_->enemies[e.kind];
+                        if (ed.defence == Def::Curl && e.curl > 0) {
+                            // curled: the shot comes back at whoever fired it ("YOUR BULLETS COME BACK", 3.2's hint)
+                            // one shot back each 0.25 s; the rest stop on the shell (PLACEHOLDER rate)
+                            if (p.owner < cfg_.players && tick_ - e.hurtTick >= 15) reflectShot(i, p.owner, p.damage), e.hurtTick = tick_;
+                            done = true;
+                            break;
+                        }
                         damageEnemy(i, p.damage, p.owner, w.status, ox, oy, p.shove, p.crit, false);
+                        if (ed.defence == Def::Curl && e.state != EState::Dead && e.curlWait == 0 && ed.curlTicks > 0) {
+                            e.curl = ed.curlTicks;  // shot: it curls (this shot still hits), then stays open openSeconds
+                            e.curlWait = ed.curlTicks + ed.openTicks;
+                            e.state = EState::Stunned;  // the view's `special` clip; it neither moves nor bites
+                            e.timer = ed.curlTicks;
+                            emit({Ev::Attack, 255, u8(Atk::Reflect), u8(e.kind), e.x, e.y, 0, 0, 0, e.yaw, u16(i)});
+                        }
                         if (p.pierce) p.hitMask |= u16(1 << (i & 15));
                         else done = true;
                     }
