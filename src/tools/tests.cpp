@@ -14,6 +14,7 @@
 #include "core/png_decode.h"
 #include "core/rng.h"
 #include "core/tuning.h"
+#include "game/anim.h"
 #include "tools/test_check.h"
 
 namespace sq::test {
@@ -105,6 +106,37 @@ static void testPack(const char* path) {
         }
     }
     SQ_CHECK(meshes >= 30 && clips >= 6);
+    // Clips (TECH_SPEC 5.3): the rest pose puts every bone's frame at the instance; a looping clip wraps; the aim turn moves
+    // only the upper body.
+    test::g_test = "anim";
+    {
+        const PackEntry me = p.find("mesh/hero"), ce = p.find("anim/hero");
+        MeshView m;
+        ClipSet c;
+        SQ_CHECK(parseMesh(me.data, me.size, m, "hero") && parseClips(ce.data, ce.size, c, "hero"));
+        Pose rest, a, b;
+        BoneXf xf[kMaxBones];
+        restPose(m, rest);
+        poseToWorld(m, rest, {2, 3, 0}, 0, 1, xf);
+        for (int i = 0; i < m.bones; ++i) SQ_CHECK(length(xf[i].t - V3{2, 3, 0}) < 1e-4f && std::fabs(xf[i].q.w) > 0.9999f);
+        const int run = c.find("run");
+        SQ_CHECK(run >= 0);
+        const float len = clipSeconds(c, run);
+        sampleClip(c, run, 0.1f, a);
+        sampleClip(c, run, 0.1f + len, b);
+        for (int i = 0; i < m.bones; ++i) SQ_CHECK(length(a.pos[i] - b.pos[i]) < 1e-3f && std::fabs(a.q[i].w - b.q[i].w) < 1e-3f);
+        int torso = -1, lower = 0;
+        for (int i = 0; i < m.bones; ++i) torso = !std::strncmp(m.bone[i].name, "torso", 16) ? i : torso;
+        SQ_CHECK(torso >= 0);
+        b = a;
+        aimTurn(m, b, torso, 1.2f);
+        for (int i = 0; i < m.bones; ++i)
+            if (!(m.bone[i].flags & 1)) {
+                ++lower;
+                SQ_CHECK(length(a.pos[i] - b.pos[i]) < 1e-6f && a.q[i].w == b.q[i].w);
+            }
+        SQ_CHECK(lower > 0 && lower < m.bones);
+    }
     // Every texture decodes to the pixels Pillow read (the pack's CRC-32), the arena reads, the atlas's sprites read.
     test::g_test = "textures";
     int textures = 0;

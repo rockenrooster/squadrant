@@ -25,10 +25,12 @@ GLuint compile(GLenum stage, const char* name) {
         SQ_ERR("shader: %s is not embedded", name);
         return 0;
     }
-    const char* parts[4] = {g_version, shaderSource(stage == GL_VERTEX_SHADER ? "prelude_vert.glsl" : "prelude_frag.glsl"),
-                            shaderSource("prelude.glsl"), body};
+    // A body with the line "#pragma sq_lit" gets shaders/lit.glsl after the preludes (the lighting of TECH_SPEC 5.5).
+    const bool lit = std::strstr(body, "#pragma sq_lit") != nullptr;
+    const char* parts[5] = {g_version, shaderSource(stage == GL_VERTEX_SHADER ? "prelude_vert.glsl" : "prelude_frag.glsl"),
+                            shaderSource("prelude.glsl"), lit ? shaderSource("lit.glsl") : "", body};
     const GLuint s = glCreateShader(stage);
-    glShaderSource(s, 4, parts, nullptr);
+    glShaderSource(s, 5, parts, nullptr);
     glCompileShader(s);
     GLint ok = 0, len = 0;
     glGetShaderiv(s, GL_COMPILE_STATUS, &ok);
@@ -81,6 +83,8 @@ GLuint buildProgram(const char* vertName, const char* fragName, const char* cons
     if (len > 1 && log[0]) SQ_WARN("program %s + %s linked with a message: %s", vertName, fragName, log);
     const GLuint block = glGetUniformBlockIndex(p, "Frame");
     if (block != GL_INVALID_INDEX) glUniformBlockBinding(p, block, kFrameBinding);
+    const GLuint lights = glGetUniformBlockIndex(p, "Lights");
+    if (lights != GL_INVALID_INDEX) glUniformBlockBinding(p, lights, kLightsBinding);
     if (samplerCount > 0) {
         glUseProgram(p);
         for (int i = 0; i < samplerCount; ++i) {

@@ -7,8 +7,9 @@ namespace sq {
 
 struct FrameUniforms {
     float viewProj[16];
-    V4 camPos, time, screen, hdr, sunDir, sunColor, ambient, fog;
+    float shadowMat[16];
+    V4 camPos, camRight, camUp, time, screen, hdr, sunDir, sunColor, ambient, fog, gobo, arena, tiles;
 };
-static_assert(sizeof(FrameUniforms) == 64 + 16 * 8, "std140 layout");
+static_assert(sizeof(FrameUniforms) == 128 + 16 * 13, "std140 layout");
 
 }  // namespace sq

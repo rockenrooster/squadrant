@@ -1,21 +1,40 @@
-// P0's ground: flat grey with a line every metre and a stronger one every 5 m (P0 subplan, task 7), lit by the sun and fog.
-in highp vec2 vWorld;
-uniform vec3 uBase;  // linear albedo
+// The ground (TECH_SPEC 5.4): four tiling materials mixed by the arena's splat map (sharpened by their heights), wetness
+// from its alpha (darker, smooth: the puddles mirror the lights), the battlefield layer's stains on top, then the light.
+#pragma sq_lit
+in highp vec3 vWorld;
+uniform mediump sampler2DArray uAlbedo;  // sRGB, decoded by the sampler
+uniform mediump sampler2DArray uNrh;     // r, g the normal's x, y; b roughness; a height
+uniform sampler2D uSplat;                // r moss, g mud, b litter over earth; a wetness
+uniform sampler2D uField;                // the battlefield layer: premultiplied stain colour, a coverage
 layout(location = 0) out vec4 oColor;
+
 void main() {
-    highp vec2 w = vWorld;
-    highp vec2 fw = fwidth(w);
-    highp vec2 g1 = abs(fract(w - 0.5) - 0.5) / max(fw, vec2(1e-4));
-    highp vec2 g5 = abs(fract(w / 5.0 - 0.5) - 0.5) * 5.0 / max(fw, vec2(1e-4));
-    float line1 = 1.0 - clamp(float(min(g1.x, g1.y)) - 0.5, 0.0, 1.0);
-    float line5 = 1.0 - clamp(float(min(g5.x, g5.y)) - 1.0, 0.0, 1.0);
-    vec3 albedo = uBase * (1.0 - 0.25 * line1) * (1.0 - 0.45 * line5);
-    // the axes through the origin: x red, y green
-    highp vec2 ga = abs(w) / max(fw, vec2(1e-4));
-    albedo = mix(albedo, vec3(0.55, 0.06, 0.04), 1.0 - clamp(float(ga.y) - 1.0, 0.0, 1.0));
-    albedo = mix(albedo, vec3(0.06, 0.45, 0.08), 1.0 - clamp(float(ga.x) - 1.0, 0.0, 1.0));
-    vec3 c = albedo * (uAmbient.rgb + uSunColor.rgb * uSunDir.w * max(uSunDir.z, 0.0));
-    float dist = length(vec3(uCamPos.xyz) - vec3(w, 0.0));
-    c = mix(c, uFog.rgb, 1.0 - exp(-uFog.w * dist));
-    oColor = sceneOut(c, 1.0);
+    highp vec2 auv = (vWorld.xy - uArena.xy) * uArena.zw;
+    vec4 s = texture(uSplat, vec2(auv.x, 1.0 - auv.y));  // the splat map's top row is the arena's far side (+y)
+    highp vec2 uv = vWorld.xy * 0.25;                     // a material tiles over 4 m
+    vec4 n0 = texture(uNrh, vec3(uv, 0.0)), n1 = texture(uNrh, vec3(uv, 1.0)), n2 = texture(uNrh, vec3(uv, 2.0)), n3 = texture(uNrh, vec3(uv, 3.0));
+    vec4 w = vec4(clamp(1.0 - s.r - s.g - s.b, 0.0, 1.0), s.r, s.g, s.b);
+    // height blend: where two meet, the higher one wins
+    vec4 h = w + vec4(n0.a, n1.a, n2.a, n3.a) * 0.5;
+    float hm = max(max(h.x, h.y), max(h.z, h.w)) - 0.25;
+    w = max(h - vec4(hm), vec4(0.0));
+    w /= max(dot(w, vec4(1.0)), 1e-4);
+    vec3 albedo = texture(uAlbedo, vec3(uv, 0.0)).rgb * w.x + texture(uAlbedo, vec3(uv, 1.0)).rgb * w.y +
+                  texture(uAlbedo, vec3(uv, 2.0)).rgb * w.z + texture(uAlbedo, vec3(uv, 3.0)).rgb * w.w;
+    vec4 nrh = n0 * w.x + n1 * w.y + n2 * w.z + n3 * w.w;
+    vec2 nxy = nrh.rg * 2.0 - 1.0;
+    vec3 N = normalize(vec3(nxy.x, -nxy.y, sqrt(max(1.0 - dot(nxy, nxy), 0.05))));
+    float rough = nrh.b;
+    // wetness: darker, smooth, the normal flattened
+    float wet = s.a;
+    albedo *= 1.0 - 0.5 * wet;
+    rough = mix(rough, 0.05, wet);
+    N = normalize(mix(N, vec3(0.0, 0.0, 1.0), wet));
+    // the battlefield layer: goo is glossy, scorch is not
+    vec4 f = texture(uField, vec2(auv));
+    albedo = albedo * (1.0 - f.a) + f.rgb;
+    float gloss = f.a * smoothstep(0.03, 0.15, max(f.r, max(f.g, f.b)));
+    rough = mix(rough, 0.12, gloss);
+    vec3 c = shade(vWorld, N, albedo, 1.0, rough, 0.0, 0.0, 1.0);
+    oColor = sceneOut(fogged(c, vWorld), 1.0);
 }

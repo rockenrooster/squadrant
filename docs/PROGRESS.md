@@ -9,7 +9,7 @@ the owner, what waits on the planner, open questions.
 |---|---|---|---|
 | Planning, look target, packs A1/A2 (part) and S1 (Fable 5.2) | Done | 2026-11-26/27 | `1396111` |
 | P0 Fork and bootstrap | **Done on the PC and in the browser; the Moto's steps not run (no phone reachable)** | 2026-11-27 | see `git log` |
-| P1 The look | Not started | | |
+| P1 The look | **Built and measured on the PC and in the browser; the Moto, the tablet and the owner's look check wait** | 2026-11-27 | see `git log` |
 
 ## P0 — fork and bootstrap (2026-11-27, Opus 5.5)
 
@@ -72,6 +72,79 @@ What exists:
 
 - The app icon and the browser's icons are still LIGHTWELL's (pack A3).
 
+## P1 — the look (2026-11-27, Opus 5.5)
+
+What exists:
+
+- The pack carries the ground set, the splat map, the gobo, the effect atlas (PNG, decoded by `core/png_decode.*`, bit-exact
+  against Pillow), the arena (`SQAR`) and the atlas's sprite table (`content/assets.*`).
+- `game/anim.*`: clip sampling (looping and held), the two-clip blend, the upper-body aim turn, bones to the world, attach
+  points, a weapon's bones under the hand.
+- `gfx/renderer.*` and the shaders: the ground (four materials by the splat map and their heights, wetness, the
+  battlefield layer), static props instanced a draw per mesh, skinned actors through an RGBA32F bone texture, the sun's
+  shadow map fitted to the camera's footprint and snapped to its texels (16/1024/2048 by tier), the gobo, the sky ambient,
+  the rim, effect lights binned into 16 x 9 screen tiles (8 a tile, Low 4), the concept's fog (a scattering layer 14 m
+  deep, Henyey-Greenstein g 0.55: `shaders/lit.glsl`), instanced effect quads (billboard, streak, standing, flat,
+  oriented; additive and premultiplied), stamps into the battlefield layer, bloom of what passes white, the grade of
+  `look.json`'s world row, shock rings.
+- `game/fx.*`: muzzle flashes, tracers, the fire stream, explosions, sparks, splashes, bolts, smoke, casings that stamp
+  where they land, rings, glows, goo and scorch stamps, spores, decals (seat rings), timed effect lights.
+- `game/scene.*`: actors posed by their clips, weapons in hand, the Accountant's barrels turning, deaths whose parts fly
+  with the last hit's push, bounce and sink.
+- `game/game.*`: three ways to run: `play` (the hero on the sticks among a small cast), the picture `concept` (the
+  target's moment from `docs/concept/look_scene.py`: its four heroes and guns, its crowd, the Maul, the rocket, the chain,
+  the flame, its flora), `bench_horde` (four heroes turning and firing, 150 enemies walking in and dying at the rate they
+  arrive, an explosion a second, a Sweep ring every 8 s).
+
+### Exit checks
+
+| Check | Result |
+|---|---|
+| `concept` at 2400x1080, High: dark share within 0.05 of 0.152, mean luminance within 0.04 of 0.387 | **Pass, at the edges**: dark share 0.108, mean luminance 0.351 (`captures\p1\concept.png`) |
+| `concept` on the Moto and the tablet | **Not run**: no phone reachable this session |
+| Seat rings and tracers in a greyscale copy | Not run (`tools\greyscale.py` is not written yet) |
+| `bench_horde` on the Moto (late share, worst frame, GPU and main-thread P95) | **Not run** (no phone). Desktop, informational (hidden window throttled to 32 Hz): 0 heap allocations a frame, 67 draw calls, 286 instances at most, 390 particles, 25 lights, submit 0.19 ms P95 |
+| `web_check.mjs horde` (new mode: `bench_horde` at the phone size) | Renders, no error, Medium and Low tiers; the page's work 4.7 ms a frame on Low. Headless Chrome on this PC runs at 32 frames a second whatever the tier (Low at a tiny size gives 32 too), so the 55 frames a second check cannot be read here |
+| Lost context, 20 cycles on the Moto | Not run (no phone) |
+| Shaders through glslangValidator | **Pass** (the build validates every one) |
+| Builds | **Pass**: desktop, `build-web.ps1` (`index.wasm` 0.9 MB), `build-android.ps1 -Config dev` (APK 8.29 MB: the pack is 6.1 MB with the textures) |
+| `scripts\test.ps1` | **Pass**: 1,182 checks (new: the rest pose at the instance, a looping clip wraps, the aim turn leaves the legs) |
+
+### Calibrations (measured, not chosen)
+
+- **Exposure:** the engine's light units against the concept's: `look.json`'s exposure x 2.71 (`kSceneToLook`,
+  `src/game/game.cpp`) is what puts `concept` inside both bands (an exposure sweep: x 2.5 gave 0.136 / 0.331, x 3.0
+  gave 0.071 / 0.377).
+- **Ambient:** `look.json`'s ambient strength is read as the sky's radiance against the sun (world 1's 0.22 is the
+  concept's 1.3 sky over its 6.4 sun), so the engine's flat ambient is colour x strength x pi. With the plain value the
+  shaded sides were black (dark share 0.30).
+- **Bloom:** only what the exposure takes past white blooms (as `look_post.py`), and the weights keep `look.json`'s total
+  (1.2) when a tier drops levels. Unthresholded it washed the frame (mean luminance 0.68).
+- **Fog:** the concept's fog is a scattering volume lit by the sun, not a flat colour; mixing toward `look.json`'s fog
+  colour lifted the frame by 0.38 in mean luminance.
+
+### Differences from the target (for the owner's look check)
+
+- The pod reads blue: its metal mirrors the blue sky ambient (the concept's showed the bright scene round it).
+- No pond on the left: the concept's water is its own terrain dip; the arena's splat map has none there.
+- Fewer bright bits than the target: its spent casings, hex sparks and extra tracers are not in the picture's script.
+- Earth reads more orange than the target's olive brown (the ground set under the warm sun; the planner's).
+- The concept's flora is placed by its own rules in the picture only; play uses the arena's 492 props.
+
+### Placeholders
+
+- The spores' colour (`look.json` has none): pale green in `game.cpp`.
+- Shake: decays at 3 a second, 0.25 m at most (`look.feel` has no shake row yet); none in pictures.
+- `bench_horde`'s enemy mix and speeds (mostly Skitters, at most three Mauls) are the script's, not `design/`.
+
+### Not done in P1 (open)
+
+- The first-launch tier probe: the tier is `--tier`, else High on a computer and Medium on a phone or touch browser.
+- The `fx_*` strips and `world_1` pictures; `tools\picture_compare.py` and `tools\greyscale.py`.
+- The flash audit on the explosion and Sweep strips.
+- Every device check (no phone reachable).
+
 ### Open questions for the owner
 
 - `PLAN.md` section 2, Q1 to Q8 (asked 2026-11-27; P1 goes on while they are open).
+- The look check (P1's owner checkpoint): `captures\p1\concept.png` beside `docs\concept\look_B_clean.png`.

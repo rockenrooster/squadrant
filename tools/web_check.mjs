@@ -85,6 +85,13 @@ if (mode === 'boot') {
   console.log('frames a second:', await fps());
   await shot('boot');
   for (const l of logs) if (/EXCEPTION|error|stopped|renderer:|GL:|frame /i.test(l)) console.log(l);
+} else if (mode === 'horde') {
+  // P1's scripted bench_horde in the browser at the phone size: frames a second after a warm-up, a picture, no error.
+  console.log('started:', await load('--silent --scenario bench_horde --warmup 600 --seconds 600' + (process.argv[5] ? ' ' + process.argv[5] : '')));
+  await sleep(8000);
+  console.log('frames a second (bench_horde):', await fps());
+  await shot('horde');
+  for (const l of logs) if (/EXCEPTION|error|stopped|renderer:|frame /i.test(l)) console.log(l);
 } else if (mode === 'flow') {
   console.log('started:', await load('--no-audio --flow-test'));
   const done = await waitLog(/FLOW done/, 8 * 60000);

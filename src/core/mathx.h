@@ -111,6 +111,19 @@ inline M4 ortho(float l, float r, float b, float t) {
     return o;
 }
 
+// An orthographic box with depth: the view looks down -z, depth zn..zf maps to -1..1.
+inline M4 ortho(float l, float r, float b, float t, float zn, float zf) {
+    M4 o = ortho(l, r, b, t);
+    o.at(2, 2) = -2 / (zf - zn);
+    o.at(2, 3) = -(zf + zn) / (zf - zn);
+    return o;
+}
+
+inline V3 transformPoint(const M4& m, V3 p) {
+    const V4 q = mul(m, V4(p, 1));
+    return {q.x, q.y, q.z};
+}
+
 // A right-handed perspective (OpenGL clip space, depth -1..1); fovY in radians.
 inline M4 perspective(float fovY, float aspect, float zn, float zf) {
     M4 r;

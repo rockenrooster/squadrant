@@ -15,5 +15,6 @@ const char* shaderSource(const char* name);
 GLuint buildProgram(const char* vertName, const char* fragName, const char* const* samplers = nullptr, int samplerCount = 0);
 
 constexpr GLuint kFrameBinding = 0;
+constexpr GLuint kLightsBinding = 1;  // the "Lights" block of shaders/lit.glsl
 
 }  // namespace sq

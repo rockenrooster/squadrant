@@ -7,14 +7,6 @@
 
 namespace sq {
 
-namespace {
-// LIGHTWELL's lens numbers (RAVEFORM look.json) until P1 builds design/look.json's grade (ART_DIRECTION 3, TECH_SPEC 5.8).
-// PLACEHOLDER: P1 replaces these with look.json's.
-constexpr float kBloomWeights[6] = {0.260f, 0.220f, 0.180f, 0.140f, 0.110f, 0.090f};
-constexpr float kWhitePoint = 6.0f, kBleedStart = 1.0f, kBleedEnd = 8.0f, kBleedAmount = 0.7f;
-constexpr float kGradeSaturation = 1.12f, kGradeVibrance = 0.45f, kGradeContrast = 0.3f;
-constexpr float kVignetteInner = 0.55f, kVignetteOuter = 1.15f;
-}  // namespace
 
 bool Post::init(int w, int h, const HdrFormat& f) {
     fmt_ = f;
@@ -29,14 +21,14 @@ bool Post::init(int w, int h, const HdrFormat& f) {
     if (!pDown_ || !pUp_ || !pComp_ || !pFxaa_) return false;
     dTexel_ = glGetUniformLocation(pDown_, "uTexel");
     dScale_ = glGetUniformLocation(pDown_, "uScale");
+    dThreshold_ = glGetUniformLocation(pDown_, "uThreshold");
     uTexel_ = glGetUniformLocation(pUp_, "uTexel");
     uW_ = glGetUniformLocation(pUp_, "uW");
     cTone_ = glGetUniformLocation(pComp_, "uTone");
-    cTone2_ = glGetUniformLocation(pComp_, "uTone2");
-    cVig_ = glGetUniformLocation(pComp_, "uVig");
-    cGrade_ = glGetUniformLocation(pComp_, "uGrade");
-    cFloor_ = glGetUniformLocation(pComp_, "uFloor");
+    cTint0_ = glGetUniformLocation(pComp_, "uTint0");
+    cTint1_ = glGetUniformLocation(pComp_, "uTint1");
     cFrame_ = glGetUniformLocation(pComp_, "uFrame");
+    cInvOut_ = glGetUniformLocation(pComp_, "uInvOut");
     for (int i = 0; i < 4; ++i) {
         const char name[] = {'u', 'S', 'h', 'o', 'c', 'k', char('0' + i), 0};
         cShock_[i] = glGetUniformLocation(pComp_, name);
@@ -50,7 +42,7 @@ bool Post::resize(int w, int h) {
     w_ = w;
     h_ = h;
     bool ok = scene.createHdr(w, h, true, fmt_);
-    ok = ok && refr.createHdr(maxv(1, w / 2), maxv(1, h / 2), false, fmt_);
+    ok = ok && half.createHdr(maxv(1, w / 2), maxv(1, h / 2), false, fmt_);
     int lw = w, lh = h;
     for (int i = 0; i < 6; ++i) {
         lw = maxv(1, lw / 2);
@@ -65,7 +57,7 @@ bool Post::resize(int w, int h) {
 
 void Post::destroy() {
     scene.destroy();
-    refr.destroy();
+    half.destroy();
     for (Target& t : down_) t.destroy();
     for (Target& t : up_) t.destroy();
     ldr_.destroy();
@@ -75,20 +67,21 @@ void Post::destroy() {
     vaoEmpty_ = 0;
 }
 
-void Post::copyForRefraction() {
+void Post::copyHalf() {
     glBindFramebuffer(GL_READ_FRAMEBUFFER, scene.fbo);
-    glBindFramebuffer(GL_DRAW_FRAMEBUFFER, refr.fbo);
-    glBlitFramebuffer(0, 0, scene.w, scene.h, 0, 0, refr.w, refr.h, GL_COLOR_BUFFER_BIT, GL_LINEAR);
+    glBindFramebuffer(GL_DRAW_FRAMEBUFFER, half.fbo);
+    glBlitFramebuffer(0, 0, scene.w, scene.h, 0, 0, half.w, half.h, GL_COLOR_BUFFER_BIT, GL_LINEAR);
     glBindFramebuffer(GL_FRAMEBUFFER, scene.fbo);
     glViewport(0, 0, scene.w, scene.h);
 }
 
-void Post::bloom(int levels) {
+void Post::bloom(int levels, const float* w, float threshold) {
     levels = clampv(levels, 2, 6);
-    // look.json's weights over the levels kept, renormalised (RAVEFORM look.md 3: low tiers drop the coarsest).
-    float sum = 0;
-    for (int i = 0; i < levels; ++i) sum += kBloomWeights[i];
-    for (int i = 0; i < 6; ++i) weights_[i] = i < levels ? kBloomWeights[i] / sum : 0.0f;
+    // look.json's weights over the levels kept, rescaled to the same total (low tiers drop the coarsest).
+    float sum = 0, all = 0;
+    for (int i = 0; i < 6; ++i) all += w[i];
+    for (int i = 0; i < levels; ++i) sum += w[i];
+    for (int i = 0; i < 6; ++i) weights_[i] = i < levels && sum > 0 ? w[i] * all / sum : 0.0f;
     glDisable(GL_BLEND);
     glDisable(GL_DEPTH_TEST);
     glBindVertexArray(vaoEmpty_);
@@ -100,6 +93,7 @@ void Post::bloom(int levels) {
         glBindTexture(GL_TEXTURE_2D, src->color);
         glUniform2f(dTexel_, 1.0f / float(src->w), 1.0f / float(src->h));
         glUniform1f(dScale_, i == 0 ? 1.0f / fmt_.outScale : 1.0f);
+        glUniform1f(dThreshold_, i == 0 ? threshold : 0.0f);
         glDrawArrays(GL_TRIANGLES, 0, 3);
         src = &down_[i];
     }
@@ -122,7 +116,7 @@ void Post::bloom(int levels) {
 }
 
 void Post::finish(GLuint out, int w, int h, const CompositeParams& p, int frameIndex) {
-    bloom(p.bloomLevels);
+    bloom(p.bloomLevels, p.bloomWeights, 1.0f / maxv(p.exposure, 1e-3f));
     const bool fxaa = p.fxaa;
     if (fxaa) ldr_.bind();
     else {
@@ -137,13 +131,11 @@ void Post::finish(GLuint out, int w, int h, const CompositeParams& p, int frameI
     glBindTexture(GL_TEXTURE_2D, scene.color);
     glActiveTexture(GL_TEXTURE1);
     glBindTexture(GL_TEXTURE_2D, up_[0].color);
-    const float bleedSpan = kBleedEnd - kBleedStart;
-    glUniform4f(cTone_, p.exposure, 1.0f / (kWhitePoint * kWhitePoint), kBleedAmount, kBleedStart);
-    glUniform4f(cTone2_, 1.0f / bleedSpan, p.bloomStrength, p.grain, 1.0f / fmt_.outScale);
-    glUniform4f(cVig_, p.vignette, kVignetteInner, kVignetteOuter, p.aberrationPx);
-    glUniform4f(cGrade_, kGradeSaturation, kGradeVibrance, kGradeContrast, 1.0f);
-    glUniform4f(cFloor_, p.floorLineV, p.floorLevel, p.rippleTime, maxv(0.01f, p.floorFade));
-    glUniform4f(cFrame_, 1.0f / float(w), 1.0f / float(h), float(frameIndex), p.rippleAmp);
+    glUniform4f(cTone_, p.exposure, p.bloomStrength, p.saturation, p.contrast);
+    glUniform4f(cTint0_, p.shadowTint.x, p.shadowTint.y, p.shadowTint.z, p.vignette);
+    glUniform4f(cTint1_, p.highlightTint.x, p.highlightTint.y, p.highlightTint.z, p.grain);
+    glUniform4f(cFrame_, 1.0f / float(w), 1.0f / float(h), float(frameIndex), p.aberrationPx * float(w) / 2400.0f);
+    glUniform1f(cInvOut_, 1.0f / fmt_.outScale);
     for (int i = 0; i < 4; ++i)
         glUniform4f(cShock_[i], p.shock[i][0] * float(w), p.shock[i][1] * float(h), p.shock[i][2] * float(h), p.shock[i][3] * float(h));
     glDrawArrays(GL_TRIANGLES, 0, 3);

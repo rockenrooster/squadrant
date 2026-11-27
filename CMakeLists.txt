@@ -219,7 +219,7 @@ else()
   add_dependencies(squadrant sq_shaders sq_content)
 
   # The tests: the pure parts (core, content, net), no window, no GL.
-  add_executable(squadrant_tests ${SQ_ROOT}/src/tools/tests.cpp ${SQ_ROOT}/src/tools/net_tests.cpp)
+  add_executable(squadrant_tests ${SQ_ROOT}/src/tools/tests.cpp ${SQ_ROOT}/src/tools/net_tests.cpp ${SQ_ROOT}/src/game/anim.cpp)
   target_link_libraries(squadrant_tests PRIVATE sq_sim sq_audio sq_net sq_core)
   target_compile_options(squadrant_tests PRIVATE ${SQ_WARN})
   target_link_options(squadrant_tests PRIVATE ${SQ_STATIC_LINK})

@@ -86,6 +86,9 @@
     X(PFNGLTEXIMAGE2DPROC, glTexImage2D)                                                                       \
     X(PFNGLTEXPARAMETERIPROC, glTexParameteri)                                                                 \
     X(PFNGLTEXSUBIMAGE2DPROC, glTexSubImage2D)                                                                 \
+    X(PFNGLTEXIMAGE3DPROC, glTexImage3D)                                                                       \
+    X(PFNGLTEXSUBIMAGE3DPROC, glTexSubImage3D)                                                                 \
+    X(PFNGLVERTEXATTRIB4FPROC, glVertexAttrib4f)                                                               \
     X(PFNGLUNIFORM1FPROC, glUniform1f)                                                                         \
     X(PFNGLUNIFORM1IPROC, glUniform1i)                                                                         \
     X(PFNGLUNIFORM2FPROC, glUniform2f)                                                                         \
