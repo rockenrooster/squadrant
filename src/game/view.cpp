@@ -52,6 +52,12 @@ const char* kSoundNames[sCount] = {"hit_flesh", "hit_shell", "hit_armour", "hit_
                                    "ui_cash", "step_earth", "hit_metal"};
 
 float angleRad(u16 a) { return float(a) * (2.0f * kPi / 65536.0f); }
+// The Sweep's rings (its white one and the seats') and the Nuke's, and hud.cpp's white overlay: GAME_DESIGN 14's flash
+// audit allows at most three brightness swings of 10% in any second, with and without REDUCE FLASHING (scripts\flash-audit.ps1).
+// Measured (docs/PROGRESS.md, P9): at 1.0 with a 25% overlay one Sweep lifted the frame's mean brightness by 0.31 (five
+// swings in a second alone, seven with four players); at 0.2 with 4% (0.12 and none reduced) a solo fight swings at most
+// twice a second, four bots three times. The rings are HDR (x6 additive gain), so they still read as bright light.
+constexpr float kSweepRing = 0.2f, kSweepRingReduced = 0.12f;
 V3 tele() { return {1.0f, 0.12f, 0.06f}; }
 
 }  // namespace
@@ -288,7 +294,7 @@ void Game::viewEvents() {
                 break;
             case Ev::Sweep: {
                 const bool squared = e.flags & 1;
-                fx_.ring(simPos(e.x, e.y, 0.1f), squared ? 24.0f : 18.0f, {1, 1, 1}, 0.6f);
+                fx_.ring(simPos(e.x, e.y, 0.1f), squared ? 24.0f : 18.0f, V3{1, 1, 1} * (args_.reduceFlashing ? kSweepRingReduced : kSweepRing), 0.6f);
                 sound(ev_[sSweep], simPos(e.x, e.y), 1);
                 shake(squared ? 0.6f : 0.4f, simPos(e.x, e.y));
                 hitStop_ = maxv(hitStop_, squared ? 0.16f : 0.10f);
@@ -302,7 +308,8 @@ void Game::viewEvents() {
                     }
                 for (int s = 0; s < players_; ++s) {
                     const Player& p = g_world.player(s);
-                    if (p.state == PState::Standing) fx_.ring(simPos(p.x, p.y, 0.1f), 6.0f, seat_[s], 0.4f);
+                    if (p.state == PState::Standing)
+                        fx_.ring(simPos(p.x, p.y, 0.1f), 6.0f, seat_[s] * (args_.reduceFlashing ? kSweepRingReduced : kSweepRing), 0.4f);
                 }
                 break;
             }
@@ -326,7 +333,7 @@ void Game::viewEvents() {
                 break;
             }
             case Ev::Nuke:
-                fx_.ring(simPos(e.x, e.y, 0.1f), 30.0f, {1, 1, 1}, 0.8f);
+                fx_.ring(simPos(e.x, e.y, 0.1f), 30.0f, V3{1, 1, 1} * (args_.reduceFlashing ? kSweepRingReduced : kSweepRing), 0.8f);
                 sweepFlash_ = 1;
                 shake(0.6f, at);
                 break;
@@ -364,7 +371,7 @@ void Game::viewEvents() {
                 if (e.flags & 1) {
                     if (e.seat == localSeat_) sound(ev_[sOvertimeReady], at, 1);
                 } else {
-                    fx_.ring(simPos(e.x, e.y, 0.1f), 9.0f, seat_[e.seat], 0.5f);
+                    fx_.ring(simPos(e.x, e.y, 0.1f), 9.0f, seat_[e.seat] * (args_.reduceFlashing ? kSweepRingReduced : kSweepRing), 0.5f);
                     sound(ev_[sSweep], at, 0.7f);
                     shake(0.3f, at);
                 }

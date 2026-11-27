@@ -254,7 +254,7 @@ void Game::drawHud() {
         uiBatch_.rect(float(L.w) - e * 0.5f, float(L.h) * 0.5f, e, float(L.h), 0, rgba(kDangerHex, a));
     }
     if (sweepFlash_ > 0) uiBatch_.rect(float(L.w) * 0.5f, float(L.h) * 0.5f, float(L.w), float(L.h), 0,
-                                       rgba(kWhite, u8(255 * sweepFlash_ * (args_.reduceFlashing ? 0.1f : 0.25f))));
+                                       rgba(kWhite, u8(255 * sweepFlash_ * (args_.reduceFlashing ? 0.0f : 0.04f))));  // (the flash audit: view.cpp kSweepRing)
     if (me.state == PState::Down) {
         st.cap = L.px(22);
         st.top = st.bottom = hexLinear(kDangerHex);
