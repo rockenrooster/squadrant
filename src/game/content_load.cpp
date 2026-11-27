@@ -175,7 +175,16 @@ void generateContract(const Content& c, int world, int number, ContractDef& k) {
     // PLACEHOLDER: with six weapons (at most x2.77 by level, x1.35 by rarity) the planner's curve (health x26.7 at 120) cannot
     // be met; generated contracts read the curve at 0.4 of their index until the planner's weapons and rows arrive.
     k.scaleIndex = 1 + ((world - 1) * 12 + number - 1) * 3 / 10;
+    // the world's own arenas in turn once the planner has made them (assets/arena/wNN_*), else arena 0
     k.arena = 0;
+    {
+        char prefix[8];
+        std::snprintf(prefix, sizeof prefix, "w%02d_", world);
+        int found = 0;
+        for (int a = 0; a < c.arenaCount; ++a) found += !std::strncmp(c.arenas[a].id, prefix, 4);
+        for (int a = 0, seen = 0; a < c.arenaCount && found > 0; ++a)
+            if (!std::strncmp(c.arenas[a].id, prefix, 4) && seen++ == (number - 1) % found) k.arena = a;
+    }
     k.kitPrimary = k.kitHeavy = -1;
     k.kitGadget = k.kitSuit = 0;
     // the rules this build has; the rest run as their nearest (NE as HUNT, SA and HA as HOLD, RU as LAST CALL, BL as SWEEP)

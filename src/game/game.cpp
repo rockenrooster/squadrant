@@ -74,7 +74,7 @@ bool Game::loadPack() {
             return false;
         }
     font_ = pack_.find("font");
-    if (!font_.data || !parseArena(pack_.find("arena/w01_clearing"), arena_, "w01_clearing")) {
+    if (!font_.data || !parseArena(pack_.find("arena/w01_clearing"), arena_, "w01_clearing")) {  // (the stage's fallback)
         SQ_ERR("content: no font or no arena");
         return false;
     }
@@ -95,11 +95,6 @@ bool Game::loadPack() {
         const PackEntry a = pack_.find(an);
         hasClips_[meshCount_] = a.data && parseClips(a.data, a.size, clips_[meshCount_], an);
         ++meshCount_;
-    }
-    fixedLightCount_ = 0;
-    for (int i = 0; i < arena_.lights && fixedLightCount_ < 24; ++i) {
-        const ArenaLight L = arena_.light(i);
-        fixedLights_[fixedLightCount_++] = {{L.x, L.y, L.z}, L.range, V3{L.r, L.g, L.b} * L.strength};
     }
     if (!loadContent(pack_, g_content)) return false;
     const PackEntry au = pack_.find("audio"), snd = pack_.find("snd");
@@ -262,49 +257,61 @@ void Game::addProp(const char* mesh, float x, float y, float yaw, float scale) {
     propMesh_[propCount_++] = scene_.meshAt(mi).gpu;
 }
 
-bool Game::initGraphics() {
-    if (!renderer_.init(env_.frameW, env_.frameH, reinterpret_cast<const char*>(font_.data), font_.size, tier_)) return false;
-    scene_.clearMeshes();
-    for (int i = 0; i < meshCount_; ++i) {
-        const int gpu = renderer_.addMesh(mesh_[i]);
-        if (gpu < 0) return false;
-        scene_.addMesh(meshName_[i], mesh_[i], hasClips_[i] ? &clips_[i] : nullptr, gpu);
+bool Game::loadStage() {
+    // The arena: the planner's file when the pack has it, else The Clearing
+    char an[48];
+    std::snprintf(an, sizeof an, "arena/%s", stageArena_);
+    if (!parseArena(pack_.find(an), arena_, stageArena_)) {
+        std::snprintf(stageArena_, sizeof stageArena_, "w01_clearing");
+        if (!parseArena(pack_.find("arena/w01_clearing"), arena_, "w01_clearing")) return false;
     }
-    // The ground set, the splat map, the gobo, the atlas: decoded here and freed after the upload (a lost context decodes
-    // again: TECH_SPEC 5.1).
-    Image8 albedo[4], nrh[4], splat, gobo, atlas;
+    fixedLightCount_ = 0;
+    for (int i = 0; i < arena_.lights && fixedLightCount_ < 24; ++i) {
+        const ArenaLight L = arena_.light(i);
+        fixedLights_[fixedLightCount_++] = {{L.x, L.y, L.z}, L.range, V3{L.r, L.g, L.b} * L.strength};
+    }
+    // The ground set, the splat map, the gobo: decoded here and freed after the upload (a lost context decodes again:
+    // TECH_SPEC 5.1); the world's own files, else world 1's
+    Image8 albedo[4], nrh[4], splat, gobo;
     bool ok = true;
-    auto load = [&](const char* name, Image8& im) {
-        TexEntry t;
+    auto has = [&](const char* name) {
         char n[64];
         std::snprintf(n, sizeof n, "tex/%s", name);
-        if (!readTex(pack_.find(n), t) || !decodePng(t.png, t.pngSize, im, name)) {
-            SQ_ERR("content: texture %s", name);
+        return pack_.find(n).data != nullptr;
+    };
+    auto load = [&](const char* name, const char* fallback, Image8& im) {
+        const char* use = has(name) ? name : fallback;
+        TexEntry t;
+        char n[64];
+        std::snprintf(n, sizeof n, "tex/%s", use);
+        if (!readTex(pack_.find(n), t) || !decodePng(t.png, t.pngSize, im, use)) {
+            SQ_ERR("content: texture %s", use);
             ok = false;
         }
     };
     const double t0 = double(SDL_GetTicksNS()) * 1e-9;
+    char a[40], b[40], fa[40], fb[40];
     for (int k = 0; k < 4; ++k) {
-        char a[32], b[32];
-        std::snprintf(a, sizeof a, "w01_albedo_%d", k);
-        std::snprintf(b, sizeof b, "w01_nrh_%d", k);
-        load(a, albedo[k]);
-        load(b, nrh[k]);
+        std::snprintf(a, sizeof a, "w%02d_albedo_%d", stageWorld_, k);
+        std::snprintf(b, sizeof b, "w%02d_nrh_%d", stageWorld_, k);
+        std::snprintf(fa, sizeof fa, "w01_albedo_%d", k);
+        std::snprintf(fb, sizeof fb, "w01_nrh_%d", k);
+        load(a, fa, albedo[k]);
+        load(b, fb, nrh[k]);
     }
-    load("w01_clearing_splat", splat);
-    load("w01_gobo", gobo);
-    load("fx_atlas", atlas);
-    const int atlasW = atlas.w, atlasH = atlas.h;
+    std::snprintf(a, sizeof a, "%s_splat", stageArena_);
+    load(a, "w01_clearing_splat", splat);
+    std::snprintf(a, sizeof a, "w%02d_gobo", stageWorld_);
+    load(a, "w01_gobo", gobo);
     if (ok) {
         const V4 rect(-arena_.sizeX * 0.5f, -arena_.sizeY * 0.5f, arena_.sizeX * 0.5f, arena_.sizeY * 0.5f);
-        ok = renderer_.setGround(albedo, nrh, splat, gobo, rect) && renderer_.setAtlas(atlas);
+        ok = renderer_.setGround(albedo, nrh, splat, gobo, rect);
     }
-    for (Image8* im : {&albedo[0], &albedo[1], &albedo[2], &albedo[3], &nrh[0], &nrh[1], &nrh[2], &nrh[3], &splat, &gobo, &atlas})
+    for (Image8* im : {&albedo[0], &albedo[1], &albedo[2], &albedo[3], &nrh[0], &nrh[1], &nrh[2], &nrh[3], &splat, &gobo})
         std::free(im->pixels);
-    SQ_LOG("textures: decoded and uploaded in %.0f ms", (double(SDL_GetTicksNS()) * 1e-9 - t0) * 1000.0);
+    SQ_LOG("stage: %s on world %d's ground, decoded and uploaded in %.0f ms", stageArena_, stageWorld_,
+           (double(SDL_GetTicksNS()) * 1e-9 - t0) * 1000.0);
     if (!ok) return false;
-    const int budget = tier_ == 0 ? 1024 : (tier_ == 1 ? 2048 : 4096);
-    if (!fx_.init(sprites_, spriteCount_, atlasW, atlasH, budget, fxLook_)) return false;
     // The arena's props, drawn instanced (one draw a mesh); the picture `concept` has the target's own flora.
     propCount_ = 0;
     if (mode_ == Mode::Concept) {
@@ -317,6 +324,41 @@ bool Game::initGraphics() {
     }
     addProp("pod", arena_.podX, arena_.podY, arena_.podYaw, 1.0f);
     renderer_.setStatic(props_, propMesh_, propCount_);
+    renderer_.clearBattlefield();
+    return true;
+}
+
+void Game::setStage(int contract) {
+    const sim::ContractDef& k = g_content.contracts[clampv(contract, 0, g_content.contractCount - 1)];
+    const char* id = g_content.arenas[clampv(k.arena, 0, g_content.arenaCount - 1)].id;
+    if (!std::strcmp(id, stageArena_) && k.world == stageWorld_) return;
+    std::snprintf(stageArena_, sizeof stageArena_, "%s", id);
+    stageWorld_ = k.world;
+    if (graphicsReady_ && !loadStage()) SQ_WARN("stage: %s did not load", id);
+}
+
+bool Game::initGraphics() {
+    if (!renderer_.init(env_.frameW, env_.frameH, reinterpret_cast<const char*>(font_.data), font_.size, tier_)) return false;
+    scene_.clearMeshes();
+    for (int i = 0; i < meshCount_; ++i) {
+        const int gpu = renderer_.addMesh(mesh_[i]);
+        if (gpu < 0) return false;
+        scene_.addMesh(meshName_[i], mesh_[i], hasClips_[i] ? &clips_[i] : nullptr, gpu);
+    }
+    // The ground set, the splat map, the gobo, the atlas: decoded here and freed after the upload (a lost context decodes
+    // again: TECH_SPEC 5.1).
+    Image8 atlas;
+    TexEntry at;
+    if (!readTex(pack_.find("tex/fx_atlas"), at) || !decodePng(at.png, at.pngSize, atlas, "fx_atlas") || !renderer_.setAtlas(atlas)) {
+        SQ_ERR("content: texture fx_atlas");
+        std::free(atlas.pixels);
+        return false;
+    }
+    const int atlasW = atlas.w, atlasH = atlas.h;
+    std::free(atlas.pixels);
+    const int budget = tier_ == 0 ? 1024 : (tier_ == 1 ? 2048 : 4096);
+    if (!fx_.init(sprites_, spriteCount_, atlasW, atlasH, budget, fxLook_)) return false;
+    if (!loadStage()) return false;
     graphicsReady_ = true;
     if (mode_ == Mode::Concept) {
         setupConcept();
@@ -352,6 +394,7 @@ void Game::startWorld(const sim::WorldConfig& cfg, int localSeat, bool client) {
     worldActive_ = true;
     run_ = Run::Contract;
     readLook(g_content.contracts[contract_].world - 1);
+    setStage(contract_);
     coopClient_ = client;
     hostLeft_ = false;
     localSeat_ = localSeat;
@@ -385,6 +428,7 @@ void Game::startContract(int contract, Run run) {
     cfg.overtime = run == Run::Overtime;
     if (run != Run::Contract) playedRank_ = 0;  // both modes are played at Standard
     readLook(g_content.contracts[contract_].world - 1);
+    setStage(contract_);
     // the kit (the save): hero, the two guns at their level and rarity, gadget, suit
     if (!bench) {
         for (int h = 0; h < g_content.heroCount; ++h)
