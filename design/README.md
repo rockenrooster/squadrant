@@ -16,10 +16,10 @@ for contract index 1, a level 1 Issue weapon, one player.
 | `heroes.json` | The eight heroes | Complete |
 | `affixes.json` | The twelve elite affixes | Complete |
 | `weapons.json` | Six of 64 | P2's set; the rest from P4 |
-| `enemies.json` | Fourteen: worlds 1 and 2, each its five kinds, its supervisor and its boss | The rest with their worlds |
-| `bosses.json` | Worlds 1 and 2: each supervisor's rule, each boss's three phases, arena rule and weak place | The rest with their worlds |
+| `enemies.json` | Twenty-one: worlds 1 to 3, each its five kinds, its supervisor and its boss | The rest with their worlds |
+| `bosses.json` | Worlds 1 to 3: each supervisor's rule, each boss's three phases, arena rule and weak place | The rest with their worlds |
 | `powerups.json`, `gadgets.json`, `suits.json` | Three of 32, one of 12, one of 10 | P2's set; the rest in P4 |
-| `contracts.json` | Worlds 1 and 2: 24 contracts | The planner's bake is in `docs/FABLE_TODO.md`; worlds 3 to 10 with their packs |
+| `contracts.json` | Worlds 1 to 3: 36 contracts | The planner's bake is in `docs/FABLE_TODO.md`; worlds 4 to 10 with their packs |
 | `audio.json` | 69 events of pack S1 | Written by `tools/audio/make_sfx.py`: do not edit by hand |
 
 Not written yet: `traits.json`, `mods.json`, `certs.json`, `mutators.json`, `worlds.json` (arenas and

@@ -1,7 +1,7 @@
 # SQUADRANT — the planner's (Fable's) work: what is done, what the coder is asked for, what comes later
 
-State on 2026-11-27, after pack A5 (world 2, Rustwater Flats). Packs A3 and A4 are wired in and committed (`4f49a78`);
-A5 is in the tree, not committed. Worlds 3 to 10 still stand on world 1's art.
+State on 2026-11-27, after pack A6 (world 3, Coldharbor). Packs A3 to A5 are wired in and committed; A6 is in the tree,
+not committed. Worlds 4 to 10 still stand on world 1's art.
 
 ## Done
 
@@ -9,138 +9,145 @@ A5 is in the tree, not committed. Worlds 3 to 10 still stand on world 1's art.
 |---|---|---|
 | The plan | `PLAN.md`, `GAME_DESIGN.md`, `CONTENT.md`, `ART_DIRECTION.md`, `AUDIO_DIRECTION.md`, `TECH_SPEC.md`, `subplans/P0..P9`, `../CLAUDE.md` | Read through; cross-references fixed as assets were made |
 | The look target, world studies, screen concepts | `concept/` | The owner picked look B; the rest looked at |
-| Packs A1, A2 | `../assets/` (`assets/README.md`) | `sq_check.py`; `captures/a1_*.png`, `captures/fable/a3_poses.png` (the pickups) looked at |
+| Packs A1, A2 | `../assets/` (`assets/README.md`) | `sq_check.py`; `captures/a1_*.png` looked at |
 | SQ Stencil; pack S1 (146 sounds) | `../design/vector_font.txt`; `../assets/audio/`, `../design/audio.json` | `captures/font.png`; the sound generator's checks. **Unheard** |
 | Pack A3: the interface | `../assets/ui/`, the installed app icon, eight stances in `hero.sqa` | `captures/fable/a3_*.png` looked at |
-| Pack A4: world 1 complete | five arenas, eleven props, Mauler Prime, Goremaw, their rows, contracts 1.1 to 1.12 | `captures/fable/a4_*.png`, `eng_*.png` looked at; the bake below |
-| **Pack A5: world 2 complete** | `../assets/tex/w02_*` (ground set and gobo, 2.4 MB), `../assets/arena/w02_*` (six arenas), 18 props `mesh/w02_*`, the five Scrapshells, `repo_man`, `hoarder` and `hoarder_bare` (`mesh/` and `anim/`), `design/enemies.json` (+7 rows), `design/bosses.json` (+2), `design/contracts.json` (2.1 to 2.12). 4.14 MB in all | `sq_check.py` on all 88 mesh and clip files: no bad file. `content.py --check` passes (143 entries, 16.38 MB). Looked at: `captures/fable/a5_ground.png`, `a5_arenas_sheet.png`, `a5_fauna.png`, `a5_boss.png`, `a5_props.png` (Blender, from the exported files) and `eng2_*.png` (the game, the build of 2026-11-27, on a pack of these files: all six arenas, The Hoarder; The Repo Man is only a shadow in its picture). The bake below |
+| Pack A4: world 1 complete | five arenas, eleven props, Mauler Prime, Goremaw, rows, contracts 1.1 to 1.12 | `captures/fable/a4_*.png`, `eng_*.png` looked at; the bake below |
+| Pack A5: world 2 complete | ground set, six arenas, 18 props, the Scrapshells, The Repo Man, The Hoarder, rows, contracts 2.1 to 2.12 | `captures/fable/a5_*.png`, `eng2_*.png` looked at; the bake below |
+| **Pack A6: world 3 complete** | `../assets/tex/w03_*` (ground set, 2.0 MB; a plain white gobo), `../assets/arena/w03_*` (six arenas), 18 props `mesh/w03_*`, the five Rimefolk, `nanny_frost`, `permafrost` (`mesh/` and `anim/`), `design/enemies.json` (+7 rows), `design/bosses.json` (+2), `design/contracts.json` (3.1 to 3.12). 3.39 MB in all | `sq_check.py` on all 120 mesh and clip files: no bad file. `content.py --check` passes (196 entries, 19.78 MB). Every PNG and JSON of the pack was opened again after the PC's crashes. Looked at: `captures/fable/a6_ground.png`, `a6_arenas_sheet.png`, `a6_fauna.png`, `a6_boss.png`, `a6_props.png` (Blender, from the exported files) and `eng3_*.png` (the game on a pack of these files: all six arenas, Nanny Frost, Permafrost). The bake below |
 
-World 2's concept picture is `concept/world_02_rustwater.png`, made with the plan (`ART_DIRECTION` 7).
+World 3's concept picture is `concept/world_03_coldharbor.png`, made with the plan.
 
 Generators: `tools/art/make_actors.py`, `make_arenas.py` (also the library: `fbm`, `save_material`, `Arena`),
-`make_ui.py`, `make_w02.py`, `make_actors_w02.py`, `preview.py --sheet …`. The planner's working files are in
-`captures/fable/`: `bake_w.py <world>` (packs and bakes), `w02_rows.py` (how world 2's rows were written and scaled).
+`make_ui.py`, `make_w02.py`, `make_actors_w02.py`, `make_w03.py`, `make_actors_w03.py`, `preview.py --sheet …`. The
+planner's working files are in `captures/fable/`: `bake_w.py <world>` (packs and bakes), `w02_rows.py` and
+`w03_rows.py` (how those worlds' rows were written and scaled).
 
-**Changed in world 1 this run** (all five arenas of pack A4 were rebuilt; The Clearing is as it was):
+**Changed outside world 3 this run:**
 
-- Trunks stand on the far side only (the coordinator's note: a trunk on the camera's side hid the fight).
-- The way in from every `edge` spawner is kept 8 m wide, and `make_arenas.py` now proves on the simulation's 0.5 m
-  grid that every `burrow` spawner (a body of r 0.5) and every `edge` spawner (a Maul's r 1.8; the boss's radius in
-  a boss arena) can reach the pod. It found two real faults: in **The Nursery** a wall stone stood in front of the
-  left and the right edge, where Goremaw arrives, and a mound in front of the top and bottom ones (the two stones
-  are gone and the arena has left and right edges only); the Dune Bowl had the same and was fixed before delivery.
-- Mauler Prime and Goremaw hit less hard and with longer warnings (a 4 m disc now takes 1.0 to 1.1 s); Goremaw's
-  burrow has a cooldown of 8 s (it had none: the default is 3); `adds.everyHealthShare` is in `bosses.json` as asked;
-  1.11's and 1.12's waves are 0.8 and 0.85 of what they were; pars 1.2 165, 1.11 100, 1.12 125.
+- **Every generated arena of worlds 1 and 2 was rebuilt** (not The Clearing). `make_arenas.py` now fills **pockets**:
+  ground a body can stand on that has no way to the pod (a corner the rim's blockers close off, the strip behind a
+  wall). What is shoved or slides into one cannot be reached, and a contract that needs it dead or off the beacon
+  never ends. This was the bake's 900 s stall: the Pipeline's first version had a strip behind the pipe, and 3.1
+  stalled on 2 seeds of 10 until it was closed. Nine pockets were found in seven arenas (the Root Maze, Overhang, Salt Pan,
+  Tanker Graveyard, Pump Station, Pipeline, Whiteout Ridge) and filled with a blocker and a rim prop. The Overhang's
+  cliff and the Whiteout Ridge's wall now reach back to the arena's edge.
+- **1.10's light** (the coordinator's measure: dark share 0.854, mean luminance 0.042): the row is now `sunTimes` 0.6,
+  `ambientTimes` 1.6, `fixedLightTimes` 2.2, and the Crash Site's seven wreck panels each carry a fire light (18 fixed
+  lights, 11 before). Measured the same way (`look_stats.py`, 1600 x 720, frame 600, careful bot): dark share 0.315,
+  mean luminance 0.112 (`captures/fable/eng3_night_fires.png`).
+- Pars: 1.2 140, 1.12 110, 2.11 80.
 
 ## The contracts
 
-| # | Type | Arena | Name | # | Type | Arena | Name |
-|---|---|---|---|---|---|---|---|
-| 1.1 | SWEEP | The Clearing | Site Survey | 2.1 | SWEEP | Salt Pan | Salvage Rights |
-| 1.2 | HOLD | Twin Pools | Signal Check | 2.2 | RUSH | Tanker Graveyard | Critical Path |
-| 1.3 | SWEEP | Root Maze | Root Cause Analysis | 2.3 | HOLD | Crusher Yard | Hold Music |
-| 1.4 | NEST | The Nursery | Pest Control, Phase One | 2.4 | HUNT | Dune Bowl | Headcount |
-| 1.5 | SALVAGE (spike) | Crash Site | Asset Recovery | 2.5 | SALVAGE (spike) | Wreck Row | Write-Off |
-| 1.6 | PAYDAY | The Clearing | Petty Cash Run | 2.6 | PAYDAY | Salt Pan | Loose Change |
-| 1.7 | HAUL | Overhang | Chain of Custody | 2.7 | NEST | Dune Bowl | Pest Control, Phase Two |
-| 1.8 | HUNT | Root Maze | Performance Management | 2.8 | HAUL | Wreck Row | Goods in Transit |
-| 1.9 | SWEEP (spike) | Twin Pools | Deep Clean | 2.9 | RUSH (spike) | Magnet Field | Fast Track |
-| 1.10 | LAST CALL | Crash Site | Last Bus Home | 2.10 | LAST CALL | Tanker Graveyard | Close of Business |
-| 1.11 | Supervisor | Overhang | Meet the Supervisor (Mauler Prime) | 2.11 | Supervisor | Magnet Field | Repossession (The Repo Man: Giant, Swift) |
-| 1.12 | Boss | The Nursery | Regional Review (Goremaw) | 2.12 | Boss | Crusher Yard | Asset Management (The Hoarder) |
+| # | Type | Arena | Name |
+|---|---|---|---|
+| 3.1 | HAUL | The Pipeline | Cold Chain |
+| 3.2 | SWEEP | Pump Station | Pressure Test |
+| 3.3 | HOLD | Tank Farm | Stock Take |
+| 3.4 | RUSH | The Pipeline | Burst Main |
+| 3.5 | NEST (spike) | Loading Dock | Pest Control, Phase Three |
+| 3.6 | PAYDAY | Pump Station | Frozen Assets |
+| 3.7 | SALVAGE | Loading Dock | Recoverable Losses |
+| 3.8 | HUNT | Whiteout Ridge | Cold Call |
+| 3.9 | HOLD (spike) | Frozen Lake | Thin Ice |
+| 3.10 | LAST CALL | Tank Farm | Winter Hours |
+| 3.11 | Supervisor | Whiteout Ridge | Childcare Provision (Nanny Frost: Giant, Shielded) |
+| 3.12 | Boss | Frozen Lake | Cold Storage (Permafrost) |
 
-Each arena is used twice, never for the same type; the second use has a `light` (a time of day or weather). World 2
-brings its kinds in over 2.1 to 2.4 (Scrapback and Dustdevil, then Magnetick, then Sandjaw and Junkhurler) and mixes
-in world 1's Skitters, Spitters, Bursters and a Maul.
+Worlds 1 and 2's tables are in `design/contracts.json` (and in this file's history). Each arena is used twice, never
+for the same type; the second use has a `light`. World 3 brings its kinds in over 3.1 to 3.4 (Rimeling and Sledder,
+Shardback, Ventworm, Frostmother) and mixes in Skitters, Bursters, Dustdevils, a Scrapback and a Maul.
 
 ### The bake (the planner's, 2026-11-27)
 
 `python -I -B captures/fable/bake_w.py <world> --seeds 10`: `squadrant_headless --sim bake --level auto` of the build
-of that day on a pack of these files, one player, the careful bot. Lines in `captures/fable/bake_w01.txt` and
-`bake_w02.txt`. No run of either world had a bleed-out.
+in `build/desktop-dev` on a pack of these files, one player, the careful bot. Lines in `captures/fable/bake_w01.txt`,
+`bake_w02.txt`, `bake_w03.txt`. No run had a bleed-out. All three were run after the pockets were filled.
 
-| Contract | Finished | Time / par | Note | Contract | Finished | Time / par | Note |
-|---|---|---|---|---|---|---|---|
-| 1.1 SW | 10 of 10 | 1.08 | | 2.1 SW | 10 of 10 | 1.08 | |
-| 1.2 HO | 10 of 10 | 0.81 | | 2.2 RU | 10 of 10 | 1.01 | runs as LAST CALL |
-| 1.3 SW | **8 of 10** | 1.33 | one seed dies at 50 s; **one stalls to the 900 s limit with 84 kills** (see For the coder 2); the eight that finished average 1.11 | 2.3 HO | 10 of 10 | 1.03 | |
-| 1.4 NE | 10 of 10 | 0.46 | runs as HUNT: par 200 is NEST's estimate | 2.4 HU | 10 of 10 | 0.87 | |
-| 1.5 SA | 10 of 10 | 0.93 | runs as HOLD | 2.5 SA | 10 of 10 | 0.82 | runs as HOLD |
-| 1.6 PD | 10 of 10 | 0.96 | | 2.6 PD | 10 of 10 | 0.96 | |
-| 1.7 HA | 10 of 10 | 0.88 | runs as HOLD | 2.7 NE | 10 of 10 | 0.47 | runs as HUNT: par 205 is NEST's estimate |
-| 1.8 HU | 9 of 10 | 0.90 | | 2.8 HA | 10 of 10 | 1.02 | runs as HOLD |
-| 1.9 SW | 9 of 10 | 1.06 | | 2.9 RU | 10 of 10 | 0.96 | runs as LAST CALL |
-| 1.10 LC | 10 of 10 | 0.98 | | 2.10 LC | 9 of 10 | 0.97 | |
-| 1.11 SV | 8 of 10 | 0.86 | was 4 of 10 before the retune | 2.11 SV | 9 of 10 | 0.88 | was 0 of 6 with Sandjaws in its first wave |
-| 1.12 BO | 8 of 10 | 0.86 | was 5 of 10 | 2.12 BO | 10 of 10 | 1.10 | |
+| Contract | Finished | Time / par | Contract | Finished | Time / par | Contract | Finished | Time / par |
+|---|---|---|---|---|---|---|---|---|
+| 1.1 SW | 10 | 1.06 | 2.1 SW | 10 | 1.05 | 3.1 HA (as HOLD) | 10 | 0.81 |
+| 1.2 HO | 10 | 0.85 | 2.2 RU (as LAST CALL) | 10 | 1.00 | 3.2 SW | 10 | 0.97 |
+| 1.3 SW | 10 | 1.10 | 2.3 HO | 10 | 0.97 | 3.3 HO | 10 | 1.00 |
+| 1.4 NE (as HUNT) | 10 | 0.46 | 2.4 HU | 10 | 0.90 | 3.4 RU (as LAST CALL) | 9 | 0.97 |
+| 1.5 SA (as HOLD) | 10 | 0.85 | 2.5 SA (as HOLD) | 10 | 0.82 | 3.5 NE (as HUNT) | 10 | 0.49 |
+| 1.6 PD | 10 | 0.96 | 2.6 PD | 10 | 0.96 | 3.6 PD | 10 | 0.96 |
+| 1.7 HA (as HOLD) | 10 | 0.83 | 2.7 NE (as HUNT) | 10 | 0.47 | 3.7 SA (as HOLD) | 10 | 0.81 |
+| 1.8 HU | 10 | 0.91 | 2.8 HA (as HOLD) | 10 | 0.91 | 3.8 HU | 10 | 0.90 |
+| 1.9 SW | 10 | 1.01 | 2.9 RU (as LAST CALL) | 10 | 0.97 | 3.9 HO | 10 | 0.82 |
+| 1.10 LC | 9 | 0.99 | 2.10 LC | 10 | 1.00 | 3.10 LC | 10 | 0.99 |
+| 1.11 SV | **7** | 0.80 | 2.11 SV | 10 | 0.81 | 3.11 SV | 9 | 0.85 |
+| 1.12 BO | 8 | 0.86 | 2.12 BO | 9 | 1.03 | 3.12 BO | 9 | 1.02 |
 
-World 2 is 118 of 120; world 1 is 112 of 120. `GAME_DESIGN` 9 asks for every seed: 1.3, 1.8, 1.9, 1.11, 1.12, 2.10
-and 2.11 are short of it, and what stands between most of them and it is in For the coder 1. The novice bot on world
-2 (6 seeds, **with** `--level auto`, so not `GAME_DESIGN` 9's "without upgrades"): 54 of 72 finished.
+World 1 is 114 of 120, world 2 119, world 3 117. 1.2, 1.12 and 2.11's ratios are for their new pars (the runs
+themselves were made before the par was changed). The pars of the types that run as another are estimates. 1.11
+(Mauler Prime) is the weak one: three seeds die in the first minute.
 
-World 2's budgets are 0.42 to 0.80 of the same shapes in world 1. Two kinds are tamer in `enemies.json` than
-`CONTENT` 3.2 says, and say so in their rows: the Scrapback's door lets 0.4 of a bullet through (at 0.2 the bake
-stalled: the bot never goes round it), and the Dustdevil is 6.4 m/s and bites for 7 while it can only chase.
+World 3's budgets are 0.45 to 0.60 of the same shapes in world 1. A Sledder's row has speed 3.0 and a `charge` of
+speed 12 (`CONTENT` 3.3's 12 is the slide); the other rows have `CONTENT`'s numbers.
 
 ## For the coder
 
 Nothing here was changed in `src/`, `shaders/`, `scripts/`, `tools/content.py`, `android/` build files or `web/*.js`.
 
-1. **The bots do not step off a burrow's ring.** Every early death in 2.11, 2.4 and 1.12 that I traced went away
-   when burrowers were taken out or their landing made lighter, not when anything else changed. With a bot that
-   leaves the ring (a 1.0 to 1.5 s warning, a 1.6 to 4 m ring) the Sandjaw's numbers can go back toward `CONTENT`'s.
-   The same for a boss's red disc: Mauler Prime, Goremaw and The Hoarder now give 1.0 to 1.1 s for a 4 to 4.5 m disc.
-2. **1.3 stalls on one seed in ten** (`bake_w.py 1 --only 3 --seeds 10`: "FAILED in 900 s, 84 kills"): something is
-   alive that the bot cannot reach or does not look for. The arena passes the reach check for r 0.5 and r 1.8.
-3. **World 2's verbs with no code**, by row:
-   - `dustdevil`: move `orbit` (range, band, `dartEverySeconds`, `dartSpeed`). Today it chases.
-   - `magnetick`: attack `pull` (`seconds`, `dragSpeed`, `bendsBulletsMetres`, `ignoredBy`, `holdClip`). Today its
-     wind-up shows and nothing follows: it is a bullet sponge that keeps its range.
-   - `junkhurler`: move `rooted` (speed 0 works) and `spawnBeyondMetres` 18: it should arrive at the spawner
-     furthest from the squad.
-   - `scrapback`: `defence.ignoredBy` (blast, pierce, flame, arc go through the door).
-   - `sandjaw`, `repo_man`: `move.stuckSeconds` and `stuckClip` (stuck above for 2 s after it surfaces, clip `special`).
-   - `hoarder`: `bareMesh` (`hoarder_bare`, the same skeleton and clips) and `bosses.json`'s phases: `onEnter` (the
-     container bursts), `flee` to a junk pile, `shield` (a new shell from the pile, `healShare`), the piles
-     themselves (`arenaRule.pileHealth`, the arena's `sites.boss.piles`), `weakPoint.when` "bare".
-   - `repo_man`'s rule (`towMetres`) and Mauler Prime's (`wallStunTimes`) in `bosses.json`'s `supervisors`.
-4. **World 2's hazards** are in each arena's `hazards` (not packed): the storm (`dark`, every 40 s, view 10 m), oil
-   (`slick` where the splat's green is over 0.5; Burn lights it), the Crusher Yard's `crusher` (its box, every 8 s,
-   1.5 s of warning, 60) and the Magnet Field's two `magnet`s (radius 9, 5 s on and 7 off, taking turns; the plate
-   steel on the ground is their reach). **The splat's channels mean other things in world 2** (red rust sand, green
-   oil, blue plate steel): nothing of world 1's "mud slows" may be read from green there.
-5. **RUSH** (`GAME_DESIGN` 7): `contracts.N.rush` (gates, `killsToOpen`, `hordeEverySeconds`) and the arena's
-   `sites.rush` (start, end, gates). The Tanker Graveyard is 80 m long, the flow field's limit (160 cells of 0.5 m).
-6. **Weather** `dust` (every world 2 arena) draws as world 1's motes today.
-7. **Still open from pack A4's list:** NEST, SALVAGE and HAUL rules with the arenas' `sites`; spawner kinds `sky` and
-   `nest`; `contracts.N.light` (and `rain`, `embers`); the crew screen's stances; ground wetness 1.0 drawing black
-   (the ponds and the Flats' rustwater use 0.8).
-8. **Seen in the engine captures of world 2:** the pod reads orange there (`eng2_salt_pan.png`: its hull mirrors
-   the warm ambient); The Hoarder under fire is white in its picture (`eng2_hoarder.png`; the build I ran may be
-   older than the hit-flash fix); the sand met the salt in hard-edged blotches (the height blend), which suits
-   cracked salt but is the shader's to judge. My first salt and sand were too bright and too orange under world 2's
-   1.4 sun and 0.42 exposure (rust fauna vanished on the sand): both are darker and calmer now
-   (`eng2_dune_bowl.png`, `eng2_crusher_yard.png` are the second version; the other `eng2_` pictures the first).
+1. **World 3's verbs with no code**, by row (the rows load and play today as said):
+   - `rimeling`: its bite's `status` "frost" (`stacks` 1; `tuning.json` `statuses.frost`: 8% slower a stack, six at
+     most; fire melts them). Today it only bites.
+   - `shardback`: `defence.verb` "curl" (`whenShot`, `reflectSeconds` 1.5, `openSeconds` 3, `reflects` the bullet
+     kinds, clip `special` while curled). Today it only bites.
+   - `sledder`: move `slide` (today it chases at 3.0) and its `charge`'s `bounces` 2. The charge itself works; its
+     `releaseClip` is `special` (the slide's loop).
+   - `ventworm`: `move.between` "sites.vents" (it should come up at a vent near a hero, not under the hero) and
+     `upSeconds` 2 (then gone again); its `spit`'s `count` 3.
+   - `frostmother`, `nanny_frost`: the second attack, `spawn` (`kind`, `count`, `everySeconds`, and `sacs`: three
+     bones, each a fifth of her health, each shot off stops a third of the brood). Today she only slams.
+   - `permafrost` and `bosses.json`: `plates` (a door a quadrant: bones `plate_f`, `plate_r`, `plate_b`, `plate_l`,
+     `doorHealthShare`, `doorDamageTimes`; a door falls and the core behind it takes `weakPoint.damageTimes`), the
+     phases' `trail` (a lane of the lake frozen into a slide, `arenaRule.laneSeconds`, the arena's `sites.boss.lanes`).
+     The adds (`everyHealthShare`) are in the form the loader reads.
+   - `supervisors`: Nanny Frost's rule (`lampMetres`).
+2. **World 3's hazards** (each arena's `hazards`, not packed): ice (`slick`, traction 0.3, where the splat's **red**
+   is over 0.5), the Pump Station's six `vent`s (radius 2.2, every 6 s, 1 s of warning, 20, lifts enemies), the
+   Frozen Lake's five `thin-ice` patches (radius 2.4, three steps, a hole for 10 s), the Whiteout Ridge's blizzard
+   (`dark`, every 30 s for 10 s, view 9 m). **The splat's channels mean other things in each world** (world 3: red
+   blue ice, green frosted concrete, blue grating).
+3. **Weather** `snow` (every world 3 arena) draws as world 1's motes today.
+4. **The map's edge** (your placeholder: a painted line and darker ground where heroes stop). The look I want, the
+   same in every world so it is learned once: a **survey tape** line 0.25 m wide exactly where a hero stops, hazard
+   yellow `#FFD21E` and ink `#0A0C14` in 1 m dashes (the interface's hazard stripe laid on the ground, no glow, not
+   bloomed), and beyond it the ground falls to 0.5 of its brightness and 0.6 of its saturation over 2 m and stays
+   there. No fade inside the line: the playable ground keeps its full light to the tape.
+5. **The Clearing** (pack A1's arena, `make_ground.py`) is the one arena not built by `make_arenas.py`, so it has
+   had neither the reach check nor the pocket fill. I have not rebuilt it because every picture and bake of 1.1
+   depends on it; say if you want it moved onto the same builder.
+6. **Still open from the earlier lists:** NEST, SALVAGE, HAUL and RUSH rules with the arenas' `sites`; spawner kinds
+   `sky` and `nest`; world 2's hazards and The Hoarder's bare mesh and phases; supervisors' rules; the crew
+   screen's stances; ground wetness 1.0 drawing black; PAYDAY's scrap-carriers (a kind I have not designed).
+7. **Seen in the engine captures of world 3:** the fixed lights had to be 5.5 strong (world 1's bulbs are 0.5) before
+   a work lamp's pool showed against the dusk (`eng3_tank_farm.png`); snow and concrete with any blue in their
+   albedo went electric under the blue sun and ambient, so both are near neutral now and the world's blue comes from
+   `look.json` alone. If the owner finds Coldharbor too blue, the number is `look.worlds.2.grade.saturation` (1.1).
 
 ## Known weak points (the owner or a gate will judge)
 
-- Nobody has heard a sound. World 2's kinds use world 1's events (Skitter, Spitter and Maul voices) until pack S5.
-- Every clip is procedural and was judged from single frames: fourteen new clip sets this run.
-- The Repo Man is a Sandjaw with four things bolted on; at Giant size they read in Blender (`a5_fauna.png`, bottom
-  row, partly out of frame), and it was not seen in the engine.
-- World 2's arenas are sparse by design (129 to 142 props against world 1's 435 to 504): "bleached, hard, hot". The
-  owner may find them empty.
-- `eng2_dune_bowl.png` predates the last change to the Dune Bowl's rim (ten dunes, not eleven); its map
-  (`a5_arenas_sheet.png`) is current.
-- The icons have not been seen in a screen by me. PAYDAY's scrap-carriers are not a kind yet (1.6 and 2.6 trickle
-  Skitters and Dustdevils).
+- Nobody has heard a sound. Worlds 2 and 3's kinds use world 1's events until packs S5 and S6 (which need the
+  owner's yes).
+- Every clip is procedural and was judged from single frames: seven new clip sets this run.
+- Permafrost from the play camera is mostly its head, shoulders and the top of its doors (`a6_boss.png`,
+  `eng3_permafrost.png`): the core shows best when it kneels. Its doors are bones but nothing drops them yet.
+- World 3's arenas are close to the blocker limit (47 to 60 of 64): each work lamp is a blocker.
+- `eng3_pump_station.png`, `eng3_loading_dock.png`, `eng3_tank_farm.png` and `eng3_permafrost.png` show the current ground and
+  lamps. `eng3_frozen_lake.png`, `eng3_pipeline.png`, `eng3_whiteout_ridge.png` and `eng3_nanny_frost.png` may be from the
+  first, bluer snow and weaker lamps (the PC crashed between captures and I cannot tell), and the Pipeline's and the
+  Ridge's predate their last layout change; their maps in `a6_arenas_sheet.png` are current.
+- The novice bot was not run on world 3.
 
 ## Not made yet
 
 | When | What |
 |---|---|
 | With pack A3, later | Per-hero helmets and packs; the twelve affix marks of `affixes.json` |
-| Before P4's content | 58 weapons, `traits.json`, `mods.json`, `certs.json`, `mutators.json`, 29 power-ups, 11 gadgets, 9 suits; worlds 1 and 2's shop weapon models |
-| Packs S2 to S13 | Every remaining sound; the theme and ten songs in four layers |
-| Packs A6 to A13 | Worlds 3 to 10, a world at a time, as A5; `worlds.json`; the concept pictures of worlds 5 to 10 |
+| Before P4's content | 58 weapons, `traits.json`, `mods.json`, `certs.json`, `mutators.json`, 29 power-ups, 11 gadgets, 9 suits; worlds 1 to 3's shop weapon models |
+| Packs S2 to S13 | Every remaining sound; the theme and ten songs in four layers (each needs the owner's yes) |
+| Packs A7 to A13 | Worlds 4 to 10, a world at a time, as A6 (worlds 4, 5, 6 and 9 have no sun: their arenas are lit by fixed lights alone); `worlds.json`; the concept pictures of worlds 5 to 10 |

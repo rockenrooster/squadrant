@@ -1,6 +1,6 @@
 {
  "_schema": "An enemy kind is one movement verb, up to two attack verbs and a defence verb with numbers (CONTENT 2, 3; TECH_SPEC 3.3). health, damage at contract index 1 for one player. cost is threat points. radius and scale in metres; times in seconds. telegraph: disc (a ground shape of that radius), line (a path of that length and width), ring (follows its target). size: small enemies can be shoved, staggered, pinned; large cannot.",
- "_status": "World 1: its five kinds, its supervisor (mauler_prime) and its boss (goremaw: design/bosses.json has its phases; until burrow is built it chases, and its run clip is it ploughing under the soil). World 2: its five kinds (orbit, pull and rooted have no code yet: a Dustdevil chases, a Magnetick's pull does nothing, a Junkhurler stands and lobs), The Repo Man and The Hoarder. The other 40 rows of CONTENT 3 arrive with their worlds.",
+ "_status": "World 1: its five kinds, its supervisor (mauler_prime) and its boss (goremaw: design/bosses.json has its phases; until burrow is built it chases, and its run clip is it ploughing under the soil). World 2: its five kinds (orbit, pull and rooted have no code yet: a Dustdevil chases, a Magnetick's pull does nothing, a Junkhurler stands and lobs), The Repo Man and The Hoarder. World 3: its five kinds (curl, slide and a kind's own spawn have no code yet: a Shardback only bites, a Sledder's slide is its charge, a Frostmother only slams; a Ventworm burrows to a hero, not between vents), Nanny Frost and Permafrost. The other 35 rows of CONTENT 3 arrive with their worlds.",
  "enemies": [
   {"id": "skitter", "name": "Skitter", "world": 1, "mesh": "skitter", "scale": 1.0, "scaleJitter": [0.85, 1.3], "size": "small",
    "health": 30, "speed": 4.6, "radius": 0.45, "cost": 1, "arrival": ["burrow", "edge"],
@@ -99,6 +99,56 @@
    "attacks": [{"verb": "slam", "damage": 22, "radius": 4.5, "windup": 1.1, "cooldown": 4.0, "trigger": 5.0, "telegraph": {"kind": "disc", "radius": 4.5}, "clip": "windup", "releaseClip": "attack"},
                {"verb": "lob", "damage": 18, "range": 24, "windup": 0.9, "cooldown": 6.0, "flightSeconds": 1.2, "telegraph": {"kind": "disc", "radius": 3.5}, "clip": "windup", "releaseClip": "attack"}],
    "defence": {"verb": "front-armour", "arcDegrees": 220, "damageTimes": 0.6, "note": "the container: only its rusted-through back is soft until it breaks"},
-   "sound": {"windup": "maul_windup", "attack": "maul_roar", "step": "maul_step", "death": "explosion_large"}, "hit": "metal", "hitFront": "metal", "gooScale": 5.0, "scrap": 700, "shake": 0.4}
+   "sound": {"windup": "maul_windup", "attack": "maul_roar", "step": "maul_step", "death": "explosion_large"}, "hit": "metal", "hitFront": "metal", "gooScale": 5.0, "scrap": 700, "shake": 0.4},
+
+  {"id": "rimeling", "name": "Rimeling", "world": 3, "mesh": "rimeling", "scale": 1.0, "scaleJitter": [0.85, 1.25], "size": "small",
+   "health": 30, "speed": 4.4, "radius": 0.42, "cost": 1, "arrival": ["burrow", "edge"],
+   "move": {"verb": "chase", "turnDegreesPerSecond": 360},
+   "attacks": [{"verb": "bite", "damage": 6, "range": 0.9, "windup": 0.25, "cooldown": 0.9, "status": "frost", "stacks": 1, "clip": "attack"}],
+   "sound": {"idle": "skitter_idle", "attack": "skitter_attack", "death": "death_small"}, "hit": "shell", "gooScale": 0.6, "scrap": 4},
+
+  {"id": "shardback", "name": "Shardback", "world": 3, "mesh": "shardback", "scale": 1.0, "scaleJitter": [0.9, 1.15], "size": "medium",
+   "health": 120, "speed": 3.0, "radius": 0.8, "cost": 5, "arrival": ["burrow", "edge"],
+   "move": {"verb": "chase", "turnDegreesPerSecond": 200},
+   "attacks": [{"verb": "bite", "damage": 14, "range": 1.1, "windup": 0.35, "cooldown": 1.3, "clip": "attack"}],
+   "defence": {"verb": "curl", "whenShot": true, "reflectSeconds": 1.5, "openSeconds": 3.0, "reflects": ["bullet", "slug", "pellet", "nail"], "clip": "special"},
+   "sound": {"attack": "skitter_attack", "death": "death_medium"}, "hit": "shell", "hitFront": "armour", "gooScale": 1.2, "scrap": 20},
+
+  {"id": "sledder", "name": "Sledder", "world": 3, "mesh": "sledder", "scale": 1.0, "scaleJitter": [0.9, 1.1], "size": "medium",
+   "health": 70, "speed": 3.0, "radius": 0.8, "cost": 4, "arrival": ["edge", "burrow"],
+   "move": {"verb": "slide", "turnDegreesPerSecond": 160, "note": "off its line it shuffles at 3.0; CONTENT 3.3's 12 is the slide (the charge below)"},
+   "attacks": [{"verb": "charge", "damage": 16, "range": 16, "width": 1.8, "speed": 12, "windup": 0.6, "cooldown": 4.5, "bounces": 2, "telegraph": {"kind": "line", "length": 16, "width": 1.8},
+                "clip": "windup", "releaseClip": "special", "stunnedAfterSeconds": 1.5}],
+   "sound": {"windup": "telegraph_charge", "attack": "skitter_attack", "death": "death_medium"}, "hit": "shell", "gooScale": 1.0, "scrap": 16},
+
+  {"id": "ventworm", "name": "Ventworm", "world": 3, "mesh": "ventworm", "scale": 1.0, "size": "medium",
+   "health": 100, "speed": 0, "radius": 0.7, "cost": 5, "arrival": ["burrow"],
+   "move": {"verb": "burrow", "underSeconds": 2.0, "cooldown": 6.0, "between": "sites.vents", "telegraph": {"kind": "ring", "radius": 1.4}, "upSeconds": 2.0},
+   "attacks": [{"verb": "spit", "damage": 10, "range": 14, "windup": 0.6, "cooldown": 0.5, "count": 3, "flightSeconds": 0.5, "telegraph": {"kind": "disc", "radius": 1.0},
+                "clip": "windup", "releaseClip": "attack"}],
+   "sound": {"windup": "spitter_windup", "attack": "spitter_spit", "death": "death_medium"}, "hit": "flesh", "gooScale": 1.2, "scrap": 20},
+
+  {"id": "frostmother", "name": "Frostmother", "world": 3, "mesh": "frostmother", "scale": 1.0, "size": "large",
+   "health": 600, "speed": 1.8, "radius": 1.6, "cost": 14, "arrival": ["edge"], "healthBar": true,
+   "move": {"verb": "chase", "turnDegreesPerSecond": 90},
+   "attacks": [{"verb": "slam", "damage": 18, "radius": 3.2, "windup": 0.9, "cooldown": 3.5, "trigger": 3.0, "telegraph": {"kind": "disc", "radius": 3.2}, "clip": "windup", "releaseClip": "attack"},
+               {"verb": "spawn", "kind": "rimeling", "count": 3, "everySeconds": 4.0, "sacs": ["sac_a", "sac_b", "sac_c"], "sacHealthShare": 0.2, "clip": "windup",
+                "note": "a sac shot off (a fifth of her health each) stops a third of the brood"}],
+   "sound": {"windup": "maul_windup", "attack": "maul_roar", "step": "maul_step", "death": "death_large"}, "hit": "shell", "gooScale": 3.0, "scrap": 60, "shake": 0.2},
+
+  {"id": "nanny_frost", "name": "Nanny Frost", "title": "Site Supervisor", "world": 3, "mesh": "nanny_frost", "scale": 1.0, "size": "large", "role": "supervisor",
+   "health": 320, "speed": 1.8, "radius": 1.6, "cost": 60, "arrival": ["edge"], "healthBar": true,
+   "move": {"verb": "chase", "turnDegreesPerSecond": 90},
+   "attacks": [{"verb": "slam", "damage": 18, "radius": 3.2, "windup": 1.0, "cooldown": 4.0, "trigger": 3.0, "telegraph": {"kind": "disc", "radius": 3.2}, "clip": "windup", "releaseClip": "attack"},
+               {"verb": "spawn", "kind": "rimeling", "count": 4, "everySeconds": 4.0, "sacs": ["sac_a", "sac_b", "sac_c"], "sacHealthShare": 0.2, "clip": "windup"}],
+   "sound": {"windup": "maul_windup", "attack": "maul_roar", "step": "maul_step", "death": "death_large"}, "hit": "shell", "gooScale": 4.0, "scrap": 300, "shake": 0.3},
+
+  {"id": "permafrost", "name": "Permafrost", "title": "Head of Cold Storage", "world": 3, "mesh": "permafrost", "scale": 1.0, "size": "large", "role": "boss",
+   "health": 1800, "speed": 2.0, "radius": 2.8, "cost": 120, "arrival": ["edge"], "healthBar": true,
+   "move": {"verb": "chase", "turnDegreesPerSecond": 70},
+   "attacks": [{"verb": "slam", "damage": 22, "radius": 4.5, "windup": 1.1, "cooldown": 4.5, "trigger": 5.0, "telegraph": {"kind": "disc", "radius": 4.5}, "clip": "windup", "releaseClip": "attack"},
+               {"verb": "lob", "damage": 18, "range": 22, "windup": 1.0, "cooldown": 6.0, "flightSeconds": 1.2, "telegraph": {"kind": "disc", "radius": 3.5}, "clip": "windup", "releaseClip": "attack"}],
+   "defence": {"verb": "front-armour", "arcDegrees": 200, "damageTimes": 0.5, "note": "its freezer doors; design/bosses.json has a door a quadrant"},
+   "sound": {"windup": "maul_windup", "attack": "maul_roar", "step": "maul_step", "death": "explosion_large"}, "hit": "metal", "hitFront": "armour", "gooScale": 5.0, "scrap": 800, "shake": 0.5}
  ]
 }

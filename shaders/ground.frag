@@ -35,14 +35,20 @@ void main() {
     albedo = albedo * (1.0 - f.a) + f.rgb;
     float gloss = f.a * smoothstep(0.03, 0.15, max(f.r, max(f.g, f.b)));
     rough = mix(rough, 0.12, gloss);
-    // the edge of the field: where a hero's body stops (the arena's rectangle less 1 m; World::pushOut), a painted line,
-    // the ground beyond it darker (the owner, 2026-11-27: the edge could not be seen). PLACEHOLDER: Fable's look.
+    // the edge of the field (the owner, 2026-11-27: the edge could not be seen; the look is Fable's, pack A6's report):
+    // survey tape 0.25 m wide from exactly where a hero's body stops (the arena's rectangle less 1 m; World::pushOut),
+    // hazard yellow #FFD21E and ink #0A0C14 in 1 m dashes; beyond it the ground falls to 0.5 of its brightness and 0.6 of
+    // its saturation over 2 m and stays there; nothing changes inside the line
     highp vec2 q = abs(vWorld.xy) + uArena.xy + 1.0;  // the arena is centred on 0: x0 = -width / 2
     float outside = max(q.x, q.y);
-    albedo *= mix(1.0, 0.4, smoothstep(0.0, 1.5, outside));
-    float line = 1.0 - smoothstep(0.06, 0.1, abs(outside - 0.08));
-    albedo = mix(albedo, vec3(0.85, 0.78, 0.55), line);
-    rough = mix(rough, 0.6, line);
+    float beyond = clamp((outside - 0.25) / 2.0, 0.0, 1.0);
+    float luma = dot(albedo, vec3(0.2126, 0.7152, 0.0722));
+    albedo = mix(vec3(luma), albedo, 1.0 - 0.4 * beyond) * (1.0 - 0.5 * beyond);
+    if (outside >= 0.0 && outside < 0.25) {
+        highp float along = q.x > q.y ? vWorld.y : vWorld.x;
+        albedo = fract(float(along) * 0.5) < 0.5 ? vec3(1.0, 0.644, 0.0129) : vec3(0.003, 0.0037, 0.007);  // linear
+        rough = 0.6;
+    }
     vec3 c = shade(vWorld, N, albedo, 1.0, rough, 0.0, 0.0, 1.0);
     oColor = sceneOut(fogged(c, vWorld), 1.0);
 }

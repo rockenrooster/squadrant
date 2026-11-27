@@ -191,6 +191,8 @@ class Arena:
         assert self.pod and not self.hit(self.pod['x'], self.pod['y'], 2.5), self.key + ': the pod is in a blocker'
         quads = {q: sum(1 for s in self.spawners if s.get('quadrant') == q and s['kind'] == 'burrow') for q in ('up', 'right', 'down', 'left')}
         assert min(quads.values()) >= 2, '%s: burrows a quadrant %s' % (self.key, quads)
+        self.fill_pockets()
+        assert len(self.blockers) <= 64, '%s: %d blockers after the pockets were filled' % (self.key, len(self.blockers))
         self.reach(edge_r)
         Image.fromarray((self.sp * 255 + 0.5).astype(np.uint8), 'RGBA').save(os.path.join(ARENA, self.key + '_splat.png'))
         arena = dict(
@@ -204,22 +206,51 @@ class Arena:
         print('%s: %d props, %d blockers, %d spawners %s, %d lights' % (self.key, len(self.props), len(self.blockers), len(self.spawners), quads, len(self.lights)))
         self.picture()
 
-    def reach(self, edge_r=1.8):
-        """Every spawner the simulation uses must have a way to the pod: for a small body (r 0.5) from a burrow, for a
-        Maul (r 1.8; a boss arena passes its boss's radius) from an edge. Checked on the simulation's own 0.5 m grid."""
+    def _free(self, r):
+        """The simulation's 0.5 m grid: where a body of radius r can stand, labelled by connected region."""
         n, m = int(self.H * 2), int(self.W * 2)
         ys, xs = np.mgrid[0:n, 0:m]
         cx, cy = (xs + 0.5) * 0.5 - self.W / 2, (ys + 0.5) * 0.5 - self.H / 2
+        free = (np.abs(cx) < self.W / 2 - 1) & (np.abs(cy) < self.H / 2 - 1)
+        for b in self.blockers:
+            if b['kind'] == 'circle':
+                free &= np.hypot(cx - b['x'], cy - b['y']) > b['r'] + r
+            else:
+                c, s_ = math.cos(b.get('yaw', 0)), math.sin(b.get('yaw', 0))
+                lx, ly = (cx - b['x']) * c + (cy - b['y']) * s_, -(cx - b['x']) * s_ + (cy - b['y']) * c
+                free &= ~((np.abs(lx) < b['w'] / 2 + r) & (np.abs(ly) < b['d'] / 2 + r))
+        lab, _ = ndimage.label(free)
+        return lab, n, m
+
+    def fill_pockets(self):
+        """A pocket is ground a small body can stand on with no way to the pod (a corner the rim's blockers close off).
+        What is shoved or slides into one cannot be reached, and a contract that needs it dead or off the beacon never
+        ends (the bake's 900 s stalls). Each is filled with one more blocker and the world's rim prop."""
+        mesh, mesh_r = {1: ('w01_rock_a', 0.85), 2: ('w02_junk_pile', 2.1), 3: ('w03_drift', 2.4)}.get(self.world, ('w01_rock_a', 0.85))
+        for _ in range(8):
+            lab, n, m = self._free(0.3)
+            j, i = int(np.clip((self.pod['x'] + 3.5 + self.W / 2) * 2, 0, m - 1)), int(np.clip((self.pod['y'] - 3.5 + self.H / 2) * 2, 0, n - 1))
+            home, found = lab[i, j], 0
+            assert home, self.key + ': the ground by the pod is blocked'
+            for k in range(1, lab.max() + 1):
+                if k == home:
+                    continue
+                cells = np.argwhere(lab == k)
+                ii, jj = cells.mean(0)
+                x, y = (jj + 0.5) * 0.5 - self.W / 2, (ii + 0.5) * 0.5 - self.H / 2
+                r = float(np.hypot((cells[:, 1] - jj) * 0.5, (cells[:, 0] - ii) * 0.5).max()) + 0.9
+                self.prop(mesh, x, y, 0.7 * k, max(0.5, min(2.5, r / mesh_r)))
+                self.circle(x, y, r)
+                found += 1
+            if not found:
+                return
+        raise AssertionError(self.key + ': pockets left after eight passes')
+
+    def reach(self, edge_r=1.8):
+        """Every spawner the simulation uses must have a way to the pod: for a small body (r 0.5) from a burrow, for a
+        Maul (r 1.8; a boss arena passes its boss's radius) from an edge. Checked on the simulation's own 0.5 m grid."""
         for kind, r in (('burrow', 0.5), ('edge', edge_r)):
-            free = (np.abs(cx) < self.W / 2 - 1) & (np.abs(cy) < self.H / 2 - 1)
-            for b in self.blockers:
-                if b['kind'] == 'circle':
-                    free &= np.hypot(cx - b['x'], cy - b['y']) > b['r'] + r
-                else:
-                    c, s_ = math.cos(b.get('yaw', 0)), math.sin(b.get('yaw', 0))
-                    lx, ly = (cx - b['x']) * c + (cy - b['y']) * s_, -(cx - b['x']) * s_ + (cy - b['y']) * c
-                    free &= ~((np.abs(lx) < b['w'] / 2 + r) & (np.abs(ly) < b['d'] / 2 + r))
-            lab, _ = ndimage.label(free)
+            lab, n, m = self._free(r)
 
             def at(x, y):
                 j, i = int(np.clip((x + self.W / 2) * 2, 0, m - 1)), int(np.clip((y + self.H / 2) * 2, 0, n - 1))
@@ -386,7 +417,7 @@ def crash_site():
         A.prop(mesh, px, py, a, 1.0, light=FIRE, lz=1.0, strength=0.9, rng=5.0)
         A.box(px, py, 4.2, 2.8, a)
     for px, py, a in ((1.0, 3.5, 0.4), (11.0, -8.5, -0.5), (17.5, -3.5, 1.4), (-3.0, -4.5, 2.6), (9.0, 7.5, 0.1), (-8.0, 8.0, yaw + 1.57), (19.0, 7.0, -0.9)):
-        A.prop('w01_wreck_panel', px, py, a, 1.0)
+        A.prop('w01_wreck_panel', px, py, a, 1.0, light=FIRE, lz=0.8, strength=0.7, rng=5.0)        # each plate still burns: 1.10 is fought by these
         A.box(px, py, 2.6, 0.7, a)
     for k in range(14):                                                    # the furrow's thrown-up lip: small stones, no blockers
         u = (k + 0.5) / 14
@@ -419,7 +450,7 @@ def overhang():
     for k in range(9):
         cx = -32 + k * 8
         A.prop('w01_cliff_' + 'ab'[k % 2], cx, 15.0, 0.0, 1.0, light=BULB if k % 2 == 0 else None, lz=3.8, strength=0.6, rng=4.5)
-    A.box(0, 15.2, 72, 3.6)
+    A.box(0, 16.3, 72, 5.8)                                                # back to the far edge (the ground ends at 19): no pocket behind the cliff
     foot = sat((y - 6.5) / 5.0)                                            # 0 out on the floor, 1 at the wall's foot
     moss = (sat((n[0] - 0.5) * 5) * 0.9 + sat((o - 0.9) * 1.5) * sat((n[0] - 0.3) * 4)) * (1 - foot * 0.85)
     wet = sat((0.36 - n[2]) * 12) * sat(foot * 1.6) * sat((12.6 - y) * 2) + sat((0.29 - n[2]) * 14) * sat((1.1 - o) * 4) * (1 - foot)

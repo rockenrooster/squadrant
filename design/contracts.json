@@ -1,6 +1,6 @@
 {
  "_schema": "A contract is a mission type on an arena with beats (GAME_DESIGN 6, 7; CONTENT 9). A beat: shape (trickle, build, peak, ambush, siege), seconds, budget in threat points for one player (the director scales it by players, rank and the contract's index), mix (enemy id: weight), elites (count: each replaces 5 times its kind's cost), from (quadrants allowed; all when absent). par is seconds for three stars' time line; sweepsForStar is GAME_DESIGN 9's third star. objectiveSeconds: HOLD's upload, LAST CALL's clock, PAYDAY's length. marks: HUNT's marked elites. boss: the kind a BOSS contract brings (design/bosses.json has the rest), its fixed affixes, when it arrives. nest, salvage, haul, rush: those missions' numbers; their places are the arena's sites (a RUSH has objectiveSeconds too, for the LAST CALL it runs as until its rule exists). light: how the arena's second use differs from its first (CONTENT 9): multipliers on the world's row of look.json and a weather kind. spike: GAME_DESIGN 9's one in eight (its budgets already hold the +15% and the extra elite).",
- "_status": "Worlds 1 and 2 (2026-11-27). 1.1 is P2's and unchanged: it shows all five kinds once; 1.2, 1.3 and 1.4 then teach the Burster, the Hopper and the Maul. World 2's budgets are about 0.45 to 0.8 of world 1's: its kinds are tougher and health grows faster by contract than the guns do by level. The planner's bake of both worlds is in docs/FABLE_TODO.md (NEST, SALVAGE, HAUL and RUSH run as their nearest type until they have rules, so their pars are estimates). Worlds 3 to 10 come with their packs.",
+ "_status": "Worlds 1 to 3 (2026-11-27). 1.1 is P2's and unchanged: it shows all five kinds once; 1.2, 1.3 and 1.4 then teach the Burster, the Hopper and the Maul. World 2's budgets are about 0.45 to 0.8 of world 1's and world 3's 0.45 to 0.6: health grows faster by contract than the guns do by level. The planner's bake of the three worlds is in docs/FABLE_TODO.md (NEST, SALVAGE, HAUL and RUSH run as their nearest type until they have rules, so their pars are estimates). Worlds 4 to 10 come with their packs.",
  "contracts": [
   {"id": "1.1", "world": 1, "number": 1, "index": 1, "type": "sweep", "arena": "w01_clearing", "name": "Site Survey",
    "clause": "Clause 3: fauna is the contractor's problem.", "par": 210, "sweepsForStar": 2, "mutators": [],
@@ -28,7 +28,7 @@
    "firstTime": {"guideLines": true, "hints": ["LEFT THUMB MOVES. RIGHT THUMB SHOOTS.", "CLEAR ALL FOUR SIDES FOR A SWEEP.", "SWAP FOR THE BIG GUN."]}},
 
   {"id": "1.2", "world": 1, "number": 2, "index": 2, "type": "hold", "arena": "w01_twin_pools", "name": "Signal Check",
-   "clause": "Clause 9: the client is not liable for the client.", "par": 165, "objectiveSeconds": 90, "sweepsForStar": 2, "mutators": [],
+   "clause": "Clause 9: the client is not liable for the client.", "par": 140, "objectiveSeconds": 90, "sweepsForStar": 2, "mutators": [],
    "waves": [
     {"name": "Uplink 1", "beats": [
       {"shape": "siege", "seconds": 20, "budget": 50, "mix": {"skitter": 6, "burster": 1}},
@@ -200,7 +200,7 @@
 
   {"id": "1.10", "world": 1, "number": 10, "index": 10, "type": "last-call", "arena": "w01_crash_site", "name": "Last Bus Home",
    "clause": "Clause 41: the pod leaves on time. You may not.", "par": 180, "objectiveSeconds": 165, "sweepsForStar": 2, "mutators": [],
-   "light": {"name": "night fires", "sunColour": "#8AA4D8", "sunTimes": 0.3, "ambientTimes": 0.7, "fixedLightTimes": 1.8, "weather": "embers"},
+   "light": {"name": "night fires", "sunColour": "#8AA4D8", "sunTimes": 0.6, "ambientTimes": 1.6, "fixedLightTimes": 2.2, "weather": "embers"},
    "waves": [
     {"name": "The long wait", "beats": [
       {"shape": "siege", "seconds": 30, "budget": 80, "mix": {"skitter": 6, "burster": 2, "hopper": 1}},
@@ -236,7 +236,7 @@
    "firstTime": {"guideLines": false, "hints": ["KILL IT FIRST: THE REST ARE FASTER WHILE IT STANDS."]}},
 
   {"id": "1.12", "world": 1, "number": 12, "index": 12, "type": "boss", "arena": "w01_nursery", "name": "Regional Review",
-   "clause": "Clause 50: thank you for choosing to have been chosen.", "par": 125, "sweepsForStar": 2, "mutators": [],
+   "clause": "Clause 50: thank you for choosing to have been chosen.", "par": 110, "sweepsForStar": 2, "mutators": [],
    "boss": {"kind": "goremaw", "supervisor": false, "affixes": [], "arriveSeconds": 6},
    "light": {"name": "red dusk", "sunColour": "#FF7A5A", "sunTimes": 0.5, "ambientTimes": 0.8, "fixedLightTimes": 1.5, "weather": "spores"},
    "waves": [
@@ -461,7 +461,7 @@
    "firstTime": {"guideLines": false, "hints": ["THE POD LANDS WHERE THE RING IS. BE IN IT."]}},
 
   {"id": "2.11", "world": 2, "number": 11, "index": 23, "type": "boss", "arena": "w02_magnet_field", "name": "Repossession",
-   "clause": "Clause 12: ammunition is billed at cost. Our cost.", "par": 110, "sweepsForStar": 2,
+   "clause": "Clause 12: ammunition is billed at cost. Our cost.", "par": 80, "sweepsForStar": 2,
    "mutators": [],
    "boss": {"kind": "repo_man", "supervisor": true, "affixes": ["giant", "swift"], "arriveSeconds": 6},
    "light": {"name": "haze", "sunColour": "#FFF0D0", "sunTimes": 0.8, "ambientTimes": 1.2, "fogTimes": 1.8, "weather": "dust"},
@@ -503,6 +503,259 @@
      "crate": "powerup"}
    ],
    "ends": "boss-dead", "extract": false,
-   "firstTime": {"guideLines": false, "hints": ["BREAK THE BOX. THEN BREAK THE PILES BEFORE IT FINDS ANOTHER."]}}
+   "firstTime": {"guideLines": false, "hints": ["BREAK THE BOX. THEN BREAK THE PILES BEFORE IT FINDS ANOTHER."]}},
+
+  {"id": "3.1", "world": 3, "number": 1, "index": 25, "type": "haul", "arena": "w03_pipeline", "name": "Cold Chain",
+   "clause": "Clause 30: overtime is mandatory and unpaid, except where it is neither.", "par": 215, "sweepsForStar": 3,
+   "mutators": [],
+   "haul": {"speed": 1.5, "withinMetres": 5, "stops": 3, "stopSeconds": 14},
+   "waves": [
+    {"name": "Leg 1", "beats": [
+      {"shape": "trickle", "seconds": 10, "budget": 9, "mix": {"rimeling": 1}},
+      {"shape": "build", "seconds": 24, "budget": 40, "mix": {"rimeling": 6, "sledder": 1}},
+      {"shape": "peak", "seconds": 12, "budget": 32, "mix": {"rimeling": 6, "sledder": 2}}]},
+    {"name": "Leg 2", "beats": [
+      {"shape": "ambush", "seconds": 6, "budget": 18, "mix": {"rimeling": 1}, "from": ["up"]},
+      {"shape": "build", "seconds": 26, "budget": 52, "mix": {"rimeling": 6, "sledder": 2, "skitter": 2}},
+      {"shape": "peak", "seconds": 14, "budget": 45, "mix": {"rimeling": 6, "sledder": 2, "skitter": 2}}],
+     "crate": "heavy_ammo"},
+    {"name": "Leg 3", "beats": [
+      {"shape": "build", "seconds": 26, "budget": 60, "mix": {"rimeling": 6, "sledder": 2, "skitter": 2, "dustdevil": 1}},
+      {"shape": "peak", "seconds": 16, "budget": 55, "mix": {"rimeling": 6, "sledder": 2, "dustdevil": 2}, "elites": {"sledder": 1}, "eliteAffixes": ["armoured"]}],
+     "crate": "powerup"}
+   ],
+   "ends": "hauler-arrives", "extract": false,
+   "firstTime": {"guideLines": false, "hints": ["THEIR BITE SLOWS YOU. FIRE THAWS YOU.", "A WHITE LINE ON THE ICE: SOMETHING IS ABOUT TO COME DOWN IT."]}},
+
+  {"id": "3.2", "world": 3, "number": 2, "index": 26, "type": "sweep", "arena": "w03_pump_station", "name": "Pressure Test",
+   "clause": "Clause 41: the pod leaves on time. You may not.", "par": 220, "sweepsForStar": 3,
+   "mutators": [],
+   "waves": [
+    {"name": "Wave 1", "beats": [
+      {"shape": "trickle", "seconds": 10, "budget": 8, "mix": {"rimeling": 3, "shardback": 1}, "from": ["left"]},
+      {"shape": "build", "seconds": 22, "budget": 30, "mix": {"rimeling": 6, "shardback": 1}},
+      {"shape": "peak", "seconds": 10, "budget": 22, "mix": {"rimeling": 5, "shardback": 2}}]},
+    {"name": "Wave 2", "beats": [
+      {"shape": "trickle", "seconds": 8, "budget": 7, "mix": {"rimeling": 1}},
+      {"shape": "build", "seconds": 26, "budget": 42, "mix": {"rimeling": 6, "shardback": 2, "sledder": 1}},
+      {"shape": "peak", "seconds": 12, "budget": 32, "mix": {"rimeling": 6, "shardback": 2, "sledder": 2}}],
+     "crate": "heavy_ammo"},
+    {"name": "Wave 3", "beats": [
+      {"shape": "ambush", "seconds": 6, "budget": 18, "mix": {"rimeling": 1}, "from": ["up", "down"]},
+      {"shape": "build", "seconds": 28, "budget": 50, "mix": {"rimeling": 6, "shardback": 2, "sledder": 2, "scrapback": 1}},
+      {"shape": "peak", "seconds": 14, "budget": 42, "mix": {"rimeling": 6, "shardback": 2, "sledder": 2, "scrapback": 1}, "elites": {"shardback": 1}, "eliteAffixes": ["regenerating"]}],
+     "crate": "powerup"},
+    {"name": "Wave 4", "beats": [
+      {"shape": "build", "seconds": 24, "budget": 55, "mix": {"rimeling": 6, "shardback": 2, "sledder": 2, "scrapback": 1}},
+      {"shape": "peak", "seconds": 24, "budget": 52, "mix": {"rimeling": 6, "shardback": 2, "sledder": 2, "maul": 20}, "exactly": {"maul": 1}}]}
+   ],
+   "ends": "last-enemy-dead", "extract": false,
+   "firstTime": {"guideLines": false, "hints": ["SHOOT A SHARDBACK AND IT CURLS: YOUR BULLETS COME BACK. WAIT FOR IT TO OPEN."]}},
+
+  {"id": "3.3", "world": 3, "number": 3, "index": 27, "type": "hold", "arena": "w03_tank_farm", "name": "Stock Take",
+   "clause": "Clause 50: thank you for choosing to have been chosen.", "par": 170, "sweepsForStar": 3,
+   "mutators": [],
+   "objectiveSeconds": 95,
+   "waves": [
+    {"name": "Uplink 1", "beats": [
+      {"shape": "siege", "seconds": 20, "budget": 30, "mix": {"rimeling": 6, "sledder": 1}},
+      {"shape": "build", "seconds": 20, "budget": 42, "mix": {"rimeling": 6, "shardback": 1, "ventworm": 1}},
+      {"shape": "peak", "seconds": 12, "budget": 36, "mix": {"rimeling": 6, "sledder": 2, "ventworm": 1}}]},
+    {"name": "Uplink 2", "beats": [
+      {"shape": "siege", "seconds": 22, "budget": 48, "mix": {"rimeling": 6, "shardback": 2, "sledder": 2, "ventworm": 1}},
+      {"shape": "build", "seconds": 24, "budget": 60, "mix": {"rimeling": 6, "shardback": 2, "sledder": 2, "ventworm": 1}},
+      {"shape": "peak", "seconds": 14, "budget": 48, "mix": {"rimeling": 6, "shardback": 2, "sledder": 2, "ventworm": 1}, "elites": {"rimeling": 2}, "eliteAffixes": ["swift"]}],
+     "crate": "heavy_ammo"},
+    {"name": "Uplink 3", "beats": [
+      {"shape": "ambush", "seconds": 6, "budget": 24, "mix": {"sledder": 1, "rimeling": 3}, "from": ["left", "right"]},
+      {"shape": "siege", "seconds": 26, "budget": 72, "mix": {"rimeling": 6, "shardback": 2, "sledder": 2, "ventworm": 1}},
+      {"shape": "peak", "seconds": 14, "budget": 60, "mix": {"rimeling": 6, "shardback": 2, "sledder": 2, "ventworm": 1, "burster": 2}}],
+     "crate": "powerup"}
+   ],
+   "ends": "upload-complete", "extract": false,
+   "firstTime": {"guideLines": false, "hints": ["A VENT THAT RATTLES HAS A WORM IN IT."]}},
+
+  {"id": "3.4", "world": 3, "number": 4, "index": 28, "type": "rush", "arena": "w03_pipeline", "name": "Burst Main",
+   "clause": "Clause 3: fauna is the contractor's problem.", "par": 160, "sweepsForStar": 3,
+   "mutators": [],
+   "objectiveSeconds": 145,
+   "rush": {"gates": 3, "killsToOpen": [25, 35, 45], "hordeEverySeconds": 6},
+   "light": {"name": "aurora", "sunColour": "#9CFFD0", "sunTimes": 0.9, "ambientTimes": 1.3, "weather": "snow"},
+   "waves": [
+    {"name": "The run", "beats": [
+      {"shape": "siege", "seconds": 30, "budget": 36, "mix": {"rimeling": 6, "sledder": 2}},
+      {"shape": "siege", "seconds": 30, "budget": 45, "mix": {"rimeling": 6, "shardback": 2, "sledder": 2, "ventworm": 1}},
+      {"shape": "siege", "seconds": 30, "budget": 54, "mix": {"rimeling": 6, "shardback": 2, "sledder": 2, "ventworm": 1, "frostmother": 14}, "exactly": {"frostmother": 1}},
+      {"shape": "siege", "seconds": 30, "budget": 63, "mix": {"rimeling": 6, "shardback": 2, "sledder": 2, "ventworm": 1}, "elites": {"sledder": 1}, "eliteAffixes": ["swift"]},
+      {"shape": "peak", "seconds": 25, "budget": 58, "mix": {"rimeling": 6, "shardback": 2, "sledder": 2, "ventworm": 1}}],
+     "crate": "heavy_ammo"}
+   ],
+   "ends": "everyone-in-the-pod", "extract": true,
+   "firstTime": {"guideLines": false, "hints": ["KILL THE MOTHER'S SACS, OR THE BROOD NEVER STOPS."]}},
+
+  {"id": "3.5", "world": 3, "number": 5, "index": 29, "type": "nest", "arena": "w03_loading_dock", "name": "Pest Control, Phase Three",
+   "clause": "Clause 7: hazard pay is void if the hazard is survived.", "par": 210, "sweepsForStar": 3,
+   "mutators": [],
+   "spike": true,
+   "nest": {"count": 4, "health": 800, "spawnEverySeconds": 5, "spawn": {"rimeling": 4, "sledder": 1}, "armourTimes": 0.25, "glowArcDegrees": 120, "glowTurnDegreesPerSecond": 50},
+   "waves": [
+    {"name": "Wave 1", "beats": [
+      {"shape": "trickle", "seconds": 12, "budget": 8, "mix": {"rimeling": 1}},
+      {"shape": "build", "seconds": 24, "budget": 32, "mix": {"rimeling": 6, "shardback": 2, "sledder": 2, "ventworm": 1}},
+      {"shape": "peak", "seconds": 12, "budget": 28, "mix": {"rimeling": 6, "shardback": 2, "sledder": 2, "ventworm": 1}}]},
+    {"name": "Wave 2", "beats": [
+      {"shape": "build", "seconds": 26, "budget": 45, "mix": {"rimeling": 6, "shardback": 2, "sledder": 2, "ventworm": 1}},
+      {"shape": "peak", "seconds": 14, "budget": 40, "mix": {"rimeling": 6, "shardback": 2, "sledder": 2, "ventworm": 1, "frostmother": 14}, "exactly": {"frostmother": 1}}],
+     "crate": "heavy_ammo"},
+    {"name": "Wave 3", "beats": [
+      {"shape": "ambush", "seconds": 6, "budget": 20, "mix": {"rimeling": 1}, "from": ["up", "down"]},
+      {"shape": "build", "seconds": 26, "budget": 55, "mix": {"rimeling": 6, "shardback": 2, "sledder": 2, "ventworm": 1}},
+      {"shape": "peak", "seconds": 14, "budget": 50, "mix": {"rimeling": 6, "shardback": 2, "sledder": 2, "ventworm": 1}, "elites": {"shardback": 1, "sledder": 1}, "eliteAffixes": ["frenzied", "armoured"]}],
+     "crate": "powerup"}
+   ],
+   "ends": "last-nest-bursts", "extract": false},
+
+  {"id": "3.6", "world": 3, "number": 6, "index": 30, "type": "payday", "arena": "w03_pump_station", "name": "Frozen Assets",
+   "clause": "Clause 9: the client is not liable for the client.", "par": 80, "sweepsForStar": 1,
+   "mutators": [],
+   "objectiveSeconds": 75,
+   "light": {"name": "night shift", "sunColour": "#7A9CE0", "sunTimes": 0.6, "ambientTimes": 0.9, "fixedLightTimes": 1.5, "weather": "snow"},
+   "waves": [
+    {"name": "Payday", "beats": [
+      {"shape": "trickle", "seconds": 75, "budget": 50, "mix": {"rimeling": 6, "sledder": 1}}]}
+   ],
+   "ends": "clock", "extract": false},
+
+  {"id": "3.7", "world": 3, "number": 7, "index": 31, "type": "salvage", "arena": "w03_loading_dock", "name": "Recoverable Losses",
+   "clause": "Clause 12: ammunition is billed at cost. Our cost.", "par": 235, "sweepsForStar": 3,
+   "mutators": [],
+   "salvage": {"quota": 5, "crates": 6, "carrySpeedTimes": 0.8, "throwMetres": 5},
+   "light": {"name": "snowfall", "sunColour": "#B8D0FF", "sunTimes": 0.8, "ambientTimes": 1.2, "fogTimes": 2.0, "weather": "snow"},
+   "waves": [
+    {"name": "Wave 1", "beats": [
+      {"shape": "trickle", "seconds": 10, "budget": 10, "mix": {"rimeling": 1}},
+      {"shape": "build", "seconds": 24, "budget": 45, "mix": {"rimeling": 6, "shardback": 2, "sledder": 2, "ventworm": 1}},
+      {"shape": "peak", "seconds": 12, "budget": 36, "mix": {"rimeling": 6, "shardback": 2, "sledder": 2, "ventworm": 1}}]},
+    {"name": "Wave 2", "beats": [
+      {"shape": "ambush", "seconds": 6, "budget": 21, "mix": {"sledder": 1, "rimeling": 3}, "from": ["right"]},
+      {"shape": "build", "seconds": 26, "budget": 60, "mix": {"rimeling": 6, "shardback": 2, "sledder": 2, "ventworm": 1}},
+      {"shape": "peak", "seconds": 14, "budget": 51, "mix": {"rimeling": 6, "shardback": 2, "sledder": 2, "ventworm": 1}, "elites": {"ventworm": 1}, "eliteAffixes": ["shielded"]}],
+     "crate": "heavy_ammo"},
+    {"name": "Wave 3", "beats": [
+      {"shape": "build", "seconds": 26, "budget": 69, "mix": {"rimeling": 6, "shardback": 2, "sledder": 2, "ventworm": 1, "scrapback": 1}},
+      {"shape": "peak", "seconds": 14, "budget": 63, "mix": {"rimeling": 6, "shardback": 2, "sledder": 2, "ventworm": 1, "frostmother": 14}, "exactly": {"frostmother": 1}}],
+     "crate": "powerup"},
+    {"name": "Wave 4", "beats": [
+      {"shape": "build", "seconds": 24, "budget": 75, "mix": {"rimeling": 6, "shardback": 2, "sledder": 2, "ventworm": 1, "scrapback": 1}},
+      {"shape": "peak", "seconds": 22, "budget": 72, "mix": {"rimeling": 6, "shardback": 2, "sledder": 2, "ventworm": 1}, "elites": {"shardback": 1}, "eliteAffixes": ["volatile"]}]}
+   ],
+   "ends": "quota-in", "extract": false},
+
+  {"id": "3.8", "world": 3, "number": 8, "index": 32, "type": "hunt", "arena": "w03_whiteout_ridge", "name": "Cold Call",
+   "clause": "Clause 14: 'cleared' means cleared.", "par": 110, "sweepsForStar": 3,
+   "mutators": [],
+   "marks": 4,
+   "waves": [
+    {"name": "Wave 1", "beats": [
+      {"shape": "trickle", "seconds": 12, "budget": 9, "mix": {"rimeling": 1}},
+      {"shape": "build", "seconds": 26, "budget": 35, "mix": {"rimeling": 6, "shardback": 2, "sledder": 2, "ventworm": 1}},
+      {"shape": "peak", "seconds": 12, "budget": 28, "mix": {"rimeling": 6, "shardback": 2, "sledder": 2, "ventworm": 1}}]},
+    {"name": "Wave 2", "beats": [
+      {"shape": "build", "seconds": 26, "budget": 48, "mix": {"rimeling": 6, "shardback": 2, "sledder": 2, "ventworm": 1}},
+      {"shape": "peak", "seconds": 14, "budget": 40, "mix": {"rimeling": 6, "shardback": 2, "sledder": 2, "ventworm": 1}}],
+     "crate": "heavy_ammo"},
+    {"name": "Wave 3", "beats": [
+      {"shape": "build", "seconds": 26, "budget": 55, "mix": {"rimeling": 6, "shardback": 2, "sledder": 2, "ventworm": 1}},
+      {"shape": "peak", "seconds": 14, "budget": 50, "mix": {"rimeling": 6, "shardback": 2, "sledder": 2, "ventworm": 1}}],
+     "crate": "powerup"}
+   ],
+   "ends": "last-mark-dead", "extract": false},
+
+  {"id": "3.9", "world": 3, "number": 9, "index": 33, "type": "hold", "arena": "w03_frozen_lake", "name": "Thin Ice",
+   "clause": "Clause 16: the site is as described. The description may vary.", "par": 170, "sweepsForStar": 3,
+   "mutators": [],
+   "spike": true,
+   "objectiveSeconds": 100,
+   "waves": [
+    {"name": "Uplink 1", "beats": [
+      {"shape": "siege", "seconds": 20, "budget": 36, "mix": {"rimeling": 6, "sledder": 2}},
+      {"shape": "build", "seconds": 20, "budget": 48, "mix": {"rimeling": 6, "shardback": 2, "sledder": 2, "ventworm": 1}},
+      {"shape": "peak", "seconds": 12, "budget": 42, "mix": {"rimeling": 6, "shardback": 2, "sledder": 2, "ventworm": 1}}]},
+    {"name": "Uplink 2", "beats": [
+      {"shape": "siege", "seconds": 22, "budget": 54, "mix": {"rimeling": 6, "shardback": 2, "sledder": 2, "ventworm": 1}},
+      {"shape": "build", "seconds": 24, "budget": 66, "mix": {"rimeling": 6, "shardback": 2, "sledder": 2, "ventworm": 1, "frostmother": 14}, "exactly": {"frostmother": 1}},
+      {"shape": "peak", "seconds": 14, "budget": 54, "mix": {"rimeling": 6, "shardback": 2, "sledder": 2, "ventworm": 1}, "elites": {"sledder": 2}, "eliteAffixes": ["swift"]}],
+     "crate": "heavy_ammo"},
+    {"name": "Uplink 3", "beats": [
+      {"shape": "ambush", "seconds": 6, "budget": 27, "mix": {"sledder": 1, "rimeling": 2}, "from": ["left", "right"]},
+      {"shape": "siege", "seconds": 26, "budget": 78, "mix": {"rimeling": 6, "shardback": 2, "sledder": 2, "ventworm": 1}},
+      {"shape": "peak", "seconds": 14, "budget": 66, "mix": {"rimeling": 6, "shardback": 2, "sledder": 2, "ventworm": 1, "frostmother": 14}, "exactly": {"frostmother": 1}, "elites": {"shardback": 1}, "eliteAffixes": ["regenerating"]}],
+     "crate": "powerup"}
+   ],
+   "ends": "upload-complete", "extract": false,
+   "firstTime": {"guideLines": false, "hints": ["DARK ICE BREAKS UNDER THREE STEPS."]}},
+
+  {"id": "3.10", "world": 3, "number": 10, "index": 34, "type": "last-call", "arena": "w03_tank_farm", "name": "Winter Hours",
+   "clause": "Clause 19: remains found on site become site property.", "par": 190, "sweepsForStar": 3,
+   "mutators": [],
+   "objectiveSeconds": 175,
+   "light": {"name": "last light", "sunColour": "#FFB08A", "sunTimes": 0.9, "ambientTimes": 1.0, "weather": "snow"},
+   "waves": [
+    {"name": "The long wait", "beats": [
+      {"shape": "siege", "seconds": 30, "budget": 36, "mix": {"rimeling": 6, "sledder": 2}},
+      {"shape": "siege", "seconds": 30, "budget": 47, "mix": {"rimeling": 6, "shardback": 2, "sledder": 2, "ventworm": 1}},
+      {"shape": "siege", "seconds": 30, "budget": 58, "mix": {"rimeling": 6, "shardback": 2, "sledder": 2, "ventworm": 1}, "elites": {"rimeling": 2}, "eliteAffixes": ["volatile"]},
+      {"shape": "siege", "seconds": 30, "budget": 63, "mix": {"rimeling": 6, "shardback": 2, "sledder": 2, "ventworm": 1, "frostmother": 14}, "exactly": {"frostmother": 1}},
+      {"shape": "siege", "seconds": 30, "budget": 68, "mix": {"rimeling": 6, "shardback": 2, "sledder": 2, "ventworm": 1}, "elites": {"shardback": 1}, "eliteAffixes": ["regenerating"]},
+      {"shape": "peak", "seconds": 20, "budget": 56, "mix": {"rimeling": 6, "shardback": 2, "sledder": 2, "ventworm": 1}, "elites": {"sledder": 2}, "eliteAffixes": ["swift"]}],
+     "crate": "heavy_ammo"}
+   ],
+   "ends": "clock-then-pod", "extract": true,
+   "firstTime": {"guideLines": false, "hints": ["THE POD LANDS WHERE THE RING IS. BE IN IT."]}},
+
+  {"id": "3.11", "world": 3, "number": 11, "index": 35, "type": "boss", "arena": "w03_whiteout_ridge", "name": "Childcare Provision",
+   "clause": "Clause 21: do not read clause 22.", "par": 115, "sweepsForStar": 3,
+   "mutators": [],
+   "boss": {"kind": "nanny_frost", "supervisor": true, "affixes": ["giant", "shielded"], "arriveSeconds": 6},
+   "light": {"name": "whiteout", "sunColour": "#D0E0FF", "sunTimes": 0.9, "ambientTimes": 1.4, "fogTimes": 3.0, "weather": "snow"},
+   "waves": [
+    {"name": "Retinue 1", "beats": [
+      {"shape": "trickle", "seconds": 10, "budget": 7, "mix": {"rimeling": 1}},
+      {"shape": "build", "seconds": 26, "budget": 32, "mix": {"rimeling": 6, "sledder": 1}},
+      {"shape": "peak", "seconds": 14, "budget": 27, "mix": {"rimeling": 6, "sledder": 1, "shardback": 1}}]},
+    {"name": "Retinue 2", "beats": [
+      {"shape": "build", "seconds": 26, "budget": 38, "mix": {"rimeling": 6, "sledder": 1, "shardback": 1}},
+      {"shape": "peak", "seconds": 14, "budget": 34, "mix": {"rimeling": 6, "sledder": 2, "shardback": 1}}],
+     "crate": "heavy_ammo"},
+    {"name": "Retinue 3", "beats": [
+      {"shape": "build", "seconds": 26, "budget": 43, "mix": {"rimeling": 6, "sledder": 2, "shardback": 1}},
+      {"shape": "peak", "seconds": 14, "budget": 38, "mix": {"rimeling": 6, "sledder": 2, "shardback": 1}}],
+     "crate": "health"}
+   ],
+   "ends": "boss-dead", "extract": false,
+   "firstTime": {"guideLines": false, "hints": ["SHOCK STRIPS HER BUBBLE. THEN THE SACS."]}},
+
+  {"id": "3.12", "world": 3, "number": 12, "index": 36, "type": "boss", "arena": "w03_frozen_lake", "name": "Cold Storage",
+   "clause": "Clause 27: supervisors are fauna. Fauna are not supervisors. Usually.", "par": 215, "sweepsForStar": 3,
+   "mutators": [],
+   "boss": {"kind": "permafrost", "supervisor": false, "affixes": [], "arriveSeconds": 6},
+   "light": {"name": "aurora", "sunColour": "#9CFFD0", "sunTimes": 0.9, "ambientTimes": 1.3, "fixedLightTimes": 1.4, "weather": "snow"},
+   "waves": [
+    {"name": "Phase 1", "beats": [
+      {"shape": "trickle", "seconds": 14, "budget": 6, "mix": {"rimeling": 1}},
+      {"shape": "build", "seconds": 26, "budget": 25, "mix": {"rimeling": 6, "sledder": 1}},
+      {"shape": "peak", "seconds": 12, "budget": 20, "mix": {"rimeling": 6, "sledder": 1}}],
+     "crate": "heavy_ammo"},
+    {"name": "Phase 2", "beats": [
+      {"shape": "build", "seconds": 26, "budget": 29, "mix": {"rimeling": 6, "sledder": 2}},
+      {"shape": "peak", "seconds": 14, "budget": 27, "mix": {"rimeling": 6, "sledder": 2}}],
+     "crate": "health"},
+    {"name": "Phase 3", "beats": [
+      {"shape": "build", "seconds": 26, "budget": 34, "mix": {"rimeling": 6, "sledder": 2, "shardback": 1}},
+      {"shape": "peak", "seconds": 14, "budget": 32, "mix": {"rimeling": 6, "sledder": 2, "shardback": 1}}],
+     "crate": "powerup"}
+   ],
+   "ends": "boss-dead", "extract": false,
+   "firstTime": {"guideLines": false, "hints": ["A DOOR A SIDE. BREAK ONE AND SHOOT WHAT GLOWS BEHIND IT."]}}
  ]
 }
