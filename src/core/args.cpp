@@ -62,6 +62,8 @@ bool parseArgs(int argc, char** argv, Args& a) {
         } else if (!std::strcmp(k, "--render-audio")) {
             if (!need() || !copyStr(a.renderAudio, sizeof a.renderAudio, v)) return false;
             a.noAudio = true;  // the file is the only output
+        } else if (!std::strcmp(k, "--tier-probe")) {
+            a.tierProbe = true;
         } else if (!std::strcmp(k, "--contract")) {
             if (!need() || !copyStr(a.contract, sizeof a.contract, v)) return false;
         } else if (!std::strcmp(k, "--coop-start")) {

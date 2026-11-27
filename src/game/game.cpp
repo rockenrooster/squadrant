@@ -14,6 +14,7 @@
 #include "core/png_decode.h"
 #include "core/tuning.h"
 #include "game/content_load.h"
+#include "game/refresh.h"
 #include "net/wire.h"
 #include "platform/platform.h"
 
@@ -221,8 +222,16 @@ bool Game::init(const Args& args, const GameEnv& env) {
     }
     mixer_.init(48000);
     mixer_.setVoiceLimit(tier_ == 0 ? 24 : 32);
+    reduceFlashingArg_ = args_.reduceFlashing;
     loadProgress();
     if (save_.tier >= 0 && args_.tier < 0) tier_ = save_.tier;
+    mixer_.setVoiceLimit(tier_ == 0 ? 24 : 32);
+    if (args_.tierProbe || (platform::isAndroid() && save_.tier < 0 && args_.tier < 0 && !args_.flowTest && !args_.bot[0] &&
+                            args_.frames <= 0 && !args_.picture[0] && !args_.coop[0] && !std::strcmp(args_.scenario, "play"))) {
+        probeTier_ = tier_ = 2;
+        mixer_.setVolumes(0, 0, 0);  // the probe's fight is not heard
+        SQ_TAG("SQLIFE", "tier probe: starting at High");
+    }
     screen_ = save_.noticeSeen || args_.frames > 0 ? Screen::Title : Screen::Notice;
     if (args_.coop[0]) screen_ = Screen::Title;  // --coop: the co-op screens from the command line (coopFrame)
     // --picture screen_<name> shows that screen (the flow test and the layout lint's pictures)
@@ -357,7 +366,7 @@ void Game::startWorld(const sim::WorldConfig& cfg, int localSeat, bool client) {
 void Game::startContract(int contract, Run run) {
     contract_ = clampv(contract, 0, g_content.contractCount - 1);
     run_ = run;
-    const bool bench = !std::strncmp(args_.scenario, "bench_", 6);
+    const bool bench = probeTier_ >= 0 || !std::strncmp(args_.scenario, "bench_", 6);
     players_ = bench ? 4 : 1;
     coopClient_ = false;
     hostLeft_ = false;
@@ -595,6 +604,7 @@ void Game::key(Key k, bool down) {
 void Game::update(float dt, float alpha) {
     (void)alpha;
     if (!graphicsReady_) return;
+    if (probeTier_ >= 0 && !worldActive_) startContract(0);  // the probe's scene: four bots on 1.1
     time_ += dt;
     ++frame_;
     if (mode_ == Mode::Concept) {
@@ -623,7 +633,47 @@ void Game::update(float dt, float alpha) {
     }
 }
 
-void Game::frameShown(float intervalSeconds) { frameMs_ = mixf(frameMs_, intervalSeconds * 1000.0f, 0.1f); }
+void Game::frameShown(float intervalSeconds) {
+    frameMs_ = mixf(frameMs_, intervalSeconds * 1000.0f, 0.1f);
+    if (probeTier_ < 0 || !worldActive_) return;
+    // a second a tier after a quarter second to settle; kept when under 2% of its frames are late
+    ++probeFrames_;
+    if (probeFrames_ > 15 && lateFrame(intervalSeconds, env_.refreshHz)) ++probeLate_;
+    if (probeFrames_ < 15 + int(env_.refreshHz)) return;
+    const int counted = probeFrames_ - 15;
+    SQ_TAG("SQLIFE", "tier probe: tier %d, %d of %d frames late", probeTier_, probeLate_, counted);
+    if (probeLate_ * 50 < counted || probeTier_ == 0) {
+        save_.tier = probeTier_;
+        probeTier_ = -1;
+        persist();
+        toScreen(save_.noticeSeen ? Screen::Title : Screen::Notice);  // (stops the scene and its loops)
+        applySettings();
+    } else {
+        tier_ = --probeTier_;
+        rebuild_ = true;
+    }
+    probeFrames_ = probeLate_ = 0;
+}
+
+void Game::setTier(int tier) {
+    // the setting: the renderer's sizes change, so every GL object is rebuilt between frames; the director's cap follows at
+    // the next contract
+    if (tier == tier_) return;
+    tier_ = save_.tier = clampv(tier, 0, 2);
+    mixer_.setVoiceLimit(tier_ == 0 ? 24 : 32);
+    rebuild_ = true;
+}
+
+void Game::drawProbeCard() {
+    // behind the probe's scene: the loading card (the page's own words)
+    const Layout& L = layout_;
+    uiBatch_.rect(float(L.w) * 0.5f, float(L.h) * 0.5f, float(L.w), float(L.h), 0, rgba(kInk, 255));
+    TextStyle st;
+    st.cap = L.px(40);
+    st.top = st.bottom = hexLinear(kAccent);
+    renderer_.font().draw(hudLines_, float(L.w) * 0.5f, float(L.h) * 0.5f, st, "SQUADRANT", TextAlign::Center);
+    ui_.text("Loading...", float(L.w) * 0.5f, float(L.h) * 0.5f + L.px(40), 14, kWhite);
+}
 
 void Game::render(unsigned fbo, int w, int h) {
     if (!graphicsReady_) return;
@@ -686,7 +736,7 @@ void Game::render(unsigned fbo, int w, int h) {
             case Screen::Settings: drawSettings(); break;
             case Screen::Coop: drawCoop(); break;
             case Screen::Lobby: drawLobby(); break;
-            case Screen::Fight: drawHud(); break;
+            case Screen::Fight: probeTier_ >= 0 ? drawProbeCard() : drawHud(); break;
             case Screen::Pause: drawPause(); break;
             case Screen::PayStub: drawPayStub(); break;
             case Screen::Requisition: drawRequisition(); break;

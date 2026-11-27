@@ -48,6 +48,12 @@ public:
     void advance(double frameSeconds, bool fixedStep);
     void update(float dt, float alpha);
     void frameShown(float intervalSeconds);
+    // A tier change (the setting, the first launch's probe) rebuilds every GL object between frames (App).
+    bool takeRebuild() {
+        const bool r = rebuild_;
+        rebuild_ = false;
+        return r;
+    }
     void render(unsigned fbo, int w, int h);
 
     bool quitRequested() const { return quit_; }
@@ -148,6 +154,12 @@ private:
     void applySettings();
     void goBack();
     bool updateAsked_ = false;
+    bool rebuild_ = false, reduceFlashingArg_ = false;
+    // TECH_SPEC 5.9: on a phone's first launch bench_horde's scene runs a second a tier from High down behind a card; the
+    // first tier with under 2% of its frames late is kept (LIGHTWELL's probe)
+    int probeTier_ = -1, probeFrames_ = 0, probeLate_ = 0;
+    void setTier(int tier);
+    void drawProbeCard();
     int updateOverride_ = 0;  // --picture screen_title_update: the pill without a release
     void drawCoop();
     void drawLobby();

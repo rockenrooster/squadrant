@@ -123,8 +123,8 @@ void App::frame() {
         const double t1 = nowSeconds();
         bf.phase[kPhaseEvents] = float(t1 - t0);
 
-        if (args_.rebuildGlAt > 0 && frameIndex_ + 1 == args_.rebuildGlAt) {
-            SQ_LOG("rebuilding every GL object (--rebuild-gl-at %d)", args_.rebuildGlAt);
+        if ((args_.rebuildGlAt > 0 && frameIndex_ + 1 == args_.rebuildGlAt) || game_.takeRebuild()) {
+            SQ_LOG("rebuilding every GL object (a tier change, or --rebuild-gl-at %d)", args_.rebuildGlAt);
             game_.destroyGraphics();
             if (!game_.initGraphics()) {
                 exitCode_ = 1;

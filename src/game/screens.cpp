@@ -90,7 +90,7 @@ void Game::persist() {
 
 void Game::applySettings() {
     mixer_.setVolumes(float(save_.masterPct) / 100.0f, float(save_.effectsPct) / 100.0f, float(save_.musicPct) / 100.0f);
-    args_.reduceFlashing = args_.reduceFlashing || save_.reduceFlashing;
+    args_.reduceFlashing = reduceFlashingArg_ || save_.reduceFlashing;  // (turning the setting off works too)
 }
 
 // PLACEHOLDER (docs/PROGRESS.md): GAME_DESIGN 9 gives no curve for rank; this one reaches 50 near the campaign's end.
@@ -615,7 +615,7 @@ void Game::drawLocker() {
         const bool can = save_.scrap >= cost && save_.parts >= partCost;
         ui_.opacity = can ? 1.0f : 0.4f;
         float prog = 0;
-        if (ui_.holdButton(line, {P.x + L.px(16), P.y + P.h - L.px(132), P.w - L.px(32), L.px(52)}, 0.35f, 1.0f / 60.0f, prog) && can) {
+        if (ui_.holdButton(line, {P.x + L.px(16), P.y + P.h - L.px(132), P.w - L.px(32), L.px(52)}, partCost ? 0.8f : 0.35f, 1.0f / 60.0f, prog) && can) {  // (a Part: a longer hold, P9)
             save_.scrap -= cost;
             save_.parts -= partCost;
             ++save_.weaponLevel[slot];
@@ -724,6 +724,16 @@ void Game::drawSettings() {
     toggle("AIM HELP", 1, 2, save_.aimHelp);
     toggle("REDUCE FLASHING", 1, 3, save_.reduceFlashing);
     toggle("HAPTICS", 1, 4, save_.haptics);
+    // the look's tier (TECH_SPEC 5.9; the first launch's probe chose it on a phone), in the header beside BACK
+    static const char* kTiers[3] = {"LOW", "MEDIUM", "HIGH"};
+    const float tw = L.px(120), tx = float(L.w) - L.safe.right - L.px(130) - L.px(8) - 3 * tw - 2 * L.px(10), ty = L.top() + L.px(16);
+    ui_.text("LOOK", tx - L.px(10), ty + L.px(24), 13, kMuted, Align::Right);
+    for (int k = 0; k < 3; ++k)
+        if (ui_.button(kTiers[k], {tx + float(k) * (tw + L.px(10)), ty, tw, L.px(48)}, k == tier_ ? Ui::kPrimary : Ui::kSecondary, 0.6f) &&
+            k != tier_) {
+            setTier(k);
+            changed = true;
+        }
     if (changed) {
         applySettings();
         persist();
