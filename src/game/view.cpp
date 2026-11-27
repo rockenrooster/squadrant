@@ -83,7 +83,9 @@ void Game::sound(int ev, V3 at, float gain, int seat) {
     const float d = length(V3{at.x - camTarget_.x, at.y - camTarget_.y, 0});
     if (d > 8) gain *= std::pow(10.0f, -1.5f * (d - 8) / 4 / 20);
     const int bus = seat < 0 ? -1 : (seat == localSeat_ ? audio::kOwnGun : audio::kSquadGuns);
-    mixer_.post(ev, pan, gain, bus);
+    // the squad's guns: low-passed by distance, 12 kHz at 5 m to 3 kHz at 25 m (AUDIO_DIRECTION 2)
+    const float lp = bus == audio::kSquadGuns ? 12000.0f * std::pow(0.25f, clampv((d - 5.0f) / 20.0f, 0.0f, 1.0f)) : 0.0f;
+    mixer_.post(ev, pan, gain, bus, 1.0f, lp);
 }
 
 void Game::shake(float amount, V3 at) {

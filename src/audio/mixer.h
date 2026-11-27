@@ -14,14 +14,22 @@ enum Bus : u8 { kOwnGun, kSquadGuns, kImpact, kFauna, kBig, kMusic, kInterface, 
 class Mixer {
 public:
     static constexpr int kMaxVoices = 32, kQueue = 256, kMaxEvents = 256;
-    void init(int sampleRate) { rate_ = sampleRate; }
+    void init(int sampleRate) {
+        rate_ = sampleRate;
+        reverbInit();
+    }
     // The pack's "audio" and "snd" entries (tools/content.py); they must outlive the mixer.
     bool load(const void* audio, u32 audioSize, const void* snd, u32 sndSize);
     int rate() const { return rate_; }
     int eventIndex(const char* name) const;  // -1 if none
     bool isLoop(int ev) const;
-    // Posts an event: pan -1..1, gain linear, the bus override for guns (own or squad). Returns a handle for loops (0 none).
-    u32 post(int ev, float pan = 0, float gain = 1, int busOverride = -1, float pitch = 1);
+    // Posts an event: pan -1..1, gain linear, the bus override for guns (own or squad), a one-pole low-pass (Hz, 0 none: the
+    // squad's guns by distance, TECH_SPEC 7.3). Returns a handle for loops (0 none).
+    u32 post(int ev, float pan = 0, float gain = 1, int busOverride = -1, float pitch = 1, float lowpassHz = 0);
+    // The room (TECH_SPEC 7.3): the world's reverb from look.json (tail seconds, its colour as a low-pass, the send).
+    void setRoom(float seconds, float lowpassHz, float send) {
+        roomSeconds_.store(seconds), roomLowpass_.store(lowpassHz), roomSend_.store(send);
+    }
     void stop(u32 handle);           // a loop's release
     void setVoiceLimit(int n) { voiceLimit_.store(n < 8 ? 8 : (n > kMaxVoices ? kMaxVoices : n)); }
     void setVolumes(float master, float effects, float music) {
@@ -56,6 +64,7 @@ private:
         u8 stop;
         float pan, gain, pitch;
         u32 handle;
+        float lowpassHz;
     };
     struct Voice {
         bool on = false;
@@ -69,6 +78,7 @@ private:
         float fade = 1;
         u32 delay = 0;
         u32 handle = 0;
+        float lpA = 1, lpZ = 0;  // the one-pole low-pass (1: open)
     };
     void start(const Cmd& c);
     int rate_ = 48000, srcRate_ = 32000;
@@ -96,6 +106,14 @@ private:
     u32 rng_ = 12345;
     float duck_ = 0, limGain_ = 1;
     float bus_[kBusCount][2 * 1024];
+    // The room: RAVEFORM's and LIGHTWELL's feedback delay network (8 lines, a Hadamard mix, a damping low-pass each).
+    static constexpr int kLines = 8, kLineMem = 26000;  // (the lines' lengths at up to 96 kHz)
+    float lineMem_[kLineMem] = {};
+    float* line_[kLines] = {};
+    int lineLen_[kLines] = {}, linePos_[kLines] = {};
+    float lineLp_[kLines] = {};
+    std::atomic<float> roomSeconds_{0.7f}, roomLowpass_{5000.0f}, roomSend_{0.0f};
+    void reverbInit();
 };
 
 }  // namespace sq::audio

@@ -10,7 +10,7 @@ namespace {
 // The make-up gain before the limiter: AUDIO_DIRECTION 2 asks about -14 LUFS integrated over a fight; the bus levels of
 // design/audio.json are relative (the Big bus at 0 dB) and the samples peak at -3 dBFS, which left a scripted fight at
 // -27 to -21 LUFS. Measured, not chosen (docs/PROGRESS.md, P6: --render-audio on three worlds).
-constexpr float kMakeupDb = 1.5f;
+constexpr float kMakeupDb = 1.0f;
 }  // namespace
 
 namespace {
@@ -60,7 +60,22 @@ int Mixer::eventIndex(const char* name) const {
 
 bool Mixer::isLoop(int ev) const { return ev >= 0 && ev < eventCount_ && (events_[ev].flags & 1); }
 
-u32 Mixer::post(int ev, float pan, float gain, int busOverride, float pitch) {
+void Mixer::reverbInit() {
+    // prime lengths, about 21 to 44 ms at 48 kHz (LIGHTWELL's)
+    static const int kLen[kLines] = {1009, 1201, 1361, 1499, 1657, 1811, 1987, 2129};
+    float* p = lineMem_;
+    for (int k = 0; k < kLines; ++k) {
+        lineLen_[k] = kLen[k] * rate_ / 48000;
+        if (p + lineLen_[k] > lineMem_ + kLineMem) lineLen_[k] = int(lineMem_ + kLineMem - p);
+        line_[k] = p;
+        p += lineLen_[k];
+        linePos_[k] = 0;
+        lineLp_[k] = 0;
+    }
+    for (float& f : lineMem_) f = 0;
+}
+
+u32 Mixer::post(int ev, float pan, float gain, int busOverride, float pitch, float lowpassHz) {
     if (ev < 0 || ev >= eventCount_) return 0;
     const Event& e = events_[ev];
     const double now = std::chrono::duration<double>(std::chrono::steady_clock::now().time_since_epoch()).count();
@@ -69,7 +84,7 @@ u32 Mixer::post(int ev, float pan, float gain, int busOverride, float pitch) {
     const u32 h = head_.load(std::memory_order_relaxed);
     if (h - tail_.load(std::memory_order_acquire) >= kQueue) return 0;
     const u32 handle = (e.flags & 1) ? nextHandle_.fetch_add(1) : 0;
-    queue_[h % kQueue] = {u16(ev), u8(busOverride >= 0 ? busOverride : 255), 0, pan, gain, pitch, handle};
+    queue_[h % kQueue] = {u16(ev), u8(busOverride >= 0 ? busOverride : 255), 0, pan, gain, pitch, handle, lowpassHz};
     head_.store(h + 1, std::memory_order_release);
     return handle;
 }
@@ -78,7 +93,7 @@ void Mixer::stop(u32 handle) {
     if (!handle) return;
     const u32 h = head_.load(std::memory_order_relaxed);
     if (h - tail_.load(std::memory_order_acquire) >= kQueue) return;
-    queue_[h % kQueue] = {0, 0, 1, 0, 0, 0, handle};
+    queue_[h % kQueue] = {0, 0, 1, 0, 0, 0, handle, 0};
     head_.store(h + 1, std::memory_order_release);
 }
 
@@ -129,6 +144,8 @@ void Mixer::start(const Cmd& c) {
         v.fade = 1;
         v.delay = u32(L.delayMs * 0.001f * rate_);
         v.handle = c.handle;
+        v.lpA = c.lowpassHz > 0 ? 1.0f - std::exp(-6.2831853f * c.lowpassHz / float(rate_)) : 1.0f;
+        v.lpZ = 0;
     }
 }
 
@@ -152,6 +169,11 @@ void Mixer::mix(float* stereo, int frames) {
     static const float makeup = std::pow(10.0f, kMakeupDb / 20.0f);
     const float master = master_.load(std::memory_order_relaxed), fxVol = effects_.load(std::memory_order_relaxed),
                 musicVol = music_.load(std::memory_order_relaxed);
+    // the room: each line's feedback for the tail's length (-60 dB in `seconds`), its colour a one-pole low-pass
+    const float roomT = roomSeconds_.load(std::memory_order_relaxed), roomSend = roomSend_.load(std::memory_order_relaxed);
+    const float damp = 1.0f - std::exp(-6.2831853f * roomLowpass_.load(std::memory_order_relaxed) / float(rate_));
+    float fb[kLines];
+    for (int k = 0; k < kLines; ++k) fb[k] = roomT > 0.01f ? std::pow(10.0f, -3.0f * float(lineLen_[k]) / (float(rate_) * roomT)) : 0.0f;
     for (int done = 0; done < frames;) {
         const int n = frames - done < 1024 ? frames - done : 1024;
         for (auto& b : bus_) std::memset(b, 0, sizeof(float) * 2 * size_t(n));
@@ -176,7 +198,8 @@ void Mixer::mix(float* stereo, int frames) {
                     }
                 }
                 const float f = float(v.pos & 0xFFFFFFFFu) * (1.0f / 4294967296.0f);
-                const float s = (float(v.data[idx]) + (float(v.data[idx + 1]) - float(v.data[idx])) * f) * (1.0f / 32768.0f) * v.fade;
+                float s = (float(v.data[idx]) + (float(v.data[idx + 1]) - float(v.data[idx])) * f) * (1.0f / 32768.0f) * v.fade;
+                if (v.lpA < 1.0f) s = v.lpZ += (s - v.lpZ) * v.lpA;
                 out[2 * i] += s * v.gl;
                 out[2 * i + 1] += s * v.gr;
                 v.pos += v.step;
@@ -198,12 +221,37 @@ void Mixer::mix(float* stereo, int frames) {
             const float big = std::fabs(bus_[kBig][2 * i]) + std::fabs(bus_[kBig][2 * i + 1]);
             duck_ = big > duck_ ? big : duck_ * release;
             const float d = 1.0f / (1.0f + duck_ * 1.0f);
-            float l = 0, r = 0;
+            float l = 0, r = 0, sl = 0, sr = 0;
             for (int b = 0; b < kBusCount; ++b) {
                 float g = busGain_[b] * (b == kMusic ? musicVol : fxVol);
                 if (b == kOwnGun || b == kSquadGuns || b == kMusic) g *= d;
                 l += bus_[b][2 * i] * g;
                 r += bus_[b][2 * i + 1] * g;
+                if (b != kMusic && b != kInterface) sl += bus_[b][2 * i] * g, sr += bus_[b][2 * i + 1] * g;  // the room's send
+            }
+            if (roomSend > 0) {
+                float y[kLines];
+                for (int k = 0; k < kLines; ++k) {
+                    lineLp_[k] += (line_[k][linePos_[k]] - lineLp_[k]) * damp;
+                    y[k] = lineLp_[k];
+                }
+                for (int hh = 1; hh < kLines; hh <<= 1)  // a fast Walsh-Hadamard over 8
+                    for (int a = 0; a < kLines; a += hh * 2)
+                        for (int b = a; b < a + hh; ++b) {
+                            const float x0 = y[b], x1 = y[b + hh];
+                            y[b] = x0 + x1;
+                            y[b + hh] = x0 - x1;
+                        }
+                float wl = 0, wr = 0;
+                for (int k = 0; k < kLines; ++k) {
+                    const float yk = y[k] * 0.35355339f;
+                    line_[k][linePos_[k]] = yk * fb[k] + ((k & 1) ? sr : sl) * roomSend;
+                    if (++linePos_[k] >= lineLen_[k]) linePos_[k] = 0;
+                    if (k & 1) wr += yk;
+                    else wl += yk;
+                }
+                l += wl * 0.5f;
+                r += wr * 0.5f;
             }
             l *= master * makeup;
             r *= master * makeup;

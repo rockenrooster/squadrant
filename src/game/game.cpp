@@ -146,6 +146,7 @@ void Game::readLook(int world) {
     goboTile_ = tun("look.sun.goboTileMetres");
     goboDrift_ = {tun("look.sun.goboDriftMetresPerSecond.0"), tun("look.sun.goboDriftMetresPerSecond.1")};
     rim_ = tun("look.rim.strength");
+    mixer_.setRoom(tun(W("reverb.seconds")), tun(W("reverb.lowpassHz")), tun(W("reverb.send")));
     for (int s = 0; s < 4; ++s) {
         char n[48];
         std::snprintf(n, sizeof n, "look.seats.%d.color", s);
