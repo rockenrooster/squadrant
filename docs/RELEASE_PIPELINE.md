@@ -1,0 +1,82 @@
+# SQUADRANT — the release pipeline (GitHub) and the updater
+
+The same pipeline and updater as LIGHTWELL's and RAVEFORM's (`..\Lightwell\docs\RELEASE_PIPELINE.md`), renamed. Written
+before the repository exists: **the repository, the first push and the release key all wait for the owner's yes**
+(`PLAN.md` 2, P9). Until then nothing below has run on GitHub; the APK is built on this PC
+(`scripts\build-android.ps1 -Config release`, debug-signed).
+
+## Where
+
+- The repository: `rockenrooster/squadrant` on GitHub, **public**, to be the remote `origin` of this checkout. Nothing
+  secret or personal goes in a commit.
+- The workflow: `.github/workflows/release.yml` ("Release APK").
+
+## What runs, and when
+
+- Every push to `main`, unless everything it changes is documentation (`docs/**`, any `*.md`) or the browser build's own
+  files (`web/**`, `scripts/*-web.ps1`, `tools/serve_web.py`, `tools/web_check.mjs`).
+- By hand: `gh workflow run release.yml -R rockenrooster/squadrant`. From another branch the APK stays with the run for
+  7 days and no release is made.
+- One build at a time: a newer push cancels a build still running.
+
+The job (`ubuntu-24.04`) does what `scripts\build-android.ps1 -Config release` does on Windows:
+
+1. JDK 17; the NDK `29.0.14206865`, CMake `3.22.1`, platform 36.
+2. `scripts/fetch-deps.sh`: SDL and ENet at the commits `scripts/fetch-deps.ps1` pins.
+3. `tools/content.py --out build/content/squadrant.sqpack`: the content pack, which Gradle packs as an asset.
+4. `gradlew :app:assembleRelease`: native Release, stripped, not debuggable, no app arguments, `SQ_BUILD_NUMBER` set.
+5. The release `build-<N>` (N = commits on `main`), marked latest, with `squadrant.apk`, `squadrant.apk.sha256` and
+   `squadrant-symbols.zip` (unstripped libraries for `ndk-stack`). The job checks 16 KB page alignment
+   (`zipalign -c -P 16`) and prints the signing certificate.
+
+## Downloading
+
+- Newest build: `https://github.com/rockenrooster/squadrant/releases/latest/download/squadrant.apk` (no account needed).
+- On this PC: `gh release download -R rockenrooster/squadrant -p squadrant.apk`, then
+  `adb -s <serial> install -r squadrant.apk` (the shared-phone rules of `CLAUDE.md` apply).
+
+## Signing
+
+The workflow signs with the key in four repository secrets when they are set (`android/app/build.gradle` reads
+`SQ_KEYSTORE`, `SQ_KEYSTORE_PASSWORD`, `SQ_KEY_ALIAS`, `SQ_KEY_PASSWORD`):
+
+| Secret | Holds |
+|---|---|
+| `SQ_KEYSTORE_BASE64` | the keystore file, in base64 |
+| `SQ_KEYSTORE_PASSWORD` | the keystore's password |
+| `SQ_KEY_ALIAS` | the key's alias |
+| `SQ_KEY_PASSWORD` | the key's password |
+
+**The owner makes the key** with `scripts\release-key.ps1` (keytool asks for a new password; the script sets the four
+secrets through gh's standard input, prints the certificate's SHA-256 and starts a build; `-SecretsOnly` uploads an
+existing keystore again, `-NoBuild` starts none). The keystore goes to `keys\squadrant-release.keystore`, ignored by git:
+never commit, copy or print it. Back it and its password up off this PC: a build signed with another key cannot update
+an installed copy.
+
+**Without the secrets** the APK is signed with a debug key made by the run, different every run: it installs only where
+SQUADRANT is not installed. This PC's builds are signed with this PC's debug key (`build\squadrant-0.1.0.apk` is one):
+the first GitHub build needs that copy uninstalled first. To test beside a GitHub build, build the dev APK with
+`$env:SQ_APP_ID_SUFFIX = '.dev'` (package `dev.squadrant.game.dev`).
+
+## The updater
+
+RAVEFORM's in-app updater (`ApkUpdater.java`, `ApkInstallReceiver.java`).
+
+- The workflow sets `SQ_BUILD_NUMBER` (the commit count); `build.gradle` passes it to CMake; `build_stamp.h` carries it.
+  A local build has 0 and never asks.
+- A numbered build asks GitHub once a launch, when the title first shows (`Game::drawTitle`,
+  `platform::checkForUpdate`, `SquadrantActivity.checkForUpdate`): it reads
+  `https://api.github.com/repos/rockenrooster/squadrant/releases/latest` on its own thread and hands the tag's number to
+  native code. Nothing else is sent; no answer means no pill.
+- While that number is higher, the title shows a gold `UPDATE: BUILD <n>` pill, top right. Tapping it: Android's
+  "Install unknown apps" the first time; then the APK downloads into the cache (`DOWNLOADING 42%`), is checked (size, the
+  SHA-256 file, same package, higher `versionCode`, same signing key) and goes to Android's installer. A failed check is a
+  Toast and nothing installed.
+- `REQUEST_INSTALL_PACKAGES` and the receiver live in `android/app/src/github/AndroidManifest.xml`, merged only into a
+  release built with a build number.
+- `--picture screen_title_update` shows the pill as if GitHub had build 999.
+
+## Version
+
+`versionName` is `android/app/build.gradle`'s, kept equal to `CMakeLists.txt`'s project VERSION (0.1.0). `versionCode` is
+the build number on GitHub builds, 1 on local builds.

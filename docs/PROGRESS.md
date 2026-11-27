@@ -16,6 +16,7 @@ the owner, what waits on the planner, open questions.
 | P5 Meta and screens | **Done on the PC** (flow test, layout lint at 2400x1080) | 2026-11-27 | `46b1d18` |
 | P6 Audio | **Wiring complete (69 of 69 events, 146 of 146 samples); the mix calibrated by render; music waits on pack S3** | 2026-11-27 | see `git log` |
 | P7, P8 Worlds | **The code: each world's light and grade, OVERTIME, the DAILY. The worlds' own packs (A4 to A13) are the planner's and not made** | 2026-11-27 | `de01bf2` |
+| P9 Polish and release | **Every part without an owner step: sanitizers, the flash audit, the tier setting and probe, the update pill, docs. The repository, the key, Netlify and the phones wait on the owner** | 2026-11-27 | see `git log` |
 
 ## P0 — fork and bootstrap (2026-11-27, Opus 5.5)
 
@@ -145,9 +146,9 @@ What exists:
 
 ### Not done in P1 (open)
 
-- The first-launch tier probe: the tier is `--tier`, else High on a computer and Medium on a phone or touch browser.
-- The `fx_*` strips and `world_1` pictures; `tools\picture_compare.py` and `tools\greyscale.py`.
-- The flash audit on the explosion and Sweep strips.
+- ~~The first-launch tier probe~~: done in P9 (see there).
+- The `fx_*` strips; `tools\picture_compare.py` and `tools\greyscale.py` (the seat rings in greyscale).
+- ~~The flash audit~~: done in P9.
 - Every device check (no phone reachable).
 
 ### Open questions for the owner
@@ -209,17 +210,19 @@ every screen passes the layout lint at 2400x1080. Campaign bake, careful bot at 
   69 of 69 and 146 of 146. Wired in this phase: weapon tails, casings, hero steps, a large enemy's steps, idle voices,
   shield and metal hits, the ring telegraph, the pay stub's paper, typing and deduction.
 - `--render-audio x.wav` writes the mix of a run to a file (no device, so it is silent) for `tools\wav_metrics.py`.
-- The mix, measured (`--render-audio`, 60 s of contracts 1.1, 3.1 and 9.1, the careful bot, `captures\p6\fight_*.wav`):
-  a make-up of +1.5 dB before the limiter (`kMakeupDb`, swept 0 to 9 dB) and a ceiling of -1.5 dBFS on the samples.
-  True peak -2.4, -1.1, -1.2 dBTP (pass, at most -1); the limiter held 0, 3.3 and 4.2% of the time (pass, under 5%);
-  0 clipped samples (pass). Loudness -25.5, -21.5, -20.7 LUFS integrated: **short of -16 to -12**. More make-up buys
-  loudness only by limiting (+6 dB: -17 LUFS but 11% limited and -0.7 dBTP): the Big bus's peaks set the ceiling. The
-  fix is the planner's: the bus levels in `design/audio.json` (Big against the rest) and the music bus, which has no
-  songs yet.
+- The room: RAVEFORM's and LIGHTWELL's feedback delay network on a send from every bus but music and the interface, set
+  per world from `look.json`'s `reverb` row (tail, low-pass colour, send). The squad's guns: a one-pole low-pass by
+  distance, 12 kHz at 5 m to 3 kHz at 25 m.
+- The mix, measured (`--render-audio`, 60 s of contracts 1.1, 3.1 and 9.1, the careful bot, `captures\p6\fight_*.wav`,
+  with the room): a make-up of +1.0 dB before the limiter (`kMakeupDb`, swept 0 to 9 dB) and a ceiling of -1.5 dBFS on
+  the samples. True peak -2.4, -1.2, -1.2 dBTP (pass, at most -1); the limiter held 0, 3.8 and 4.4% of the time (pass,
+  under 5%); 0 clipped samples (pass). Loudness -25.5, -20.9, -19.7 LUFS integrated: **short of -16 to -12**. More
+  make-up buys loudness only by limiting (+6 dB: -17 LUFS but 11% limited and -0.7 dBTP): the Big bus's peaks set the
+  ceiling. The fix is the planner's: the bus levels in `design/audio.json` (Big against the rest) and the music bus,
+  which has no songs yet.
 
-Not done: music (pack S3, the planner's: the theme and ten songs in four layers), the rooms' reverb (`look.json`'s
-`reverb` rows are read by nothing yet: LIGHTWELL's reverb was not carried), the distance low-pass on squad guns, the
-Moto's 10-minute callback soak, the files for the owner's ears (`captures\p6\` holds the three fight renders).
+Not done: music (pack S3, the planner's: the theme and ten songs in four layers); the Moto's 10-minute callback soak;
+the files for the owner's ears (`captures\p6\` holds the three fight renders).
 
 ## P7, P8 — the worlds, OVERTIME, the DAILY CONTRACT (2026-11-27, Opus 5.5; code only)
 
@@ -231,6 +234,28 @@ Moto's 10-minute callback soak, the files for the owner's ears (`captures\p6\` h
 - DAILY CONTRACT at rank 8: the UTC date picks the contract and the fight's seed, the same on every device; the best pay
   is kept. `--sim daily`: 30 dates from 2026-11-27, 30 finished.
 - The board has DAILY and OVERTIME beside BACK (dimmed until open).
+
+### The campaign bake (2026-11-27, the generated contracts)
+
+`squadrant_headless --sim campaign --seeds 2 --level auto --policy careful` (one player, Standard, the two guns at the
+level the pay buys by then; `captures\bake\campaign_careful.txt`): 216 of 240 runs finished, 37 outside 0.8 to 1.3 x par.
+
+| World | Runs finished | Outside the window | Time vs par (median) | Not always finished |
+|---|---|---|---|---|
+| 1 | 24 of 24 | 4 | 0.96 | - |
+| 2 | 23 of 24 | 4 | 0.95 | 2.12 BO 1/2 |
+| 3 | 24 of 24 | 4 | 0.87 | - |
+| 4 | 21 of 24 | 4 | 0.95 | 4.2 SW, 4.9 SW, 4.12 BO (1/2 each) |
+| 5 | 24 of 24 | 2 | 0.98 | - |
+| 6 | 22 of 24 | 1 | 0.96 | 6.11 BO 0/2 |
+| 7 | 22 of 24 | 3 | 0.95 | 7.3 SW, 7.5 LC (1/2 each) |
+| 8 | 20 of 24 | 5 | 0.96 | 8.1 SW, 8.2 HO, 8.4 SW, 8.9 HU (1/2 each) |
+| 9 | 19 of 24 | 4 | 0.96 | 9.2 SW 0/2; 9.4 HU, 9.11 BO, 9.12 BO (1/2 each) |
+| 10 | 17 of 24 | 6 | 0.96 | 10.7 SW 0/2; 10.1 SW, 10.4 HO, 10.9 HU, 10.11 BO, 10.12 BO (1/2 each) |
+
+The novice bot at level 1 (no upgrades): world 1, 22 of 24 finished; world 5, 9 of 24 (`GAME_DESIGN` 9 wants world 1
+finished and world 5 failed). These are the generated stand-ins on world 1's arena and fauna: the planner's rows and
+packs replace them, and their bake is P7's and P8's again.
 
 ### Waiting on the planner (Fable) for P7 and P8
 
@@ -248,3 +273,21 @@ other 58 weapons, 26 power-ups, gadgets, suits, certifications and the 119 contr
 | The DAILY draws from worlds 1 to 3 with no mutators | `dailyContractIndex` |
 | The rank curve; a Part a new star; the requisition's three offers | `screens.cpp` |
 | OVERTIME: four careful bots outlast an hour because the alive cap bounds the density; the growth needs a health term or a lower cap (a tuning call) | `design/tuning.json` `modes` |
+
+## P9 — polish and release, the parts that need no owner step (2026-11-27, Opus 5.5)
+
+| Item | Result |
+|---|---|
+| Sanitizers (`scripts\build-desktop.ps1 -Sanitize`: ASan and UBSan) | Nothing reported on the unit tests, determinism, a four-seat bake, the co-op soak at 5% loss, four Dailies, world 10's campaign and the stress run |
+| The flash audit (`scripts\flash-audit.ps1`) | A Sweep's white overlay and x6 HDR rings lifted the frame by 0.31: five swings in a second alone, seven with four players. Now the rings at 0.2 (0.12 reduced) and the overlay 4% (none reduced): four bots on 1.1 and `bench_horde`, with and without REDUCE FLASHING, at most 3, 3, 2, 2 swings in a second: **pass** |
+| REDUCE FLASHING | Turning it off works again (it was OR'ed into the argument for good) |
+| The tier (`TECH_SPEC` 5.9) | A LOW / MEDIUM / HIGH setting (the header of SETTINGS); a change rebuilds every GL object between frames. The first launch's probe on a phone: `bench_horde`'s scene behind a loading card, muted, a second a tier from High down, the first under 2% late frames saved. `--tier-probe` runs it anywhere (desktop: High kept, the notice follows). **Not run on a phone** |
+| Lost context mid-fight | `--rebuild-gl-at 400` on 2.1, 6.1 and 10.12: exit 0, no GL error, the frame after draws |
+| Spending a Part | A level-up that spends one is a 0.8 s hold (0.35 s otherwise) |
+| The update pill | On the title, top right, while GitHub's latest build is newer (`docs/RELEASE_PIPELINE.md`); `--picture screen_title_update` |
+| The browser's address bar | Full screen at the first touch on Android's Chrome; an iPhone gets an Add to Home Screen hint (`docs/WEB.md`). Headless Chrome grants no full screen, so **only a phone can confirm it** |
+| Lowercase UI text | The UI font was baked with capitals only: the notice, the title's tips, clauses and deductions lost their lowercase letters. Re-baked with lowercase |
+| Docs | `README.md`, `docs/RELEASE_PIPELINE.md`, `docs/WEB.md`, `docs/RELEASE_CHECKLIST.md` |
+
+Waiting on the owner: the repository and first push, the release key, Netlify, every phone check (the Moto, the tablet,
+an iPhone), the look, fun and ears checkpoints. Waiting on the planner: packs A3 to A13 and S2 to S13 (above).

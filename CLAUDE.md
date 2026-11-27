@@ -1,7 +1,7 @@
 # SQUADRANT — notes for Claude sessions
 
 Read `docs/PLAN.md` first (its section 0 is the briefing), then `docs/PROGRESS.md` (phase status, measured numbers, choices
-made for the owner, open questions), then the subplan of the phase at hand (`docs/subplans/P0..P9`). `GAME_DESIGN.md`,
+made for the owner, open questions; its P9 section and `docs/RELEASE_CHECKLIST.md` say where the release stands), then the subplan of the phase at hand (`docs/subplans/P0..P9`). `GAME_DESIGN.md`,
 `CONTENT.md`, `ART_DIRECTION.md`, `AUDIO_DIRECTION.md` and `TECH_SPEC.md` by section; `docs/FABLE_TODO.md` for the planner's
 side. The look target is `docs/concept/look_B_clean.png` (`look_B_animated.png` with a placeholder HUD).
 
@@ -25,10 +25,13 @@ side. The look target is `docs/concept/look_B_clean.png` (`look_B_animated.png` 
 | Co-op in two headless Chromes (the server running) | `node tools\web_check.mjs http://127.0.0.1:8095/ captures\p3\web_host coop-host` and, at once, `... captures\p3\web_join coop-join` |
 | The headless checks of the modes | `build\desktop-dev\squadrant_headless.exe --sim overtime --players 4`, `--sim daily --days 30`, `--net soak --minutes 3 [--netsim loss=0.05,jitter=80]` |
 | Audio: every event posted, every sample used; a run's mix into a file and its numbers | `python -I -B tools\audio_wiring.py`; `squadrant.exe --offscreen --fixed-step --frames 3600 --contract 3.1 --bot careful --render-audio x.wav`, then `python -I -B tools\wav_metrics.py x.wav` |
+| The flash audit (four bots and `bench_horde`, with and without REDUCE FLASHING; about 5 minutes) | `scripts\flash-audit.ps1 [-NoBuild]` |
+| ASan + UBSan (tests and headless only; llvm-mingw's `bin` on PATH) | `scripts\build-desktop.ps1 -Sanitize`, then `build\desktop-asan\squadrant_tests.exe` and `squadrant_headless.exe` |
+| The campaign bake (every contract, two seeds) | `build\desktop-dev\squadrant_headless.exe --sim campaign --seeds 2 --level auto [--policy novice --world 5]` |
 | The browser build in a headless, muted Chrome at a sideways iPhone's size with touch | `node tools\web_check.mjs http://localhost:8095/ captures\web boot` |
 | The release key (once; the owner runs it) | `scripts\release-key.ps1 [-SecretsOnly] [-NoBuild]` |
 
-App arguments: `--scenario play|bench_idle|bench_horde|bench_play|sim_hash`, `--contract 4.3` (the contract a `--frames` run plays), `--bot careful|novice|reckless`, `--coop host|join:<ip>|join:<code>|join:list`, `--coop-start N`, `--render-audio x.wav`, `--pack x.sqpack`, `--seed N`, `--picture
+App arguments: `--scenario play|bench_idle|bench_horde|bench_play|sim_hash`, `--contract 4.3` (the contract a `--frames` run plays), `--bot careful|novice|reckless`, `--coop host|join:<ip>|join:<code>|join:list`, `--coop-start N`, `--render-audio x.wav`, `--tier-probe` (the first launch's tier probe anywhere), `--rebuild-gl-at N`, `--pack x.sqpack`, `--seed N`, `--picture
 <name>`, `--tier low|medium|high`, `--screenshot x.png`, `--frames N`, `--strip K`, `--strip-step S`, `--res WxH`,
 `--dp-scale`, `--set name=value` (any name of the pack's table: `hero.runSpeed`, `look.camera.pitchDegrees`), `--silent`,
 `--no-audio`, `--offscreen`, `--fresh`, `--reduce-flashing`, `--no-hud`. On Android they come from the `args` intent extra
