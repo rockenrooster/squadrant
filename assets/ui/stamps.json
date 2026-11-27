@@ -1,0 +1,124 @@
+{
+ "_schema": "The paper and stamp set (ART_DIRECTION 8.1, pack A3). stamps.png is 8-bit grey coverage with the rubber's wear in it; rect is x, y, w, h. Tint a stamp ink red #D8342A (or #0A0C14) and turn it a few degrees. star: struck once a star on the pay stub (star_clean for the HUD and the board). punch_hole: drawn in the screen behind's colour. perforation: a 64 px strip that tiles along x, cut from a sheet's top edge. paper_tile.png: 256 px, tiles both ways, the sheet's colour with its fibre.",
+ "size": [
+  1024,
+  1424
+ ],
+ "inkRed": "#D8342A",
+ "stamps": {
+  "paid": [
+   0,
+   0,
+   310,
+   132
+  ],
+  "cleared": [
+   314,
+   0,
+   502,
+   132
+  ],
+  "approved": [
+   0,
+   136,
+   566,
+   132
+  ],
+  "void": [
+   570,
+   136,
+   310,
+   132
+  ],
+  "overdue": [
+   0,
+   272,
+   502,
+   132
+  ],
+  "deducted": [
+   0,
+   408,
+   566,
+   132
+  ],
+  "hazard_pay": [
+   0,
+   544,
+   694,
+   132
+  ],
+  "final_notice": [
+   0,
+   680,
+   822,
+   132
+  ],
+  "terms_apply": [
+   0,
+   816,
+   758,
+   132
+  ],
+  "overtime": [
+   0,
+   952,
+   566,
+   132
+  ],
+  "failed": [
+   570,
+   952,
+   438,
+   132
+  ],
+  "illegal": [
+   0,
+   1088,
+   502,
+   132
+  ],
+  "star": [
+   506,
+   1088,
+   132,
+   132
+  ],
+  "star_clean": [
+   642,
+   1088,
+   132,
+   132
+  ],
+  "punch_hole": [
+   778,
+   1088,
+   64,
+   64
+  ],
+  "coffee_ring": [
+   0,
+   1224,
+   200,
+   200
+  ],
+  "seal": [
+   204,
+   1224,
+   200,
+   200
+  ],
+  "perforation": [
+   408,
+   1224,
+   64,
+   24
+  ],
+  "barcode": [
+   476,
+   1224,
+   200,
+   56
+  ]
+ }
+}

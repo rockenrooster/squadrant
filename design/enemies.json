@@ -1,6 +1,6 @@
 {
  "_schema": "An enemy kind is one movement verb, up to two attack verbs and a defence verb with numbers (CONTENT 2, 3; TECH_SPEC 3.3). health, damage at contract index 1 for one player. cost is threat points. radius and scale in metres; times in seconds. telegraph: disc (a ground shape of that radius), line (a path of that length and width), ring (follows its target). size: small enemies can be shoved, staggered, pinned; large cannot.",
- "_status": "World 1's five, for P2. The other 45 rows of CONTENT 3 arrive with their worlds.",
+ "_status": "World 1: its five kinds, its supervisor (mauler_prime) and its boss (goremaw: design/bosses.json has its phases; until burrow is built it chases, and its run clip is it ploughing under the soil). The other 45 rows of CONTENT 3 arrive with their worlds.",
  "enemies": [
   {"id": "skitter", "name": "Skitter", "world": 1, "mesh": "skitter", "scale": 1.0, "scaleJitter": [0.85, 1.3], "size": "small",
    "health": 30, "speed": 4.6, "radius": 0.45, "cost": 1, "arrival": ["burrow", "edge"],
@@ -35,6 +35,22 @@
    "attacks": [{"verb": "charge", "damage": 35, "range": 14, "width": 3.2, "speed": 14, "windup": 0.9, "cooldown": 5.0, "telegraph": {"kind": "line", "length": 14, "width": 3.2}, "clip": "windup", "releaseClip": "run", "stunnedAfterSeconds": 1.2},
                {"verb": "slam", "damage": 25, "radius": 4.0, "windup": 0.7, "cooldown": 2.5, "trigger": 3.0, "telegraph": {"kind": "disc", "radius": 4.0}, "clip": "windup", "releaseClip": "attack"}],
    "defence": {"verb": "front-armour", "arcDegrees": 140, "damageTimes": 0.5},
-   "sound": {"windup": "maul_windup", "attack": "maul_roar", "step": "maul_step", "death": "death_large"}, "hit": "shell", "hitFront": "armour", "gooScale": 3.0, "scrap": 80, "shake": 0.2}
+   "sound": {"windup": "maul_windup", "attack": "maul_roar", "step": "maul_step", "death": "death_large"}, "hit": "shell", "hitFront": "armour", "gooScale": 3.0, "scrap": 80, "shake": 0.2},
+
+  {"id": "mauler_prime", "name": "Mauler Prime", "title": "Site Supervisor", "world": 1, "mesh": "mauler_prime", "scale": 1.0, "size": "large", "role": "supervisor",
+   "health": 800, "speed": 3.4, "radius": 1.9, "cost": 60, "arrival": ["edge"], "healthBar": true,
+   "move": {"verb": "chase", "turnDegreesPerSecond": 110},
+   "attacks": [{"verb": "charge", "damage": 40, "range": 18, "width": 3.6, "speed": 15, "windup": 0.9, "cooldown": 4.5, "telegraph": {"kind": "line", "length": 18, "width": 3.6}, "clip": "windup", "releaseClip": "run", "stunnedAfterSeconds": 1.5},
+               {"verb": "slam", "damage": 30, "radius": 4.5, "windup": 0.7, "cooldown": 2.5, "trigger": 3.4, "telegraph": {"kind": "disc", "radius": 4.5}, "clip": "windup", "releaseClip": "attack"}],
+   "defence": {"verb": "front-armour", "arcDegrees": 140, "damageTimes": 0.5},
+   "sound": {"windup": "maul_windup", "attack": "maul_roar", "step": "maul_step", "death": "death_large"}, "hit": "shell", "hitFront": "armour", "gooScale": 4.0, "scrap": 300, "shake": 0.3},
+
+  {"id": "goremaw", "name": "Goremaw", "title": "Regional Apex Predator", "world": 1, "mesh": "goremaw", "scale": 1.0, "size": "large", "role": "boss",
+   "health": 2200, "speed": 3.6, "radius": 2.6, "cost": 120, "arrival": ["edge"], "healthBar": true,
+   "move": {"verb": "burrow", "turnDegreesPerSecond": 150, "underSeconds": 2.5, "telegraph": {"kind": "disc", "radius": 4.5}},
+   "attacks": [{"verb": "charge", "damage": 40, "range": 12, "width": 4.5, "speed": 16, "windup": 0.8, "cooldown": 5.0, "telegraph": {"kind": "line", "length": 12, "width": 4.5}, "clip": "windup", "releaseClip": "attack", "stunnedAfterSeconds": 3.0, "stunnedClip": "special"},
+               {"verb": "slam", "damage": 30, "radius": 4.5, "windup": 0.9, "cooldown": 4.0, "trigger": 4.0, "telegraph": {"kind": "disc", "radius": 4.5}, "clip": "windup", "releaseClip": "attack"}],
+   "defence": {"verb": "front-armour", "arcDegrees": 150, "damageTimes": 0.5},
+   "sound": {"windup": "maul_windup", "attack": "maul_roar", "step": "maul_step", "death": "death_large"}, "hit": "shell", "hitFront": "armour", "gooScale": 5.0, "scrap": 600, "shake": 0.4}
  ]
 }

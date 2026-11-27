@@ -240,6 +240,13 @@ def tuning_entry():
     flatten('look', load_json('design/look.json'), values, 'design/look.json')
     for t in GAME_TABLES:
         flatten('', load_json('design/%s.json' % t), values, 'design/%s.json' % t)
+    # pack A3's atlases: each icon's and stamp's rect in pixels (assets/ui/icons.json, stamps.json)
+    for name in ('icons', 'stamps'):
+        path = os.path.join(ROOT, 'assets', 'ui', name + '.json')
+        if os.path.exists(path):
+            j = load_json('assets/ui/%s.json' % name)
+            flatten('ui.' + name, j.get(name, {}), values, 'assets/ui/%s.json' % name)
+            flatten('ui.%sSize' % name, j.get('size', [1, 1]), values, 'assets/ui/%s.json' % name)
     out = bytearray(struct.pack('<I', len(values)))
     for name in sorted(values):
         b = name.encode('ascii')
@@ -277,11 +284,13 @@ def textures():
     """tex/<name>: u32 width, height, channels, CRC-32 of the pixels (0: not known), then the PNG file."""
     out = []
     srcs = []
-    for sub in ('tex', 'arena', 'fx'):
+    for sub, prefix in (('tex', ''), ('arena', ''), ('fx', ''), ('ui', 'ui_')):  # (assets/ui: pack A3's interface images)
         folder = os.path.join(ROOT, 'assets', sub)
+        if not os.path.isdir(folder):
+            continue
         for fn in sorted(os.listdir(folder)):
             if fn.endswith('.png'):
-                srcs.append((fn[:-4], os.path.join(folder, fn)))
+                srcs.append((prefix + fn[:-4], os.path.join(folder, fn)))
     for name, path in srcs:
         info = png_info(path)
         if info:
@@ -294,6 +303,7 @@ def arenas(meshes):
     """arena/<name>, from assets/arena/<name>.json (TECH_SPEC 9.3):
     "SQAR", u32 1, f32 size x, y, oval rx, ry, pod x, y, yaw, u32 world, prop count, blocker count, spawner count, light count;
     props {char mesh[24], f32 x, y, yaw, scale}; blockers {u32 kind (0 circle, 1 box), f32 x, y, r or width, depth, yaw};
+    (kind + 2 when "low": it stops feet, not shots);
     spawners {u32 kind (0 burrow, 1 edge, 2 nest, 3 pod, 4 door, 5 sky), f32 x, y, u32 quadrant (0 up, 1 right, 2 down,
     3 left, 255 none)}; lights {f32 x, y, z, r, g, b (linear), strength, range}."""
     out = []
@@ -318,10 +328,11 @@ def arenas(meshes):
                 m = p['mesh'].encode('ascii')
                 b += m + b'\0' * (24 - len(m)) + struct.pack('<4f', p['x'], p['y'], p['yaw'], p['scale'])
             for bl in blockers:
+                low = 2 if bl.get('low') else 0
                 if bl['kind'] == 'circle':
-                    b += struct.pack('<I5f', 0, bl['x'], bl['y'], bl['r'], 0.0, 0.0)
+                    b += struct.pack('<I5f', 0 | low, bl['x'], bl['y'], bl['r'], 0.0, 0.0)
                 else:
-                    b += struct.pack('<I5f', 1, bl['x'], bl['y'], bl['w'], bl['d'], bl.get('yaw', 0.0))
+                    b += struct.pack('<I5f', 1 | low, bl['x'], bl['y'], bl['w'], bl['d'], bl.get('yaw', 0.0))
             for i, sp in enumerate(spawners):
                 if sp['kind'] not in kinds:
                     problem(rel, 'spawner %d: kind %s' % (i, sp['kind']))

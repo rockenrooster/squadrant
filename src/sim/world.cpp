@@ -143,9 +143,10 @@ void World::anchor() {
     if (n) ax_ = i32(sx / n), ay_ = i32(sy / n);
 }
 
-bool World::blocked(i32 x, i32 y, i32 r) const {
+bool World::blocked(i32 x, i32 y, i32 r, bool shot) const {
     for (int i = 0; i < a_->blockerCount; ++i) {
         const ArenaDef::Blocker& b = a_->blockers[i];
+        if (shot && b.low) continue;  // water, a trench's lip: shots pass over
         if (!b.box) {
             if (within(x, y, b.x, b.y, b.a + r)) return true;
         } else {

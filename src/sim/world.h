@@ -254,7 +254,7 @@ private:
     void dropPickup(PickKind k, i32 x, i32 y, i32 value, int powerup, CrateKind crate, int seat);
     void applyPowerup(int pu, int seat);
     void anchor();
-    bool blocked(i32 x, i32 y, i32 r) const;
+    bool blocked(i32 x, i32 y, i32 r, bool shot = false) const;
     void pushOut(i32& x, i32& y, i32 r) const;
     // weapons.cpp
     void fire(int s, i32 dt);

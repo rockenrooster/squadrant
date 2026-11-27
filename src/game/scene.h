@@ -27,6 +27,7 @@ struct Actor {
     float clipTime = 0, actTime = -1;  // seconds into the base clip; into the attack or windup (-1 none)
     int act = -1;          // the clip played over the base (attack, windup, special)
     float flash = 0;
+    float flashWait = 0;  // a hit's flash waits this long after the last (a boss under the Accountant stayed white)
     bool alive = true;
     float dead = -1;       // seconds since death
     V3 push;               // the killing hit's push

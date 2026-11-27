@@ -155,8 +155,8 @@ bool Renderer::init(int w, int h, const char* fontText, u32 fontSize, int tier) 
     glBindVertexArray(0);
 
     // The UI's panels and small text (GLOWTIDE's signed-distance batch).
-    const char* atlasSampler[] = {"uAtlas"};
-    pText_ = buildProgram("text.vert", "text.frag", atlasSampler, 1);
+    const char* atlasSampler[] = {"uAtlas", "uImg0", "uImg1", "uImg2", "uImg3"};
+    pText_ = buildProgram("text.vert", "text.frag", atlasSampler, 5);
     if (!pText_) return false;
     uTextSpread_ = glGetUniformLocation(pText_, "uSpread");
     uTextOpacity_ = glGetUniformLocation(pText_, "uOpacity");
@@ -259,6 +259,14 @@ bool Renderer::setGround(const Image8* albedo, const Image8* nrh, const Image8& 
     return true;
 }
 
+bool Renderer::setUiImage(int slot, const Image8& im, bool repeat) {
+    if (slot < 0 || slot > 3) return false;
+    if (uiImg_[slot]) glDeleteTextures(1, &uiImg_[slot]);
+    uiImg_[slot] = makeTex2D(im, false, true, repeat);
+    checkGl("Renderer::setUiImage");
+    return true;
+}
+
 bool Renderer::setAtlas(const Image8& atlas) {
     if (texFx_) glDeleteTextures(1, &texFx_);
     texFx_ = makeTex2D(atlas, false, true, false);
@@ -286,6 +294,8 @@ void Renderer::setStatic(const StaticInst* inst, const int* mesh, int n) {
 void Renderer::clearBattlefield() { fieldDirty_ = true; }
 
 void Renderer::destroy() {
+    for (GLuint& t : uiImg_)
+        if (t) glDeleteTextures(1, &t), t = 0;
     post_.destroy();
     lines_.destroy();
     shadow_.destroy();
@@ -469,6 +479,11 @@ void Renderer::drawUi(const UiBatch& b, float opacity) {
     glUniform1f(uTextOpacity_, opacity);
     glActiveTexture(GL_TEXTURE0);
     glBindTexture(GL_TEXTURE_2D, atlas_);
+    for (int i = 0; i < 4; ++i) {
+        glActiveTexture(GLenum(GL_TEXTURE1 + i));
+        glBindTexture(GL_TEXTURE_2D, uiImg_[i]);
+    }
+    glActiveTexture(GL_TEXTURE0);
     glBindVertexArray(vaoText_);
     glDrawElements(GL_TRIANGLES, b.quads() * 6, GL_UNSIGNED_SHORT, nullptr);
     glBindVertexArray(0);
@@ -509,7 +524,11 @@ void Renderer::draw(const FrameDraw& d, GLuint fbo, int w, int h) {
         glDepthMask(GL_TRUE);
         glClearDepthf(1.0f);
         glClear(GL_DEPTH_BUFFER_BIT);
+        // a slope-scaled offset: big, gently curved props (roots, trunks, rocks) shadowed themselves whole without it
+        glEnable(GL_POLYGON_OFFSET_FILL);
+        glPolygonOffset(2.5f, 8.0f);
         drawMeshes(d, true);
+        glDisable(GL_POLYGON_OFFSET_FILL);
     }
     // 2. Stamps into the battlefield layer.
     if (fieldDirty_ || d.stampCount > 0) {

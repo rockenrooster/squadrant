@@ -440,7 +440,8 @@ SV the supervisor · BO the boss. A bold column is a spike (`GAME_DESIGN` 9).
 | 9 The Brood Deep | NE | SW | HO | NE | **BL** | PD | HU | RU | **SA** | LC | SV | BO |
 | 10 Brightacre Tower | SW | HO | RU | SA | **HU** | PD | BL | HA | **NE** | LC | SV | BO |
 
-A world's first four contracts bring in its five enemy kinds one or two at a time; from the second world on, the
+A world's first four contracts bring in its five enemy kinds one or two at a time (world 1's first, 1.1, shows all
+five once as the opening act; 1.2 to 1.4 then teach them); from the second world on, the
 director's mix also draws up to 30% of its budget from earlier worlds' kinds that suit the mission. Arenas: each of a
 world's six is used twice in its twelve contracts, never for the same mission type, with a different time of day or
 weather the second time. Each contract's beats are data (`design/contracts.json`), written by the planner in P7 and P8
@@ -467,8 +468,8 @@ Hazard rank opens on a world when its boss is beaten on Standard; Hellpay when b
 
 **Clauses** (one a work order): "Clause 3: fauna is the contractor's problem." · "Clause 7: hazard pay is void if the
 hazard is survived." · "Clause 9: the client is not liable for the client." · "Clause 12: ammunition is billed at
-cost. Our cost." · "Clause 14: 'cleared' means cleared." · "Clause 19: remains found on site become site property." ·
-"Clause 21: do not read clause 22." · "Clause 30: overtime is mandatory and unpaid, except where it is neither." ·
+cost. Our cost." · "Clause 14: 'cleared' means cleared." · "Clause 16: the site is as described. The description may vary." · "Clause 19: remains found on site become site property." ·
+"Clause 21: do not read clause 22." · "Clause 27: supervisors are fauna. Fauna are not supervisors. Usually." · "Clause 30: overtime is mandatory and unpaid, except where it is neither." ·
 "Clause 41: the pod leaves on time. You may not." · "Clause 50: thank you for choosing to have been chosen."
 
 **Deductions** (one or two a pay stub, never more than 3% of pay): Ammunition, billed to employee · Pod fuel

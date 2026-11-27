@@ -198,6 +198,11 @@ void generateContract(const Content& c, int world, int number, ContractDef& k) {
     k.type = Mission::Sweep;
     for (const Map& m : kMap)
         if (!std::strcmp(m.code, code)) k.type = m.m;
+    static const Map kShown[] = {{"NE", Mission::Nest}, {"SA", Mission::Salvage}, {"HA", Mission::Haul}, {"RU", Mission::Rush},
+                                 {"BL", Mission::Blackout}};
+    k.shown = k.type;
+    for (const Map& m : kShown)
+        if (!std::strcmp(m.code, code)) k.shown = m.m;
     const double grow = 1.0 + 0.008 * (k.index - 1);
     k.parTicks = ticks(float(180 + 8 * number + 12 * (world - 1)));
     k.sweepsForStar = 2 + (world - 1) * 4 / 9;
@@ -403,14 +408,36 @@ void loadContract(const Content& c, int i, ContractDef& k) {
     k.number = rnd(tunf(1, "contracts.%d.number", i));
     k.index = rnd(tunf(1, "contracts.%d.index", i));
     k.type = Mission(pick(textf("contracts.%d.type", i), kMissions, countOf(kMissions), where));
+    k.shown = k.type;
+    // the mission types this build has no rule for run as their nearest, as generated rows do (docs/FABLE_TODO.md, "For the
+    // coder" 1): NEST as HUNT (the nests stand in as marked elites), SALVAGE and HAUL as HOLD, BLACKOUT as SWEEP, RUSH as
+    // LAST CALL. PLACEHOLDER until their own rules (the rows' nest, salvage and haul numbers; the arenas' sites).
+    if (k.type == Mission::Nest) k.type = Mission::Hunt;
+    if (k.type == Mission::Salvage || k.type == Mission::Haul) k.type = Mission::Hold;
+    if (k.type == Mission::Blackout) k.type = Mission::Sweep;
+    if (k.type == Mission::Rush) k.type = Mission::LastCall;
     const char* arena = textf("contracts.%d.arena", i);
     k.arena = 0;
     for (int a = 0; a < c.arenaCount; ++a)
         if (arena && !std::strcmp(c.arenas[a].id, arena)) k.arena = a;
     k.parTicks = ticks(tunf(240, "contracts.%d.par", i));
+    // a boss row: its kind and affixes (design/contracts.json `boss`; bosses.json's moves are not read yet)
     k.bossKind = -1;
     k.bossAffixes = 0;
+    if (const char* bk = textf("contracts.%d.boss.kind", i)) {
+        k.bossKind = enemyIndex(c, bk);
+        if (k.bossKind < 0) {
+            SQ_ERR("content: %s.boss.kind %s is no enemy", where, bk);
+            g_ok = false;
+        }
+        for (int a = 0; a < 4; ++a) {
+            const char* af = textf("contracts.%d.boss.affixes.%d", i, a);
+            if (!af) break;
+            k.bossAffixes |= u16(1 << pick(af, kAffixes, countOf(kAffixes), where));
+        }
+    }
     k.marks = rnd(tunf(3, "contracts.%d.marks", i));
+    if (const float nests = tunf(0, "contracts.%d.nest.count", i); nests > 0) k.marks = rnd(nests);  // NEST as HUNT: a mark a nest
     k.objectiveTicks = ticks(tunf(120, "contracts.%d.objectiveSeconds", i));
     k.generated = 0;
     k.scaleIndex = k.index;
@@ -552,8 +579,8 @@ bool loadContent(const Pack& pack, Content& c) {
         a.podY = metres(v.podY);
         for (int b = 0; b < v.blockers && a.blockerCount < kMaxBlockers; ++b) {
             const ArenaBlocker bl = v.blocker(b);
-            a.blockers[a.blockerCount++] = {u8(bl.kind), metres(bl.x), metres(bl.y), metres(bl.a), metres(bl.b),
-                                            u16(rnd(double(bl.yaw) * 65536.0 / 6.283185307179586))};
+            a.blockers[a.blockerCount++] = {u8(bl.kind & 1), metres(bl.x), metres(bl.y), metres(bl.a), metres(bl.b),
+                                            u16(rnd(double(bl.yaw) * 65536.0 / 6.283185307179586)), u8((bl.kind & 2) ? 1 : 0)};
         }
         for (int s = 0; s < v.spawners && a.spawnerCount < kMaxSpawners; ++s) {
             const ArenaSpawner sp = v.spawner(s);

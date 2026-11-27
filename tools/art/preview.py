@@ -151,6 +151,35 @@ if SHEET == 'actors':
         add(n, at=(-13.2, -4.0 + i * 2.0), seat=1)
     add('hero', 'run', 5, at=(13.5, -4.0), yaw=0.5, seat=3, weapon='wpn_timecard', lod=1)
     target, dist = V((0.8, 0.9, 0.5)), 32.0
+elif SHEET == 'a4_boss':                      # Goremaw's clips, a hero beside it for size
+    for i, (c, f) in enumerate((('idle', 0), ('run', 5), ('windup', 12), ('windup', 23))):
+        add('goremaw', c, f, at=(-21 + i * 12.5, 7.0), yaw=0.35)
+    for i, (c, f) in enumerate((('attack', 5), ('attack', 15), ('special', 8), ('hit', 0))):
+        add('goremaw', c, f, at=(-21 + i * 12.5, -6.0), yaw=0.35)
+    add('hero', 'idle', 0, at=(-25.5, -6.0), yaw=0.5, seat=0, weapon='wpn_timecard')
+    target, dist = V((0.0, 1.5, 1.5)), 62.0
+elif SHEET == 'a4_prime':                     # Mauler Prime beside a Maul and a hero
+    for i, (c, f) in enumerate((('idle', 0), ('run', 4), ('windup', 19), ('attack', 6))):
+        add('mauler_prime', c, f, at=(-12 + i * 8.0, 4.0), yaw=0.35)
+    add('mauler_prime', 'idle', 0, at=(-4.0, -5.0), yaw=2.6)
+    add('mauler_prime', 'idle', 0, at=(4.0, -5.0), yaw=-1.2)
+    add('maul', 'idle', 0, at=(-12.0, -5.0), yaw=0.35)
+    add('hero', 'idle', 0, at=(11.0, -5.0), yaw=0.5, seat=1, weapon='wpn_timecard')
+    target, dist = V((0.0, 0.5, 1.0)), 40.0
+elif SHEET == 'a4_props':
+    for n, x, y, yaw in (('w01_root_a', -12, -5, 0.2), ('w01_root_b', -3, -5, -0.2), ('w01_stump', 7, -4, 0.0), ('w01_wreck_hull', -13, 2, 0.3),
+                         ('w01_wreck_hull', -6.5, 2, 2.2), ('w01_wreck_panel', -1, 2, 0.2), ('w01_egg_mound', 4.5, 2.5, -1.2), ('w01_egg', 8.5, 2, 0),
+                         ('w01_reed', 11, 2, 0), ('w01_lily', 13.5, 2, 0), ('w01_cliff_a', -9, 10.5, 0), ('w01_cliff_b', 0, 10.5, 0), ('w01_cliff_a', 9, 10.5, 0)):
+        add(n, at=(x, y), yaw=yaw)
+    add('hero', 'idle', 0, at=(14.0, -5.0), yaw=0.5, seat=2, weapon='wpn_timecard')
+    target, dist = V((0.0, 2.5, 1.0)), 50.0
+elif SHEET == 'a3_poses':                     # the crew screen's eight stances, and the three pickups of pack A2
+    for i, h in enumerate(('brick', 'volt', 'ember', 'boomer', 'patch', 'dozer', 'spook', 'lucky')):
+        add('hero', 'pose_' + h, 8, at=(-10.5 + (i % 4) * 4.2, 2.6 - (i // 4) * 5.2), yaw=-0.9, seat=i % 4, weapon='wpn_timecard')
+    for i, n in enumerate(('health_pack', 'heavy_ammo', 'powerup')):
+        add(n, 'idle' if n == 'powerup' else None, 6, at=(8.0, 2.6 - i * 2.6), yaw=-0.5, seat=1)
+        add(n, 'idle' if n == 'powerup' else None, 0, at=(10.5, 2.6 - i * 2.6), yaw=0.9, seat=2)
+    target, dist = V((0.0, 0.0, 1.0)), 31.0
 else:
     names = ['w01_plant_big_a', 'w01_plant_big_b', 'w01_fern', 'w01_grass', 'w01_bulb', 'w01_shroom_a', 'w01_shroom_b',
              'w01_rock_a', 'w01_rock_b', 'w01_rock_c', 'w01_log', 'crate', 'scrap', 'casing', 'pod', 'w01_trunk']

@@ -84,7 +84,9 @@ Overtime, P pause, Esc back, F1 the debug line. Touch: a stick where a finger la
 |---|---|
 | Check an asset file | `python -I -B tools\art\sq_check.py assets\mesh\hero.sqm` |
 | Rebuild pack A1's meshes and clips (Blender 5.2, headless) | `& 'C:\Program Files\Blender Foundation\Blender 5.2\blender.exe' -b --factory-startup -t 4 -P tools\art\make_actors.py` |
-| Rebuild the ground set, gobo, arena and effect atlas | `python -I -B tools\art\make_ground.py`, `make_fx.py` |
+| Rebuild the ground set, gobo, The Clearing and the effect atlas; world 1's other five arenas | `python -I -B tools\art\make_ground.py`, `make_fx.py`; `make_arenas.py [--only w01_nursery]` (maps in `captures\fable\`) |
+| Pack A3: the icon atlas, logo, paper and stamps (`assets\ui\`); `--install` also writes the launcher and browser icons | `python -I -B tools\art\make_ui.py [--install]` |
+| Pack A4's actors and props; their sheets | `blender ... -P tools\art\make_actors.py -- --only mauler_prime,goremaw,w01_more`; `preview.py -- --out x.png --sheet a4_boss\|a4_prime\|a4_props\|a3_poses` |
 | A sheet of every actor read back from its exported files | `blender -b --factory-startup -t 4 -P tools\art\preview.py -- --out captures\a1_actors.png --sheet actors` |
 | The stencil font (`design\vector_font.txt`) and the screen concepts | `python -I -B tools\art\make_font.py`, `make_screens.py` |
 | Rebuild pack S1's sounds | `python -I -B tools\audio\make_sfx.py` |

@@ -69,6 +69,25 @@ void UiBatch::rect(float cx, float cy, float w, float h, float radius, Rgba fill
     quad(a, b, c, d);
 }
 
+void UiBatch::image(float cx, float cy, float w, float h, int slot, float u0, float v0, float u1, float v1, Rgba tint, bool colour,
+                    float angle) {
+    UiVertex base{};
+    std::memcpy(base.fill, &tint, 4);
+    base.p0[0] = 3.0f;
+    base.p1[2] = colour ? 1.0f : 0.0f;
+    base.p1[3] = float(slot);
+    const float c = std::cos(angle), s = std::sin(angle), hw = w * 0.5f, hh = h * 0.5f;
+    auto at = [&](float x, float y, float u, float v) {
+        UiVertex q = base;
+        q.x = cx + x * c - y * s;
+        q.y = cy + x * s + y * c;
+        q.u = u;
+        q.v = v;
+        return q;
+    };
+    quad(at(-hw, -hh, u0, v0), at(hw, -hh, u1, v0), at(-hw, hh, u0, v1), at(hw, hh, u1, v1));
+}
+
 void UiBatch::rectRotated(float cx, float cy, float w, float h, float radius, float angle, Rgba fill) {
     // The rounded rectangle's distance field lives in its own frame (u, v); only the corners turn.
     const float m = 2.0f;

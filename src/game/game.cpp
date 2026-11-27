@@ -44,8 +44,9 @@ float deg(float d) { return d * kPi / 180.0f; }
 
 // The scene's light units against the concept's (Blender's sun in its own units against the engine's world-1 sun): measured
 // in P1 so that the picture `concept` meets the target's light numbers (docs/PROGRESS.md, P1: look.json's exposure 0.59 x
-// 2.71 gave dark share 0.108 and mean luminance 0.351 against 0.152 and 0.387).
-constexpr float kSceneToLook = 2.71f;
+// 2.71 gave dark share 0.108 and mean luminance 0.351 against 0.152 and 0.387). Measured again once the shadow pass's depth
+// offset stopped big props shadowing themselves whole (2026-11-27): x 2.62 gives 0.105 and 0.350 (x 2.55: 0.114, 0.343).
+constexpr float kSceneToLook = 2.62f;
 
 }  // namespace
 
@@ -328,6 +329,31 @@ bool Game::loadStage() {
     return true;
 }
 
+bool Game::uiImage(int slot, float u0, float v0, float u1, float v1, float cx, float cy, float w, float h, u32 tint, bool colour,
+                   float angle) {
+    if (slot < 0 || slot > 3 || uiImgW_[slot] <= 0) return false;
+    uiBatch_.image(cx, cy, w, h, slot, u0, v0, u1, v1, rgba(tint), colour, angle);
+    return true;
+}
+
+bool Game::uiIcon(const char* name, float cx, float cy, float size, u32 tint) {
+    char n[64];
+    std::snprintf(n, sizeof n, "ui.icons.%s.0", name);
+    if (!tunHas(n) || uiImgW_[1] <= 0) return false;
+    const float x = tunf(0, "ui.icons.%s.0", name), y = tunf(0, "ui.icons.%s.1", name), w = tunf(96, "ui.icons.%s.2", name),
+                h = tunf(96, "ui.icons.%s.3", name), W = float(uiImgW_[1]), H = float(uiImgH_[1]);
+    return uiImage(1, x / W, y / H, (x + w) / W, (y + h) / H, cx, cy, size, size * h / w, tint, false);
+}
+
+bool Game::uiStamp(const char* name, float cx, float cy, float height, u32 tint, float angle) {
+    char n[64];
+    std::snprintf(n, sizeof n, "ui.stamps.%s.0", name);
+    if (!tunHas(n) || uiImgW_[2] <= 0) return false;
+    const float x = tunf(0, "ui.stamps.%s.0", name), y = tunf(0, "ui.stamps.%s.1", name), w = tunf(1, "ui.stamps.%s.2", name),
+                h = tunf(1, "ui.stamps.%s.3", name), W = float(uiImgW_[2]), H = float(uiImgH_[2]);
+    return uiImage(2, x / W, y / H, (x + w) / W, (y + h) / H, cx, cy, height * w / h, height, tint, false, angle);
+}
+
 void Game::setStage(int contract) {
     const sim::ContractDef& k = g_content.contracts[clampv(contract, 0, g_content.contractCount - 1)];
     const char* id = g_content.arenas[clampv(k.arena, 0, g_content.arenaCount - 1)].id;
@@ -356,6 +382,18 @@ bool Game::initGraphics() {
     }
     const int atlasW = atlas.w, atlasH = atlas.h;
     std::free(atlas.pixels);
+    // pack A3's interface images (a missing one leaves its slot empty: the screens draw their plain shapes instead)
+    static const char* kUi[4] = {"ui_logo", "ui_icons", "ui_stamps", "ui_paper_tile"};
+    for (int k = 0; k < 4; ++k) {
+        char n[48];
+        std::snprintf(n, sizeof n, "tex/%s", kUi[k]);
+        Image8 im;
+        TexEntry te;
+        uiImgW_[k] = uiImgH_[k] = 0;
+        if (readTex(pack_.find(n), te) && decodePng(te.png, te.pngSize, im, kUi[k]) && renderer_.setUiImage(k, im, k == 3))
+            uiImgW_[k] = im.w, uiImgH_[k] = im.h;
+        std::free(im.pixels);
+    }
     const int budget = tier_ == 0 ? 1024 : (tier_ == 1 ? 2048 : 4096);
     if (!fx_.init(sprites_, spriteCount_, atlasW, atlasH, budget, fxLook_)) return false;
     if (!loadStage()) return false;

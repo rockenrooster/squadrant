@@ -489,7 +489,7 @@ void Game::syncActors(float alpha) {
         a.yaw = a.aim = angleRad(e.yaw);
         const bool moving = e.state == EState::Moving || e.state == EState::Charging;
         a.speed = moving ? float(e.speed) * 60.0f / kOne * (e.state == EState::Charging ? 3.0f : 1.0f) : 0;
-        if (e.flash > 0) a.flash = 1;
+        if (e.flash > 0 && a.flashWait <= 0) a.flash = 1, a.flashWait = 0.12f;  // at most one flash in 0.12 s
         if (int(e.state) != a.lastState) {
             const SceneMesh& m = scene_.meshAt(a.mesh);
             if (e.state == EState::Windup || e.state == EState::Swelling || e.state == EState::Leaping)

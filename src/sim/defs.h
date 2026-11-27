@@ -117,6 +117,7 @@ struct ContractDef {
     char id[8];
     int world, number, index;
     Mission type;
+    Mission shown;             // the planner's type for words and icons (type is the rule that runs it: NEST as HUNT ...)
     int arena;
     i32 parTicks;
     int sweepsForStar;
@@ -171,7 +172,7 @@ struct ArenaDef {
     char id[24];
     i32 sizeX, sizeY;           // units, centred on 0
     i32 podX, podY;
-    struct Blocker { u8 box; i32 x, y, a, b; u16 yaw; } blockers[kMaxBlockers];
+    struct Blocker { u8 box; i32 x, y, a, b; u16 yaw; u8 low; } blockers[kMaxBlockers];  // low: stops feet, not shots
     int blockerCount;
     struct Spawner { u8 kind; i32 x, y; u8 quadrant; } spawners[kMaxSpawners];  // kind: 0 burrow, 1 edge, 2 nest, 3 pod, 4 door, 5 sky
     int spawnerCount;

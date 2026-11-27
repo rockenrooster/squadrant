@@ -89,6 +89,8 @@ public:
     // The world's ground (four materials, albedo sRGB and nrh), the arena's splat map and the gobo; the arena's rectangle.
     bool setGround(const Image8* albedo, const Image8* nrh, const Image8& splat, const Image8& gobo, V4 arenaRect);
     bool setAtlas(const Image8& atlas);
+    // Pack A3's images for UiBatch::image (slot 0 the logo, 1 the icons, 2 the stamps, 3 the paper): raw bytes with mipmaps.
+    bool setUiImage(int slot, const Image8& im, bool repeat);
     // The arena's props: instances sorted into one draw a mesh.
     void setStatic(const StaticInst* inst, const int* mesh, int n);
     void clearBattlefield();
@@ -122,6 +124,7 @@ private:
     LineRenderer lines_;
     VectorFont font_;
     GLuint pText_ = 0, vaoText_ = 0, vboText_ = 0, iboQuads_ = 0, atlas_ = 0;
+    GLuint uiImg_[4] = {};
     GLint uTextSpread_ = -1, uTextOpacity_ = -1;
     GLuint pGround_ = 0, pStatic_ = 0, pSkinned_ = 0, pShadowStatic_ = 0, pShadowSkinned_ = 0, pFx_ = 0, pStamp_ = 0;
     GLint gRect_ = -1, sMats_ = -1, sFaction_ = -1, sGlow_ = -1, kMats_ = -1, kFaction_ = -1, kGlow_ = -1;

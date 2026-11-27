@@ -38,6 +38,10 @@ public:
               float shadow = 0);
     void rectRotated(float cx, float cy, float w, float h, float radius, float angle, Rgba fill);  // angle in radians
     void star(float cx, float cy, float r, Rgba fill, Rgba stroke = {0, 0, 0, 0}, float strokeW = 0);
+    // An image of pack A3 centred at (cx, cy), w x h pixels, turned by `angle`: texture `slot` (Renderer::setUiImage), its
+    // uv rectangle; `colour` draws the texture's own colours (times tint's alpha), else its grey coverage in `tint`.
+    void image(float cx, float cy, float w, float h, int slot, float u0, float v0, float u1, float v1, Rgba tint, bool colour,
+               float angle = 0);
     // `size` is the em size in pixels; y is the baseline unless `centerY` (then the cap height is centred on y).
     // Returns the width drawn.
     float text(const char* s, float x, float y, float size, Rgba fill, Rgba stroke, float strokeW, Align align = Align::Left,

@@ -55,7 +55,14 @@ void outline(UiBatch& b, const Rect& r, float w, u32 col) {
 }
 const char* contractWord(const ContractDef& k) {
     if (k.number == 11 && k.type == Mission::Boss) return "SUPERVISOR";
-    return kMissionWord[int(k.type)];
+    return kMissionWord[int(k.shown)];
+}
+// pack A3's mission icon of a contract (icons.json mis_*)
+const char* missionIcon(const ContractDef& k) {
+    static const char* kIcon[] = {"mis_sweep", "mis_hold", "mis_haul", "mis_hunt", "mis_nest", "mis_salvage", "mis_blackout",
+                                  "mis_rush", "mis_last_call", "mis_boss", "mis_payday"};
+    if (k.number == 11 && k.type == Mission::Boss) return "mis_supervisor";
+    return kIcon[int(k.shown)];
 }
 }  // namespace
 
@@ -279,10 +286,13 @@ void Game::drawTitle() {
     st.bottom = hexLinear(kAccent);
     const float cx = float(L.w) * 0.5f;
     const float ty = L.top() + float(L.h) * 0.27f;
-    font.draw(hudLines_, cx, ty, st, "SQUADRANT", TextAlign::Center);
+    const float logoW = minv(L.px(620), float(L.w) * 0.6f);
+    const bool logo = uiImgW_[0] > 0 && uiImage(0, 0, 0, 1, 1, cx, ty - L.px(14), logoW, logoW * float(uiImgH_[0]) / float(uiImgW_[0]),
+                                                 0xFFFFFF, true);
+    if (!logo) font.draw(hudLines_, cx, ty, st, "SQUADRANT", TextAlign::Center);
     // the quadrant mark (ART_DIRECTION 8.4)
     const V2 c{cx, ty + L.px(46)};
-    for (int q = 0; q < 4; ++q) {
+    for (int q = 0; q < 4 && !logo; ++q) {
         const float mid = kPi * 0.5f - float(q) * kPi * 0.5f;
         const int seg = 10;
         for (int k = 0; k < seg; ++k) {
@@ -370,8 +380,8 @@ void Game::drawBoard() {
         }
         ui_.opacity = 1;
     }
-    // world tabs
-    const float x0 = L.safe.left + L.px(20), y0 = L.top() + L.px(70);
+    // world tabs (10 dp under the header's DAILY and OVERTIME)
+    const float x0 = L.safe.left + L.px(20), y0 = L.top() + L.px(74);
     const float panelW = L.px(300);
     const float areaW = float(L.w) - L.safe.right - L.px(20) - panelW - L.px(16) - x0;
     const float tw = (areaW - 9 * L.px(8)) / 10.0f;
@@ -409,6 +419,7 @@ void Game::drawBoard() {
         st.cap = L.px(18);
         st.top = st.bottom = hexLinear(sel ? kAccent : kWhite) * (open ? 1.0f : 0.4f);
         font.draw(hudLines_, r.x + L.px(10), r.y + L.px(28), st, k.id);
+        uiIcon(missionIcon(k), r.x + r.w - L.px(26), r.y + r.h - L.px(26), L.px(34), open ? (sel ? kAccent : kWhite) : 0x5A5E68);
         st.cap = minv(L.px(10), (r.w - L.px(16)) / maxv(1.0f, VectorFont::width(contractWord(k), 1.0f)));
         font.draw(hudLines_, r.x + L.px(10), r.y + L.px(48), st, contractWord(k));
         const u8 got = save_.stars[boardRank_][k.index - 1];
@@ -563,11 +574,13 @@ void Game::drawLocker() {
         std::snprintf(lab, sizeof lab, "#w%d", w);
         if (ui_.button(lab, r)) lockerSel_ = w, mixer_.post(mixer_.eventIndex("ui_press"));
         if (w == lockerSel_) outline(uiBatch_, r, L.px(3), kAccent);
-        char nu[32];
+        char nu[32], fam[40];
         upper(textf("weapons.%d.name", w), nu, sizeof nu);
+        std::snprintf(fam, sizeof fam, "fam_%ss", textf("weapons.%d.family", w) ? textf("weapons.%d.family", w) : "");
+        const bool icon = uiIcon(fam, r.x + L.px(26), r.cy(), L.px(30), kRarityHex[save_.weaponRarity[slot]]);
         st.cap = L.px(14);
         st.top = st.bottom = hexLinear(kRarityHex[save_.weaponRarity[slot]]);
-        font.draw(hudLines_, r.x + L.px(14), r.y + L.px(33), st, nu);
+        font.draw(hudLines_, r.x + L.px(icon ? 50 : 14), r.y + L.px(33), st, nu);
         char lv[16];
         std::snprintf(lv, sizeof lv, "LV %d", save_.weaponLevel[slot]);
         st.top = st.bottom = hexLinear(kWhite);
@@ -790,6 +803,10 @@ void Game::drawPayStub() {
     else if (!stub_.won) row(2, hostLeft_ ? "" : "FAILED: 25%", 0, 0xB0141E);  // the host left: the pay earned so far, whole
     else row(2, stub_.deductionText ? stub_.deductionText : "", -stub_.deduction, 0xB0141E);
     row(3, "TOTAL", stub_.total, kInk);
+    if (stub_.t > 1.45f) {
+        const char* stamp = run_ == Run::Overtime ? "overtime" : (stub_.won ? "paid" : (hostLeft_ ? "void" : "failed"));
+        uiStamp(stamp, rx - L.px(84), py + L.px(12), L.px(40), 0xD8342A, -0.14f);  // the top corner, clear of the figures
+    }
     if (stub_.t > 1.6f) {
         for (int b = 0; b < 3; ++b)
             uiBatch_.star(lx + L.px(16) + float(b) * L.px(40), py + L.px(190), L.px(15), rgba(((stub_.stars >> b) & 1) ? kGoldHex : 0xC8C2B0, 255),

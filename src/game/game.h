@@ -160,6 +160,12 @@ private:
     int probeTier_ = -1, probeFrames_ = 0, probeLate_ = 0;
     void setTier(int tier);
     void drawProbeCard();
+    // pack A3 (assets/ui): the logo, an icon of icons.json, a stamp of stamps.json, by name; false if the pack lacks it
+    int uiImgW_[4] = {}, uiImgH_[4] = {};
+    bool uiImage(int slot, float u0, float v0, float u1, float v1, float cx, float cy, float w, float h, u32 tint, bool colour,
+                 float angle = 0);
+    bool uiIcon(const char* name, float cx, float cy, float size, u32 tint);
+    bool uiStamp(const char* name, float cx, float cy, float height, u32 tint, float angle);
     int updateOverride_ = 0;  // --picture screen_title_update: the pill without a release
     void drawCoop();
     void drawLobby();

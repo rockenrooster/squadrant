@@ -318,7 +318,7 @@ void World::tickProjectiles() {
         const i32 ox = p.x, oy = p.y;
         p.x += p.vx;
         p.y += p.vy;
-        bool done = --p.ticks <= 0 || blocked(p.x, p.y, 0);
+        bool done = --p.ticks <= 0 || blocked(p.x, p.y, 0, true);
         // the enemies under the path, in the 2 m grid's cells round it
         if (!done) {
             const int gx0 = clampv(int((minv(ox, p.x) - flowX0_ - kOne * 2) / (kOne * 2)), 0, kGridW - 1);

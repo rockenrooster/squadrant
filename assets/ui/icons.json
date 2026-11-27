@@ -1,0 +1,700 @@
+{
+ "_schema": "The icon atlas (ART_DIRECTION 9, pack A3): icons.png is 8-bit grey coverage, one 96 px cell an icon with a 4 px margin; rect is x, y, w, h in pixels. Draw it tinted: the seat colour, the rarity colour or hazard yellow. Names: fam_ a weapon family, gad_ a gadget id, suit_ a suit id, cert_ a certification, pow_ a power-up id, mut_ a mutator, mis_ a mission type.",
+ "cell": 96,
+ "size": [
+  1152,
+  960
+ ],
+ "icons": {
+  "fam_autos": [
+   0,
+   0,
+   96,
+   96
+  ],
+  "fam_scatters": [
+   96,
+   0,
+   96,
+   96
+  ],
+  "fam_launchers": [
+   192,
+   0,
+   96,
+   96
+  ],
+  "fam_burners": [
+   288,
+   0,
+   96,
+   96
+  ],
+  "fam_arcs": [
+   384,
+   0,
+   96,
+   96
+  ],
+  "fam_longs": [
+   480,
+   0,
+   96,
+   96
+  ],
+  "fam_tools": [
+   576,
+   0,
+   96,
+   96
+  ],
+  "fam_oddjobs": [
+   672,
+   0,
+   96,
+   96
+  ],
+  "fam_sidearms": [
+   768,
+   0,
+   96,
+   96
+  ],
+  "gad_frag_grenade": [
+   864,
+   0,
+   96,
+   96
+  ],
+  "gad_sticky_charge": [
+   960,
+   0,
+   96,
+   96
+  ],
+  "gad_bait_canister": [
+   1056,
+   0,
+   96,
+   96
+  ],
+  "gad_sentry_gun": [
+   0,
+   96,
+   96,
+   96
+  ],
+  "gad_shock_mines": [
+   96,
+   96,
+   96,
+   96
+  ],
+  "gad_foam_wall": [
+   192,
+   96,
+   96,
+   96
+  ],
+  "gad_med_station": [
+   288,
+   96,
+   96,
+   96
+  ],
+  "gad_ammo_drop": [
+   384,
+   96,
+   96,
+   96
+  ],
+  "gad_flashbang_flare": [
+   480,
+   96,
+   96,
+   96
+  ],
+  "gad_tether_stakes": [
+   576,
+   96,
+   96,
+   96
+  ],
+  "gad_orbital_ping": [
+   672,
+   96,
+   96,
+   96
+  ],
+  "gad_spring_plate": [
+   768,
+   96,
+   96,
+   96
+  ],
+  "suit_standard_issue": [
+   864,
+   96,
+   96,
+   96
+  ],
+  "suit_hi_vis": [
+   960,
+   96,
+   96,
+   96
+  ],
+  "suit_ballistic_apron": [
+   1056,
+   96,
+   96,
+   96
+  ],
+  "suit_running_late": [
+   0,
+   192,
+   96,
+   96
+  ],
+  "suit_lead_lined": [
+   96,
+   192,
+   96,
+   96
+  ],
+  "suit_reflective_vest": [
+   192,
+   192,
+   96,
+   96
+  ],
+  "suit_insulated": [
+   288,
+   192,
+   96,
+   96
+  ],
+  "suit_hazmat": [
+   384,
+   192,
+   96,
+   96
+  ],
+  "suit_exo_frame": [
+   480,
+   192,
+   96,
+   96
+  ],
+  "suit_golden_tie": [
+   576,
+   192,
+   96,
+   96
+  ],
+  "cert_first_aid": [
+   672,
+   192,
+   96,
+   96
+  ],
+  "cert_forklift": [
+   768,
+   192,
+   96,
+   96
+  ],
+  "cert_night_shift": [
+   864,
+   192,
+   96,
+   96
+  ],
+  "cert_overtime_pay": [
+   960,
+   192,
+   96,
+   96
+  ],
+  "cert_union_rep": [
+   1056,
+   192,
+   96,
+   96
+  ],
+  "cert_safety_first": [
+   0,
+   288,
+   96,
+   96
+  ],
+  "cert_time_and_a_half": [
+   96,
+   288,
+   96,
+   96
+  ],
+  "cert_quick_hands": [
+   192,
+   288,
+   96,
+   96
+  ],
+  "cert_steel_toes": [
+   288,
+   288,
+   96,
+   96
+  ],
+  "cert_ladder_safety": [
+   384,
+   288,
+   96,
+   96
+  ],
+  "cert_fire_warden": [
+   480,
+   288,
+   96,
+   96
+  ],
+  "cert_electrician": [
+   576,
+   288,
+   96,
+   96
+  ],
+  "cert_chemist": [
+   672,
+   288,
+   96,
+   96
+  ],
+  "cert_refrigeration": [
+   768,
+   288,
+   96,
+   96
+  ],
+  "cert_demolition_licence": [
+   864,
+   288,
+   96,
+   96
+  ],
+  "cert_marksman": [
+   960,
+   288,
+   96,
+   96
+  ],
+  "cert_close_quarters": [
+   1056,
+   288,
+   96,
+   96
+  ],
+  "cert_scrapper": [
+   0,
+   384,
+   96,
+   96
+  ],
+  "cert_second_wind": [
+   96,
+   384,
+   96,
+   96
+  ],
+  "cert_team_lead": [
+   192,
+   384,
+   96,
+   96
+  ],
+  "cert_lone_wolf": [
+   288,
+   384,
+   96,
+   96
+  ],
+  "cert_sweeper": [
+   384,
+   384,
+   96,
+   96
+  ],
+  "cert_hazard_trained": [
+   480,
+   384,
+   96,
+   96
+  ],
+  "cert_collector": [
+   576,
+   384,
+   96,
+   96
+  ],
+  "pow_double_time": [
+   672,
+   384,
+   96,
+   96
+  ],
+  "pow_big_iron": [
+   768,
+   384,
+   96,
+   96
+  ],
+  "pow_scatterbrain": [
+   864,
+   384,
+   96,
+   96
+  ],
+  "pow_hot_lead": [
+   960,
+   384,
+   96,
+   96
+  ],
+  "pow_live_current": [
+   1056,
+   384,
+   96,
+   96
+  ],
+  "pow_acid_wash": [
+   0,
+   480,
+   96,
+   96
+  ],
+  "pow_deep_freeze": [
+   96,
+   480,
+   96,
+   96
+  ],
+  "pow_pierce_order": [
+   192,
+   480,
+   96,
+   96
+  ],
+  "pow_ricochet_memo": [
+   288,
+   480,
+   96,
+   96
+  ],
+  "pow_seeker": [
+   384,
+   480,
+   96,
+   96
+  ],
+  "pow_giant_rounds": [
+   480,
+   480,
+   96,
+   96
+  ],
+  "pow_bottomless": [
+   576,
+   480,
+   96,
+   96
+  ],
+  "pow_bubble": [
+   672,
+   480,
+   96,
+   96
+  ],
+  "pow_coffee": [
+   768,
+   480,
+   96,
+   96
+  ],
+  "pow_thorns": [
+   864,
+   480,
+   96,
+   96
+  ],
+  "pow_ghost": [
+   960,
+   480,
+   96,
+   96
+  ],
+  "pow_medkit": [
+   1056,
+   480,
+   96,
+   96
+  ],
+  "pow_rebar": [
+   0,
+   576,
+   96,
+   96
+  ],
+  "pow_giant": [
+   96,
+   576,
+   96,
+   96
+  ],
+  "pow_nuke": [
+   192,
+   576,
+   96,
+   96
+  ],
+  "pow_time_clock": [
+   288,
+   576,
+   96,
+   96
+  ],
+  "pow_magnet": [
+   384,
+   576,
+   96,
+   96
+  ],
+  "pow_turret_drop": [
+   480,
+   576,
+   96,
+   96
+  ],
+  "pow_air_support": [
+   576,
+   576,
+   96,
+   96
+  ],
+  "pow_decoy_squad": [
+   672,
+   576,
+   96,
+   96
+  ],
+  "pow_shockwave": [
+   768,
+   576,
+   96,
+   96
+  ],
+  "pow_minefield": [
+   864,
+   576,
+   96,
+   96
+  ],
+  "pow_drone_buddy": [
+   960,
+   576,
+   96,
+   96
+  ],
+  "pow_gold_rush": [
+   1056,
+   576,
+   96,
+   96
+  ],
+  "pow_sweep_assist": [
+   0,
+   672,
+   96,
+   96
+  ],
+  "pow_overtime_now": [
+   96,
+   672,
+   96,
+   96
+  ],
+  "pow_mystery_box": [
+   192,
+   672,
+   96,
+   96
+  ],
+  "mut_short_staffed": [
+   288,
+   672,
+   96,
+   96
+  ],
+  "mut_pest_season": [
+   384,
+   672,
+   96,
+   96
+  ],
+  "mut_big_game": [
+   480,
+   672,
+   96,
+   96
+  ],
+  "mut_hostile_workplace": [
+   576,
+   672,
+   96,
+   96
+  ],
+  "mut_micromanagement": [
+   672,
+   672,
+   96,
+   96
+  ],
+  "mut_volatile_stock": [
+   768,
+   672,
+   96,
+   96
+  ],
+  "mut_glass_ceiling": [
+   864,
+   672,
+   96,
+   96
+  ],
+  "mut_budget_cuts": [
+   960,
+   672,
+   96,
+   96
+  ],
+  "mut_casual_friday": [
+   1056,
+   672,
+   96,
+   96
+  ],
+  "mut_open_bar": [
+   0,
+   768,
+   96,
+   96
+  ],
+  "mut_night_audit": [
+   96,
+   768,
+   96,
+   96
+  ],
+  "mut_fog_of_work": [
+   192,
+   768,
+   96,
+   96
+  ],
+  "mut_low_gravity": [
+   288,
+   768,
+   96,
+   96
+  ],
+  "mut_buddy_system": [
+   384,
+   768,
+   96,
+   96
+  ],
+  "mut_rush_hour": [
+   480,
+   768,
+   96,
+   96
+  ],
+  "mut_performance_bonus": [
+   576,
+   768,
+   96,
+   96
+  ],
+  "mis_sweep": [
+   672,
+   768,
+   96,
+   96
+  ],
+  "mis_hold": [
+   768,
+   768,
+   96,
+   96
+  ],
+  "mis_haul": [
+   864,
+   768,
+   96,
+   96
+  ],
+  "mis_hunt": [
+   960,
+   768,
+   96,
+   96
+  ],
+  "mis_nest": [
+   1056,
+   768,
+   96,
+   96
+  ],
+  "mis_salvage": [
+   0,
+   864,
+   96,
+   96
+  ],
+  "mis_blackout": [
+   96,
+   864,
+   96,
+   96
+  ],
+  "mis_rush": [
+   192,
+   864,
+   96,
+   96
+  ],
+  "mis_last_call": [
+   288,
+   864,
+   96,
+   96
+  ],
+  "mis_payday": [
+   384,
+   864,
+   96,
+   96
+  ],
+  "mis_supervisor": [
+   480,
+   864,
+   96,
+   96
+  ],
+  "mis_boss": [
+   576,
+   864,
+   96,
+   96
+  ]
+ }
+}

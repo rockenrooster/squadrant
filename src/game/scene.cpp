@@ -95,6 +95,7 @@ void Scene::update(float dt) {
         Actor& a = actors_[i];
         const SceneMesh& s = meshes_[a.mesh];
         a.flash = maxv(0.0f, a.flash - dt * 30.0f);
+        a.flashWait = maxv(0.0f, a.flashWait - dt);
         if (a.alive) {
             const float pace = a.speed > 0.3f && s.clipRun >= 0 ? a.speed / maxv(a.stride, 0.1f) * clipSeconds(s.clips, s.clipRun) : 1.0f;
             a.clipTime += dt * pace;
