@@ -338,9 +338,12 @@ void loadAttack(const char* base, AttackDef& a) {
     const char* st = textf("%s.status", base);
     a.status = st ? Status(pick(st, kStatuses, countOf(kStatuses), base)) : Status::None;
     a.stacks = rnd(tunf(st ? 1 : 0, "%s.stacks", base));
+    a.bounces = rnd(tunf(0, "%s.bounces", base));
+    a.count = maxv(1, rnd(tunf(1, "%s.count", base)));
 }
 
 void loadEnemy(int i, EnemyDef& e) {
+    e = EnemyDef{};  // every field a row leaves out is zero (toVents, upTicks...)
     char where[48];
     std::snprintf(where, sizeof where, "enemies.%d", i);
     copyId(e.id, sizeof e.id, textf("enemies.%d.id", i));
@@ -382,6 +385,9 @@ void loadEnemy(int i, EnemyDef& e) {
         e.leapRange = metres(tunf(40, "%s.range", base));
         e.leapFlight = ticks(tunf(2.5f, "%s.underSeconds", base));
         e.leapCooldown = ticks(tunf(6, "%s.cooldown", base));  // PLACEHOLDER: the row has no cooldown; bosses.json loops it
+        const char* between = textf("%s.between", base);
+        e.toVents = between && !std::strcmp(between, "sites.vents");  // the Ventworm: up only at the arena's vents
+        e.upTicks = ticks(tunf(0, "%s.upSeconds", base));
     }
     e.weakQ8 = 256;
     e.phaseCount = 0;
@@ -626,6 +632,21 @@ bool loadContent(const Pack& pack, Content& c) {
     while (c.weaponCount < kMaxWeapons && textf("weapons.%d.id", c.weaponCount)) loadWeapon(c.weaponCount, c.weapons[c.weaponCount]), ++c.weaponCount;
     c.enemyCount = 0;
     while (c.enemyCount < kMaxEnemyKinds && textf("enemies.%d.id", c.enemyCount)) loadEnemy(c.enemyCount, c.enemies[c.enemyCount]), ++c.enemyCount;
+    // an attack `spawn` (the Frostmother's brood): its kind by id, now that every kind is loaded
+    for (int k = 0; k < c.enemyCount; ++k) {
+        EnemyDef& e = c.enemies[k];
+        e.broodKind = -1, e.broodCount = e.broodEvery = e.sacs = 0, e.sacShareQ8 = 256;
+        for (int j = 0; j < e.attackCount; ++j) {
+            if (e.attacks[j].verb != Atk::Spawn) continue;
+            const char* kind = textf("enemies.%d.attacks.%d.kind", k, j);
+            for (int o = 0; kind && o < c.enemyCount; ++o)
+                if (!std::strcmp(c.enemies[o].id, kind)) e.broodKind = o;
+            e.broodCount = rnd(tunf(1, "enemies.%d.attacks.%d.count", k, j));
+            e.broodEvery = ticks(tunf(0, "enemies.%d.attacks.%d.everySeconds", k, j));
+            while (textf("enemies.%d.attacks.%d.sacs.%d", k, j, e.sacs)) ++e.sacs;
+            e.sacShareQ8 = q8(tunf(0.2f, "enemies.%d.attacks.%d.sacHealthShare", k, j));
+        }
+    }
     // the hit radius a row does not give: the radius on the ground that holds 80% of its model's vertices (the rest pose at
     // the row's scale), never less than the body's. Shots that cross the legs or the tail now hit (the owner, 2026-11-27).
     // In whole millimetres, so every platform gets the same number.

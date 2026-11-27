@@ -72,6 +72,8 @@ struct AttackDef {
     i32 hold = 0, dragSpeed = 0;  // pull: how long it holds, how fast it drags (units a tick)
     Status status = Status::None;  // a bite's status on the hero (frost); `stacks` of it a bite
     i32 stacks = 0;
+    i32 bounces = 0;               // a charge: times it glances off a wall and goes on
+    i32 count = 1;                 // a spit: globs a volley
 };
 
 struct EnemyDef {
@@ -97,6 +99,10 @@ struct EnemyDef {
     i32 deathBlastRadius, deathBlastEnemies, deathBlastHeroes;  // a death that bursts (unless it swelled)
     i32 scrap;
     i32 burrowStuck;           // a burrower's ticks stuck after it surfaces (move.stuckSeconds)
+    u8 toVents;                // a burrower that comes up only at the arena's vents (spawners of kind 6)
+    int broodKind;             // an attack `spawn`: the kind it drops (-1 none), how many, how often; its sacs
+    i32 broodCount, broodEvery, sacs, sacShareQ8;
+    i32 upTicks;               // ... and stays up this long before it goes down again (0: the cooldown's)
     i32 dartSpeed;             // orbit: a dart's speed (units a tick); its period is leapCooldown
     u8 armourIgnore;           // the front armour's ignoredBy: 1 blast, 2 flame, 4 arc
     // a boss (design/bosses.json): its weak point while stunned, a burrow's length by phase, the wounds' adds

@@ -310,7 +310,7 @@ def arenas(meshes):
     "SQAR", u32 1, f32 size x, y, oval rx, ry, pod x, y, yaw, u32 world, prop count, blocker count, spawner count, light count;
     props {char mesh[24], f32 x, y, yaw, scale}; blockers {u32 kind (0 circle, 1 box), f32 x, y, r or width, depth, yaw};
     (kind + 2 when "low": it stops feet, not shots);
-    spawners {u32 kind (0 burrow, 1 edge, 2 nest, 3 pod, 4 door, 5 sky), f32 x, y, u32 quadrant (0 up, 1 right, 2 down,
+    spawners {u32 kind (0 burrow, 1 edge, 2 nest, 3 pod, 4 door, 5 sky, 6 vent: sites.vents), f32 x, y, u32 quadrant (0 up, 1 right, 2 down,
     3 left, 255 none)}; lights {f32 x, y, z, r, g, b (linear), strength, range}."""
     out = []
     folder = os.path.join(ROOT, 'assets', 'arena')
@@ -350,6 +350,11 @@ def arenas(meshes):
                     problem(rel, 'spawner %d: kind %s' % (i, sp['kind']))
                     continue
                 b += struct.pack('<I2fI', kinds[sp['kind']], sp['x'], sp['y'], quads.get(sp.get('quadrant'), 255))
+            # the arena's vents (sites.vents: where a Ventworm comes up) as spawners of kind 6, after the others
+            vents = a.get('sites', {}).get('vents', [])
+            for v in vents:
+                b += struct.pack('<I2fI', 6, v[0], v[1], 255)
+            b[48:52] = struct.pack('<I', len(spawners) + len(vents))  # the header's spawner count
             for li in lights:
                 h = li['color'].lstrip('#')
                 rgb = [linear(int(h[k:k + 2], 16)) for k in (0, 2, 4)]

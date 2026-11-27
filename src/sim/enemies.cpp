@@ -322,6 +322,18 @@ void World::tickEnemy(int i, bool think) {
         }
         e.addsNextQ8 -= maxv(1, d.addsStepQ8);
     }
+    if (d.broodKind >= 0 && d.broodEvery > 0 && ++e.broodIn >= d.broodEvery) {
+        // the Frostmother's brood: `count` each `everySeconds`, a third fewer for each sac gone. PLACEHOLDER: a sac goes
+        // with each `sacHealthShare` of her health lost, not by shots at the sac bones (no hit boxes on bones yet)
+        e.broodIn = 0;
+        const i32 lost = i32((i64(e.maxHealth - e.health) * 256) / maxv(1, e.maxHealth));
+        const int sacsLeft = maxv(0, d.sacs - int(lost / maxv(1, d.sacShareQ8)));
+        const int n = d.sacs > 0 ? d.broodCount * sacsLeft / d.sacs : d.broodCount;
+        for (int k = 0; k < n; ++k) {
+            const u16 a = u16(k * 65536 / maxv(1, n) + e.yaw + 32768);
+            spawnEnemy(d.broodKind, e.x + dirX(a, e.radius + kOne), e.y + dirY(a, e.radius + kOne), 0, false, 0);
+        }
+    }
     const bool frenzied = (e.affixes & kFrenzied) && e.health * 256LL < i64(e.maxHealth) * c_->t.frenziedBelowQ8;
     for (i32& cd : e.cooldown)
         if (cd > 0) cd -= frenzied ? 2 : 1;
@@ -364,7 +376,17 @@ void World::tickEnemy(int i, bool think) {
                     p_[s].x += dirX(side, kOne * 2);
                     p_[s].y += dirY(side, kOne * 2);
                 }
+            if ((ox != e.x || oy != e.y) && e.bounces < a.bounces) {
+                // a wall: off it like a puck (the Sledder's `bounces`), a full charge's length again
+                const u16 n = atan2A(e.y - oy, e.x - ox);  // the wall's normal, out toward the body
+                e.yaw = u16(2 * i32(n) - i32(e.yaw) + 32768);
+                e.timer = maxv(1, a.range / maxv(1, a.speed));
+                ++e.bounces;
+                emit({Ev::Attack, 255, u8(Atk::Slam), u8(e.kind), e.x, e.y, 0, 0, kOne, e.yaw, u16(i)});
+                return;
+            }
             if (--e.timer <= 0 || ox != e.x || oy != e.y) {
+                e.bounces = 0;
                 e.state = EState::Stunned;
                 e.timer = maxv(1, a.stunAfter);
                 e.chargeHits = 0;
@@ -496,7 +518,7 @@ void World::tickEnemy(int i, bool think) {
         }
         case Move::Burrow: {
             // under the ground to the hero furthest from the squad's middle, untouchable; it surfaces with a slam there
-            if (e.moveCd == 0 && dist > kOne * 4) {
+            if (e.moveCd == 0 && (dist > kOne * 4 || d.toVents)) {
                 int pick = e.target;
                 i64 far = -1;
                 for (int s = 0; s < cfg_.players; ++s)
@@ -511,8 +533,17 @@ void World::tickEnemy(int i, bool think) {
                 e.timer = maxv(1, under);
                 e.px = e.x, e.py = e.y;
                 e.tx = p_[pick].x, e.ty = p_[pick].y;
+                if (d.toVents) {  // the vent nearest that hero, not the one it is at
+                    i64 best = -1;
+                    for (int v = 0; v < a_->spawnerCount; ++v) {
+                        const ArenaDef::Spawner& sp = a_->spawners[v];
+                        if (sp.kind != 6 || within(sp.x, sp.y, e.x, e.y, kOne * 2)) continue;
+                        const i64 f = dist2(sp.x, sp.y, p_[pick].x, p_[pick].y);
+                        if (best < 0 || f < best) best = f, e.tx = sp.x, e.ty = sp.y;
+                    }
+                }
                 e.yaw = atan2A(e.ty - e.y, e.tx - e.x);
-                e.moveCd = d.leapCooldown;
+                e.moveCd = d.upTicks > 0 ? under + d.upTicks : d.leapCooldown;
                 const int zi = addZone(ZoneKind::Telegraph);
                 if (zi >= 0) {
                     Zone& z = z_[zi];
@@ -613,9 +644,15 @@ void World::enemyAttack(int i) {
                 }
             break;
         case Atk::Lob:
-        case Atk::Spit:
-            for (Projectile& p : pr_) {
+        case Atk::Spit: {
+            // `count` globs a volley, side by side 1.5 m apart across the line to the mark (the Ventworm's three)
+            const u16 across = u16(atan2A(e.ty - e.y, e.tx - e.x) + 16384);
+            for (int k = 0, put = 0; k < kMaxProjectiles && put < a.count; ++k) {
+                Projectile& p = pr_[k];
                 if (p.alive) continue;
+                const i32 side = (put * 2 - (a.count - 1)) * (kOne * 3 / 4);
+                const i32 tx = e.tx + dirX(across, side), ty = e.ty + dirY(across, side);
+                ++put;
                 const u16 g = p.gen;
                 p = Projectile{};
                 p.gen = u16(g + 1);
@@ -624,14 +661,14 @@ void World::enemyAttack(int i) {
                 p.owner = 255;
                 p.x = p.px = e.x, p.y = p.py = e.y;
                 p.ticks = maxv(1, a.flight);
-                p.vx = (e.tx - e.x) / p.ticks;
-                p.vy = (e.ty - e.y) / p.ticks;
+                p.vx = (tx - e.x) / p.ticks;
+                p.vy = (ty - e.y) / p.ticks;
                 p.damage = dmg;
                 p.radius = a.teleRadius > 0 ? a.teleRadius : kOne;
                 p.poolRadius = a.poolRadius, p.poolTicks = a.poolTicks, p.poolDps = i32(i64(a.poolDps) * e.damageQ8 / 256);
-                break;
             }
             break;
+        }
         case Atk::Burst:
             emit({Ev::Explosion, 255, 3, u8(e.kind), e.x, e.y, 0, 0, a.radius});
             for (int s = 0; s < cfg_.players; ++s)
