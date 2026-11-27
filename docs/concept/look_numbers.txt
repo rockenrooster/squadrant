@@ -1,0 +1,13 @@
+The target picture's own numbers (ART_DIRECTION 3; P1's exit check), measured 2026-11-27 with
+..\Lightwell\tools\look_stats.py on docs\concept\look_B_clean.png (2400 x 1080, no HUD):
+
+  dark share       0.152     (pixels whose brightest channel is under 48 of 255)
+  mean luminance   0.387
+
+The engine's picture `concept` passes when its dark share is within 0.05 and its mean luminance within 0.04 of these
+(0.102 to 0.202, and 0.347 to 0.427), captured at 2400 x 1080 on the High tier without the HUD.
+
+How the target was graded (concept\look_post.py, style B): exposure so that the frame's median luminance is 0.108
+(key 0.150 x 0.72), bloom of what exceeds 1.0 at four radii, an ACES-fit tone map on 0.9 x the scene, saturation 1.16,
+contrast 1.08, a cool shadow tint and a warm highlight tint, vignette 0.26, grain 0.010. design\look.json's world 1
+row holds the same numbers for the engine.

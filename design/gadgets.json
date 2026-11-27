@@ -1,0 +1,9 @@
+{
+ "_schema": "Gadgets (CONTENT 6): thrown or placed at the aim point, tuning.hero.gadgetThrowMetres at most; cooldown in seconds.",
+ "_status": "The one of P2. The other 11 arrive with P4.",
+ "gadgets": [
+  {"id": "frag_grenade", "name": "Frag Grenade", "rank": 1, "cooldown": 8, "throw": {"flightSeconds": 0.6, "bounces": 1, "fuseSeconds": 0.5},
+   "blast": {"damage": 120, "radius": 4.0, "falloff": 0.5, "shoveMetres": 2.5}, "telegraph": {"kind": "disc", "radius": 4.0, "seatColour": true},
+   "fx": {"explosion": "explosion", "explosionScale": 4.0, "light": "explosion", "scorch": true}, "sound": {"throw": "hero_dash", "blast": "explosion_medium"}, "shake": 0.3}
+ ]
+}

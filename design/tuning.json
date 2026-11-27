@@ -1,0 +1,45 @@
+{
+ "_schema": "Every loose number of GAME_DESIGN, by section. Metres, seconds, health points. --set section.name=value overrides one for a run.",
+
+ "hero": {"runSpeed": 6.0, "accelSeconds": 0.08, "stopSeconds": 0.06, "radius": 0.45, "health": 100, "shield": 50, "shieldRegenPerSecond": 25, "shieldDelay": 4.0,
+          "dashMetres": 7.0, "dashSeconds": 0.16, "dashSafeSeconds": 0.22, "dashCharges": 2, "dashRechargeSeconds": 2.4,
+          "aimTurnDegreesPerSecond": 900, "fireStickThreshold": 0.35, "stickDeadZone": 0.12, "stickRadiusDp": 56,
+          "aimHelpConeDegrees": 12, "aimHelpBendDegrees": 5, "autoFireRange": 14,
+          "ventSeconds": 1.2, "gadgetThrowMetres": 9.0, "pickupRadius": 1.6, "scrapMagnetRadius": 3.5},
+ "camera": {"groundWidthMetres": 24, "lookAheadMetres": 2.5, "followSeconds": 0.12},
+
+ "sweep": {"windowSeconds": 6.0, "shockwaveMetres": 6.0, "shockwaveDamage": 40, "shockwaveKnockback": 4.0, "squaredMetres": 8.0, "squaredDamage": 80,
+           "multiplierSteps": [1, 2, 3, 4, 5, 6, 8], "multiplierDecaySeconds": 15, "overtime": 20, "overtimeSquared": 35, "shieldGain": 25,
+           "guideLinesForContracts": 3, "bossLightsPerHealthFraction": 0.1},
+ "overtime": {"max": 100, "perKill": 0.6, "perElite": 2.0},
+
+ "director": {"aliveCap": {"low": 80, "medium": 110, "high": 150}, "minSpawnDistance": 9.0, "emptyQuadrantSeconds": 5.0, "breatherSeconds": 4.0, "breatherCrateChance": 0.5,
+              "spawnLeadTicks": 30, "eliteInPlaceOf": 5, "farThinkMetres": 30},
+ "elite": {"healthTimes": 4.0, "scrapTimes": 10, "modChance": 0.333},
+ "telegraph": {"minDamage": 20},
+
+ "coop": {"threatScale": [1.0, 1.7, 2.3, 2.8], "bossHealthScale": [1.0, 1.8, 2.5, 3.1], "crateScale": [1.0, 1.5, 2.0, 2.5],
+          "allyPushMetres": 1.0, "crawlSpeed": 1.2, "bleedOutSeconds": 25, "reviveSeconds": 2.5, "reviveRadius": 1.8, "reviveHealth": 40, "reviveSafeSeconds": 1.0,
+          "podReturnHealth": 60, "insuranceClaims": 2, "insuranceSeconds": 2.0, "insuranceKnockback": 5.0, "dropWaitSeconds": 60, "pingSeconds": 4.0},
+
+ "economy": {"levelCostBase": 120, "levelCostGrowth": 1.6, "partFromLevel": 6, "damagePerLevel": 1.12, "shopWeaponPerWorld": 800, "modMovePerLevel": 100,
+             "basePay": 300, "payPerContract": 0.08, "hazardPay": 1.5, "hellpayPay": 2.2, "failedPayShare": 0.25, "deductionMaxShare": 0.03,
+             "rarityDamage": {"issue": 1.00, "shop": 1.08, "custom": 1.16, "prototype": 1.25, "illegal": 1.35},
+             "raritySlots": {"issue": 0, "shop": 1, "custom": 2, "prototype": 3, "illegal": 3},
+             "scrapPerThreat": 4, "starsToOpenNextWorld": 14},
+ "difficulty": {"healthGrowth": 1.028, "damageGrowth": 1.012, "spikeEvery": 8, "spikeBudget": 1.15, "hazardScale": 1.35, "hellpayScale": 1.80,
+                "bakeParLow": 0.8, "bakeParHigh": 1.3},
+ "modes": {"overtimeBudgetGrowth": 1.06, "dailyMutators": 2},
+
+ "statuses": {
+  "burn": {"damagePerSecond": 12, "seconds": 3.0, "spreads": false},
+  "shock": {"stunSeconds": 0.3, "jumps": 1, "jumpMetres": 4.0, "jumpDamageShare": 0.5},
+  "acid": {"seconds": 5.0, "damageTakenTimes": 1.15, "removesArmour": true},
+  "frost": {"slowPerStack": 0.08, "maxStacks": 6, "freezeSeconds": 1.5, "stackSeconds": 3.0},
+  "mark": {"damageTakenTimes": 1.20},
+  "stagger": {"seconds": 0.35},
+  "shove": {"smallMetres": 0.5}
+ },
+ "pickups": {"healthPack": 35, "heavyAmmoShare": 0.33, "powerupSeconds": 10, "scrapFlySpeed": 14},
+ "feel": {"damageNumbers": true, "critChance": 0.08, "critTimes": 2.0}
+}

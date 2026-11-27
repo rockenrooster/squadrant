@@ -1,0 +1,64 @@
+// SQ Stencil v1, SQUADRANT's display face. Original design for this game (tools/art/make_font.py writes this file).
+//
+// RAVEFORM's stroke-font format on a finer grid:
+// Grid: x 0..16, y 0..24, y up. y=0 is the baseline, y=24 the cap height. Advance width 24 units (monospaced).
+// Line format:  <char><space><strokes>          (lines starting with // are comments)
+//   strokes are separated by '|'; a stroke is a polyline of points; a point is two base-36 digits "xy"
+//   (0-9 then a-z: g = 16, o = 24). No single-point strokes: dots are short strokes.
+//   Lower case maps to upper case. Space has no strokes.
+// Style: outer corners chamfered by 4 units; every bowl and every join to a stem cut by a stencil bridge 2 units wide.
+// Draw with FLAT-capped lines 3.4 units thick with mitred joins (bridges close up under round caps).
+
+A 00 0i 6o 7o|9o ao gi g0|2a ea
+B 00 0o|2o co gk gg ee|2c cc|ea g8 g4 c0 20
+C gk co 4o 0k 0d|0b 04 40 c0 g4
+D 00 0o|2o co gk g4 c0 20
+E 00 0o|2o go|2c cc|20 g0
+F 00 0o|2o go|2c cc
+G gk co 4o 0k 0d|0b 04 40 c0 g4 gc 9c
+H 00 0o|g0 go|2c ec
+I 2o eo|8m 82|20 e0
+J go gd|gb g4 c0 40 04 08
+K 00 0o|3d go|3b g0
+L 00 0o|20 g0
+M 00 0o|2o 8e eo|go g0
+N 00 0o|2o e0|g0 go
+O 7o 4o 0k 04 40 70|9o co gk g4 c0 90
+P 00 0o|2o co gk gg cc 2c
+Q 7o 4o 0k 04 40 70|9o co gk g4 c0 90|a6 g0
+R 00 0o|2o co gk gg cc 2c|9a g0
+S gk co 4o 0k 0g 4c 7c|9c cc g8 g4 c0 40 04
+T 0o go|8m 80
+U 0o 04 40 70|90 c0 g4 go
+V 0o 70|90 go
+W 00 0o|20 8a e0|g0 go
+X 0o g0|00 69|af go
+Y 0o 8d go|8b 80
+Z 0o eo|go 00|20 g0
+0 7o 4o 0k 04 40 70|9o co gk g4 c0 90|58 bg
+1 3j 7n|8o 82|20 e0
+2 0k 4o co gk gf 02|20 g0
+3 0k 4o co gk gg ee|6c cc|ea g8 g4 c0 40 04
+4 ao 08 a8|co c0|e8 g8
+5 go 0o 0e 7e|9e ce ga g4 c0 40 04
+6 gk co 4o 0k 04 40 70|90 c0 g4 ga ce 2e
+7 0o eo|go 60
+8 7o 4o 0k 0g 3d|9o co gk gg dd|3b 08 04 40 70|db g8 g4 c0 90|5c bc
+9 04 40 c0 g4 gk co 9o|7o 4o 0k 0e 4a ea
+. 80 83
+, a6 70
+: 84 87|8h 8k
+! 8o 88|80 83
+? 0k 4o co gk gg 8a 88|80 83
+- 3c dc
++ 2c ec|8i 8e|8a 86
+/ 20 eo
+% 20 eo|0i 0o 6o 6i 0i|a0 a6 g6 g0 a0
+' 8o 8j
+" 5o 5j|bo bj
+( ao 6k 64 a0
+) 6o ak a4 60
+< ek 2c e4
+> 2k ec 24
+= 2g eg|28 e8
+_ 00 g0

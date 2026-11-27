@@ -1,0 +1,7 @@
+{
+ "_schema": "Suits (CONTENT 6): health, shield, speed as a share of tuning.hero's, and one rule.",
+ "_status": "The one of P2. The other 9 arrive with P4.",
+ "suits": [
+  {"id": "standard_issue", "name": "Standard Issue", "rank": 1, "health": 100, "shield": 50, "speedTimes": 1.0, "rule": null}
+ ]
+}

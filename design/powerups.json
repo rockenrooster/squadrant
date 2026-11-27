@@ -1,0 +1,9 @@
+{
+ "_schema": "Power-ups (CONTENT 7): the squad's, tuning.pickups.powerupSeconds long unless seconds is given. pillar is the light pillar's colour; sting names audio.json's event by family.",
+ "_status": "The three of P2. The other 29 arrive with P4.",
+ "powerups": [
+  {"id": "double_time", "name": "Double Time", "family": "guns", "pillar": "#FF8A1F", "sting": "powerup_guns", "effect": {"fireRateTimes": 2.0}},
+  {"id": "bubble", "name": "Bubble", "family": "body", "pillar": "#78D2FF", "sting": "powerup_body", "seconds": 8, "effect": {"absorb": 300}},
+  {"id": "nuke", "name": "Nuke", "family": "squad", "pillar": "#FFFFFF", "sting": "powerup_squad", "seconds": 0, "effect": {"killOrdinaryOnScreen": true, "eliteHealthShare": 0.5, "flash": "sweep"}}
+ ]
+}

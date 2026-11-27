@@ -1,0 +1,29 @@
+{
+ "_schema": "A hero is a passive and an Overtime over the same body (GAME_DESIGN 4). Every hero uses assets/mesh/hero.sqm until the planner delivers per-hero helmets and packs (pack A3); the seat's colour is the seat's, not the hero's.",
+ "heroes": [
+  {"id": "brick", "name": "Brick", "trade": "Breacher", "rank": 1, "shield": 80,
+   "passive": {"dashKnocksDownSmall": true},
+   "overtime": {"id": "lockdown", "name": "Lockdown", "seconds": 8, "panels": 4, "widthMetres": 6, "panelHealth": 600, "shotsPassOut": true}},
+  {"id": "volt", "name": "Volt", "trade": "Line tech", "rank": 1,
+   "passive": {"everyKills": 8, "arcDamage": 30, "arcTargets": 2, "arcMetres": 5},
+   "overtime": {"id": "live_wire", "name": "Live Wire", "seconds": 8, "radius": 9, "ticksPerSecond": 4, "damage": 25, "chains": 1}},
+  {"id": "ember", "name": "Ember", "trade": "Burner", "rank": 1,
+   "passive": {"burnSecondsTimes": 1.5, "dashFlameSeconds": 1.5},
+   "overtime": {"id": "backdraft", "name": "Backdraft", "seconds": 8, "maxRadius": 10, "damagePerSecond": 60, "outAndBack": true}},
+  {"id": "boomer", "name": "Boomer", "trade": "Demolition", "rank": 1,
+   "passive": {"blastRadiusTimes": 1.25, "immuneToOwnBlasts": true},
+   "overtime": {"id": "site_clearance", "name": "Site Clearance", "seconds": 2, "strikes": 6, "damage": 300, "radius": 4, "alongAim": true}},
+  {"id": "patch", "name": "Patch", "trade": "Field medic", "rank": 6,
+   "passive": {"reviveSecondsTimes": 0.5, "packHealsAlliesMetres": 8, "packAllyShare": 0.5},
+   "overtime": {"id": "triage", "name": "Triage", "seconds": 8, "radius": 7, "healPerSecond": 12, "cheatsDeathOnceEach": true}},
+  {"id": "dozer", "name": "Dozer", "trade": "Rigger", "rank": 14,
+   "passive": {"gadgetCooldownTimes": 0.7, "gadgetDurationTimes": 1.3},
+   "overtime": {"id": "overbuild", "name": "Overbuild", "seconds": 14, "turret": "squad-best-weapon"}},
+  {"id": "spook", "name": "Spook", "trade": "Scout", "rank": 22,
+   "passive": {"quietSeconds": 2.0, "firstShotTimes": 3.0},
+   "overtime": {"id": "dead_air", "name": "Dead Air", "seconds": 6, "unseen": true, "speedTimes": 1.3, "decoy": true}},
+  {"id": "lucky", "name": "Lucky", "trade": "Temp", "rank": 30,
+   "passive": {"powerupSecondsTimes": 1.4, "extraPowerupChance": 0.1},
+   "overtime": {"id": "bonus_round", "name": "Bonus Round", "randomPowerups": 3}}
+ ]
+}

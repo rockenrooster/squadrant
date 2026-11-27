@@ -1,0 +1,381 @@
+{
+ "_schema": "TECH_SPEC 9.3: rect is x, y, w, h in pixels of fx_atlas.png (y down); frames run left to right, top to bottom; pivot is a fraction of one frame; blend add = light (alpha is its brightest channel), alpha = a white or grey shape to tint",
+ "atlas": "fx_atlas.png",
+ "size": 2048,
+ "sprites": {
+  "explosion": {
+   "rect": [
+    0,
+    0,
+    1536,
+    384
+   ],
+   "cols": 8,
+   "rows": 2,
+   "frames": 16,
+   "fps": 30,
+   "blend": "add",
+   "pivot": [
+    0.5,
+    0.5
+   ]
+  },
+  "fire": {
+   "rect": [
+    0,
+    386,
+    1024,
+    256
+   ],
+   "cols": 8,
+   "rows": 2,
+   "frames": 16,
+   "fps": 24,
+   "blend": "add",
+   "pivot": [
+    0.5,
+    0.5
+   ]
+  },
+  "smoke": {
+   "rect": [
+    0,
+    644,
+    1024,
+    256
+   ],
+   "cols": 8,
+   "rows": 2,
+   "frames": 16,
+   "fps": 12,
+   "blend": "alpha",
+   "pivot": [
+    0.5,
+    0.5
+   ]
+  },
+  "ring": {
+   "rect": [
+    1026,
+    644,
+    256,
+    256
+   ],
+   "cols": 1,
+   "rows": 1,
+   "frames": 1,
+   "fps": 0,
+   "blend": "add",
+   "pivot": [
+    0.5,
+    0.5
+   ]
+  },
+  "telegraph_disc": {
+   "rect": [
+    1284,
+    644,
+    256,
+    256
+   ],
+   "cols": 1,
+   "rows": 1,
+   "frames": 1,
+   "fps": 0,
+   "blend": "alpha",
+   "pivot": [
+    0.5,
+    0.5
+   ]
+  },
+  "seat_ring": {
+   "rect": [
+    0,
+    902,
+    1024,
+    256
+   ],
+   "cols": 4,
+   "rows": 1,
+   "frames": 4,
+   "fps": 0,
+   "blend": "alpha",
+   "pivot": [
+    0.5,
+    0.5
+   ]
+  },
+  "scorch": {
+   "rect": [
+    1026,
+    902,
+    512,
+    256
+   ],
+   "cols": 2,
+   "rows": 1,
+   "frames": 2,
+   "fps": 0,
+   "blend": "alpha",
+   "pivot": [
+    0.5,
+    0.5
+   ]
+  },
+  "pillar": {
+   "rect": [
+    1540,
+    902,
+    32,
+    256
+   ],
+   "cols": 1,
+   "rows": 1,
+   "frames": 1,
+   "fps": 0,
+   "blend": "add",
+   "pivot": [
+    0.5,
+    1.0
+   ]
+  },
+  "sun_shaft": {
+   "rect": [
+    1574,
+    902,
+    64,
+    256
+   ],
+   "cols": 1,
+   "rows": 1,
+   "frames": 1,
+   "fps": 0,
+   "blend": "add",
+   "pivot": [
+    0.5,
+    1.0
+   ]
+  },
+  "splash": {
+   "rect": [
+    0,
+    1160,
+    1024,
+    128
+   ],
+   "cols": 8,
+   "rows": 1,
+   "frames": 8,
+   "fps": 24,
+   "blend": "alpha",
+   "pivot": [
+    0.5,
+    0.5
+   ]
+  },
+  "flash": {
+   "rect": [
+    1026,
+    1160,
+    512,
+    128
+   ],
+   "cols": 4,
+   "rows": 1,
+   "frames": 4,
+   "fps": 30,
+   "blend": "add",
+   "pivot": [
+    0.14,
+    0.5
+   ]
+  },
+  "glow": {
+   "rect": [
+    1540,
+    1160,
+    128,
+    128
+   ],
+   "cols": 1,
+   "rows": 1,
+   "frames": 1,
+   "fps": 0,
+   "blend": "add",
+   "pivot": [
+    0.5,
+    0.5
+   ]
+  },
+  "goo": {
+   "rect": [
+    0,
+    1290,
+    512,
+    128
+   ],
+   "cols": 4,
+   "rows": 1,
+   "frames": 4,
+   "fps": 0,
+   "blend": "alpha",
+   "pivot": [
+    0.5,
+    0.5
+   ]
+  },
+  "frost": {
+   "rect": [
+    514,
+    1290,
+    128,
+    128
+   ],
+   "cols": 1,
+   "rows": 1,
+   "frames": 1,
+   "fps": 0,
+   "blend": "alpha",
+   "pivot": [
+    0.5,
+    0.5
+   ]
+  },
+  "telegraph_line": {
+   "rect": [
+    644,
+    1290,
+    256,
+    64
+   ],
+   "cols": 1,
+   "rows": 1,
+   "frames": 1,
+   "fps": 0,
+   "blend": "alpha",
+   "pivot": [
+    0.0,
+    0.5
+   ]
+  },
+  "bolt": {
+   "rect": [
+    902,
+    1290,
+    256,
+    32
+   ],
+   "cols": 1,
+   "rows": 1,
+   "frames": 1,
+   "fps": 0,
+   "blend": "add",
+   "pivot": [
+    0.0,
+    0.5
+   ]
+  },
+  "spore": {
+   "rect": [
+    1160,
+    1290,
+    32,
+    32
+   ],
+   "cols": 1,
+   "rows": 1,
+   "frames": 1,
+   "fps": 0,
+   "blend": "add",
+   "pivot": [
+    0.5,
+    0.5
+   ]
+  },
+  "shard": {
+   "rect": [
+    1194,
+    1290,
+    32,
+    32
+   ],
+   "cols": 1,
+   "rows": 1,
+   "frames": 1,
+   "fps": 0,
+   "blend": "alpha",
+   "pivot": [
+    0.5,
+    0.5
+   ]
+  },
+  "casing_decal": {
+   "rect": [
+    1228,
+    1290,
+    32,
+    32
+   ],
+   "cols": 1,
+   "rows": 1,
+   "frames": 1,
+   "fps": 0,
+   "blend": "alpha",
+   "pivot": [
+    0.5,
+    0.5
+   ]
+  },
+  "spark": {
+   "rect": [
+    1262,
+    1290,
+    64,
+    16
+   ],
+   "cols": 1,
+   "rows": 1,
+   "frames": 1,
+   "fps": 0,
+   "blend": "add",
+   "pivot": [
+    1.0,
+    0.5
+   ]
+  },
+  "tracer": {
+   "rect": [
+    1328,
+    1290,
+    128,
+    16
+   ],
+   "cols": 1,
+   "rows": 1,
+   "frames": 1,
+   "fps": 0,
+   "blend": "add",
+   "pivot": [
+    1.0,
+    0.5
+   ]
+  },
+  "quadrant_line": {
+   "rect": [
+    1458,
+    1290,
+    256,
+    16
+   ],
+   "cols": 1,
+   "rows": 1,
+   "frames": 1,
+   "fps": 0,
+   "blend": "alpha",
+   "pivot": [
+    0.0,
+    0.5
+   ]
+  }
+ }
+}

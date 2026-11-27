@@ -1,0 +1,1703 @@
+{
+ "_schema": "An event is layers played together; each layer picks one of its files in rotation with a random pitch (a ratio) and level (dB) in the ranges, after delayMs. bus: gun (the own-gun bus for the local seat, squad-guns for others), impact, fauna, big, interface. priority 0..10: when voices run out the lowest goes first; telegraph events are never ducked or dropped. minGapMs: the least time between two starts of the event. loop: the file repeats seamlessly until its stop event. Files are assets/audio/<name>, 16-bit mono, 32 kHz.",
+ "_status": "Pack S1: built to numbers, unheard. The owner judges them at P2 and P6.",
+ "sampleRate": 32000,
+ "buses": {
+  "own_gun": -18,
+  "squad_guns": -26,
+  "impact": -24,
+  "fauna": -22,
+  "big": -8,
+  "music": -24,
+  "interface": -20
+ },
+ "events": {
+  "gun_timecard": {
+   "bus": "gun",
+   "priority": 9,
+   "minGapMs": 0,
+   "layers": [
+    {
+     "files": [
+      "gun_timecard_crack_1.wav",
+      "gun_timecard_crack_2.wav",
+      "gun_timecard_crack_3.wav",
+      "gun_timecard_crack_4.wav"
+     ],
+     "gainDb": 0,
+     "delayMs": 0,
+     "pitch": [
+      0.97,
+      1.03
+     ],
+     "levelDb": [
+      -1,
+      1
+     ]
+    },
+    {
+     "files": [
+      "gun_timecard_body_1.wav",
+      "gun_timecard_body_2.wav",
+      "gun_timecard_body_3.wav"
+     ],
+     "gainDb": -9,
+     "delayMs": 0,
+     "pitch": [
+      0.97,
+      1.03
+     ],
+     "levelDb": [
+      -1,
+      1
+     ]
+    },
+    {
+     "files": [
+      "gun_timecard_mech_1.wav",
+      "gun_timecard_mech_2.wav",
+      "gun_timecard_mech_3.wav"
+     ],
+     "gainDb": -12,
+     "delayMs": 6,
+     "pitch": [
+      0.97,
+      1.03
+     ],
+     "levelDb": [
+      -1,
+      1
+     ]
+    }
+   ]
+  },
+  "gun_shredder": {
+   "bus": "gun",
+   "priority": 9,
+   "minGapMs": 0,
+   "layers": [
+    {
+     "files": [
+      "gun_shredder_crack_1.wav",
+      "gun_shredder_crack_2.wav",
+      "gun_shredder_crack_3.wav"
+     ],
+     "gainDb": 0,
+     "delayMs": 0,
+     "pitch": [
+      0.97,
+      1.03
+     ],
+     "levelDb": [
+      -1,
+      1
+     ]
+    },
+    {
+     "files": [
+      "gun_shredder_body_1.wav",
+      "gun_shredder_body_2.wav",
+      "gun_shredder_body_3.wav"
+     ],
+     "gainDb": -7,
+     "delayMs": 8,
+     "pitch": [
+      0.97,
+      1.03
+     ],
+     "levelDb": [
+      -1,
+      1
+     ]
+    },
+    {
+     "files": [
+      "gun_shredder_pump_1.wav",
+      "gun_shredder_pump_2.wav"
+     ],
+     "gainDb": -10,
+     "delayMs": 210,
+     "pitch": [
+      0.97,
+      1.03
+     ],
+     "levelDb": [
+      -1,
+      1
+     ]
+    }
+   ]
+  },
+  "gun_finalnotice": {
+   "bus": "gun",
+   "priority": 9,
+   "minGapMs": 0,
+   "layers": [
+    {
+     "files": [
+      "gun_finalnotice_thoomp_1.wav",
+      "gun_finalnotice_thoomp_2.wav"
+     ],
+     "gainDb": 0,
+     "delayMs": 0,
+     "pitch": [
+      0.97,
+      1.03
+     ],
+     "levelDb": [
+      -1,
+      1
+     ]
+    },
+    {
+     "files": [
+      "gun_finalnotice_whoosh_1.wav",
+      "gun_finalnotice_whoosh_2.wav"
+     ],
+     "gainDb": -8,
+     "delayMs": 0,
+     "pitch": [
+      0.97,
+      1.03
+     ],
+     "levelDb": [
+      -1,
+      1
+     ]
+    }
+   ]
+  },
+  "gun_accountant_spinup": {
+   "bus": "gun",
+   "priority": 9,
+   "minGapMs": 0,
+   "layers": [
+    {
+     "files": [
+      "gun_accountant_spinup.wav"
+     ],
+     "gainDb": -6,
+     "delayMs": 0,
+     "pitch": [
+      0.97,
+      1.03
+     ],
+     "levelDb": [
+      -1,
+      1
+     ]
+    }
+   ]
+  },
+  "gun_accountant_loop": {
+   "bus": "gun",
+   "priority": 10,
+   "minGapMs": 0,
+   "layers": [
+    {
+     "files": [
+      "gun_accountant_loop.wav"
+     ],
+     "gainDb": 0,
+     "delayMs": 0,
+     "pitch": [
+      0.97,
+      1.03
+     ],
+     "levelDb": [
+      -1,
+      1
+     ]
+    }
+   ],
+   "loop": true
+  },
+  "gun_accountant_spindown": {
+   "bus": "gun",
+   "priority": 6,
+   "minGapMs": 0,
+   "layers": [
+    {
+     "files": [
+      "gun_accountant_spindown.wav"
+     ],
+     "gainDb": -8,
+     "delayMs": 0,
+     "pitch": [
+      0.97,
+      1.03
+     ],
+     "levelDb": [
+      -1,
+      1
+     ]
+    }
+   ]
+  },
+  "gun_leafblower_start": {
+   "bus": "gun",
+   "priority": 9,
+   "minGapMs": 0,
+   "layers": [
+    {
+     "files": [
+      "gun_leafblower_start.wav"
+     ],
+     "gainDb": -2,
+     "delayMs": 0,
+     "pitch": [
+      0.97,
+      1.03
+     ],
+     "levelDb": [
+      -1,
+      1
+     ]
+    }
+   ]
+  },
+  "gun_leafblower_loop": {
+   "bus": "gun",
+   "priority": 10,
+   "minGapMs": 0,
+   "layers": [
+    {
+     "files": [
+      "gun_leafblower_loop.wav"
+     ],
+     "gainDb": 0,
+     "delayMs": 0,
+     "pitch": [
+      0.97,
+      1.03
+     ],
+     "levelDb": [
+      -1,
+      1
+     ]
+    }
+   ],
+   "loop": true
+  },
+  "gun_leafblower_stop": {
+   "bus": "gun",
+   "priority": 6,
+   "minGapMs": 0,
+   "layers": [
+    {
+     "files": [
+      "gun_leafblower_stop.wav"
+     ],
+     "gainDb": -4,
+     "delayMs": 0,
+     "pitch": [
+      0.97,
+      1.03
+     ],
+     "levelDb": [
+      -1,
+      1
+     ]
+    }
+   ]
+  },
+  "gun_jumper_start": {
+   "bus": "gun",
+   "priority": 9,
+   "minGapMs": 0,
+   "layers": [
+    {
+     "files": [
+      "gun_jumper_start.wav"
+     ],
+     "gainDb": -4,
+     "delayMs": 0,
+     "pitch": [
+      0.97,
+      1.03
+     ],
+     "levelDb": [
+      -1,
+      1
+     ]
+    }
+   ]
+  },
+  "gun_jumper_loop": {
+   "bus": "gun",
+   "priority": 10,
+   "minGapMs": 0,
+   "layers": [
+    {
+     "files": [
+      "gun_jumper_loop.wav"
+     ],
+     "gainDb": 0,
+     "delayMs": 0,
+     "pitch": [
+      0.97,
+      1.03
+     ],
+     "levelDb": [
+      -1,
+      1
+     ]
+    }
+   ],
+   "loop": true
+  },
+  "gun_jumper_stop": {
+   "bus": "gun",
+   "priority": 6,
+   "minGapMs": 0,
+   "layers": [
+    {
+     "files": [
+      "gun_jumper_stop.wav"
+     ],
+     "gainDb": -6,
+     "delayMs": 0,
+     "pitch": [
+      0.97,
+      1.03
+     ],
+     "levelDb": [
+      -1,
+      1
+     ]
+    }
+   ]
+  },
+  "gun_jumper_chain": {
+   "bus": "gun",
+   "priority": 7,
+   "minGapMs": 40,
+   "layers": [
+    {
+     "files": [
+      "gun_jumper_chain_1.wav",
+      "gun_jumper_chain_2.wav",
+      "gun_jumper_chain_3.wav"
+     ],
+     "gainDb": -6,
+     "delayMs": 0,
+     "pitch": [
+      0.97,
+      1.03
+     ],
+     "levelDb": [
+      -1,
+      1
+     ]
+    }
+   ]
+  },
+  "tail_small": {
+   "bus": "gun",
+   "priority": 3,
+   "minGapMs": 60,
+   "layers": [
+    {
+     "files": [
+      "tail_small_1.wav",
+      "tail_small_2.wav",
+      "tail_small_3.wav"
+     ],
+     "gainDb": -8,
+     "delayMs": 0,
+     "pitch": [
+      0.97,
+      1.03
+     ],
+     "levelDb": [
+      -1,
+      1
+     ]
+    }
+   ]
+  },
+  "tail_large": {
+   "bus": "gun",
+   "priority": 3,
+   "minGapMs": 90,
+   "layers": [
+    {
+     "files": [
+      "tail_large_1.wav",
+      "tail_large_2.wav",
+      "tail_large_3.wav"
+     ],
+     "gainDb": -6,
+     "delayMs": 0,
+     "pitch": [
+      0.97,
+      1.03
+     ],
+     "levelDb": [
+      -1,
+      1
+     ]
+    }
+   ]
+  },
+  "hit_flesh": {
+   "bus": "impact",
+   "priority": 3,
+   "minGapMs": 25,
+   "layers": [
+    {
+     "files": [
+      "hit_flesh_1.wav",
+      "hit_flesh_2.wav",
+      "hit_flesh_3.wav",
+      "hit_flesh_4.wav"
+     ],
+     "gainDb": -6,
+     "delayMs": 0,
+     "pitch": [
+      0.97,
+      1.03
+     ],
+     "levelDb": [
+      -1,
+      1
+     ]
+    }
+   ]
+  },
+  "hit_shell": {
+   "bus": "impact",
+   "priority": 3,
+   "minGapMs": 25,
+   "layers": [
+    {
+     "files": [
+      "hit_shell_1.wav",
+      "hit_shell_2.wav",
+      "hit_shell_3.wav",
+      "hit_shell_4.wav"
+     ],
+     "gainDb": -6,
+     "delayMs": 0,
+     "pitch": [
+      0.97,
+      1.03
+     ],
+     "levelDb": [
+      -1,
+      1
+     ]
+    }
+   ]
+  },
+  "hit_armour": {
+   "bus": "impact",
+   "priority": 6,
+   "minGapMs": 40,
+   "layers": [
+    {
+     "files": [
+      "hit_armour_1.wav",
+      "hit_armour_2.wav",
+      "hit_armour_3.wav"
+     ],
+     "gainDb": -3,
+     "delayMs": 0,
+     "pitch": [
+      0.97,
+      1.03
+     ],
+     "levelDb": [
+      -1,
+      1
+     ]
+    }
+   ]
+  },
+  "hit_metal": {
+   "bus": "impact",
+   "priority": 3,
+   "minGapMs": 25,
+   "layers": [
+    {
+     "files": [
+      "hit_metal_1.wav",
+      "hit_metal_2.wav",
+      "hit_metal_3.wav"
+     ],
+     "gainDb": -6,
+     "delayMs": 0,
+     "pitch": [
+      0.97,
+      1.03
+     ],
+     "levelDb": [
+      -1,
+      1
+     ]
+    }
+   ]
+  },
+  "hit_shield": {
+   "bus": "impact",
+   "priority": 4,
+   "minGapMs": 30,
+   "layers": [
+    {
+     "files": [
+      "hit_shield_1.wav",
+      "hit_shield_2.wav",
+      "hit_shield_3.wav"
+     ],
+     "gainDb": -5,
+     "delayMs": 0,
+     "pitch": [
+      0.97,
+      1.03
+     ],
+     "levelDb": [
+      -1,
+      1
+     ]
+    }
+   ]
+  },
+  "death_small": {
+   "bus": "impact",
+   "priority": 4,
+   "minGapMs": 0,
+   "layers": [
+    {
+     "files": [
+      "death_small_1.wav",
+      "death_small_2.wav",
+      "death_small_3.wav",
+      "death_small_4.wav",
+      "death_small_5.wav"
+     ],
+     "gainDb": -4,
+     "delayMs": 0,
+     "pitch": [
+      0.97,
+      1.03
+     ],
+     "levelDb": [
+      -1,
+      1
+     ]
+    }
+   ],
+   "maxPerFrame": 6,
+   "foldInto": "death_crowd"
+  },
+  "death_medium": {
+   "bus": "impact",
+   "priority": 5,
+   "minGapMs": 0,
+   "layers": [
+    {
+     "files": [
+      "death_medium_1.wav",
+      "death_medium_2.wav",
+      "death_medium_3.wav",
+      "death_medium_4.wav"
+     ],
+     "gainDb": -2,
+     "delayMs": 0,
+     "pitch": [
+      0.97,
+      1.03
+     ],
+     "levelDb": [
+      -1,
+      1
+     ]
+    }
+   ]
+  },
+  "death_large": {
+   "bus": "impact",
+   "priority": 8,
+   "minGapMs": 0,
+   "layers": [
+    {
+     "files": [
+      "death_large_1.wav",
+      "death_large_2.wav",
+      "death_large_3.wav"
+     ],
+     "gainDb": 0,
+     "delayMs": 0,
+     "pitch": [
+      0.97,
+      1.03
+     ],
+     "levelDb": [
+      -1,
+      1
+     ]
+    }
+   ]
+  },
+  "death_crowd": {
+   "bus": "impact",
+   "priority": 5,
+   "minGapMs": 50,
+   "layers": [
+    {
+     "files": [
+      "death_crowd_1.wav",
+      "death_crowd_2.wav",
+      "death_crowd_3.wav"
+     ],
+     "gainDb": -2,
+     "delayMs": 0,
+     "pitch": [
+      0.97,
+      1.03
+     ],
+     "levelDb": [
+      -1,
+      1
+     ]
+    }
+   ]
+  },
+  "skitter_idle": {
+   "bus": "fauna",
+   "priority": 1,
+   "minGapMs": 400,
+   "layers": [
+    {
+     "files": [
+      "skitter_idle_1.wav",
+      "skitter_idle_2.wav",
+      "skitter_idle_3.wav"
+     ],
+     "gainDb": -10,
+     "delayMs": 0,
+     "pitch": [
+      0.97,
+      1.03
+     ],
+     "levelDb": [
+      -1,
+      1
+     ]
+    }
+   ]
+  },
+  "skitter_attack": {
+   "bus": "fauna",
+   "priority": 3,
+   "minGapMs": 80,
+   "layers": [
+    {
+     "files": [
+      "skitter_attack_1.wav",
+      "skitter_attack_2.wav",
+      "skitter_attack_3.wav"
+     ],
+     "gainDb": -8,
+     "delayMs": 0,
+     "pitch": [
+      0.97,
+      1.03
+     ],
+     "levelDb": [
+      -1,
+      1
+     ]
+    }
+   ]
+  },
+  "spitter_windup": {
+   "bus": "fauna",
+   "priority": 6,
+   "minGapMs": 0,
+   "layers": [
+    {
+     "files": [
+      "spitter_windup_1.wav",
+      "spitter_windup_2.wav"
+     ],
+     "gainDb": -6,
+     "delayMs": 0,
+     "pitch": [
+      0.97,
+      1.03
+     ],
+     "levelDb": [
+      -1,
+      1
+     ]
+    }
+   ]
+  },
+  "spitter_spit": {
+   "bus": "fauna",
+   "priority": 5,
+   "minGapMs": 0,
+   "layers": [
+    {
+     "files": [
+      "spitter_spit_1.wav",
+      "spitter_spit_2.wav"
+     ],
+     "gainDb": -5,
+     "delayMs": 0,
+     "pitch": [
+      0.97,
+      1.03
+     ],
+     "levelDb": [
+      -1,
+      1
+     ]
+    }
+   ]
+  },
+  "burster_swell": {
+   "bus": "fauna",
+   "priority": 8,
+   "minGapMs": 0,
+   "layers": [
+    {
+     "files": [
+      "burster_swell_1.wav",
+      "burster_swell_2.wav"
+     ],
+     "gainDb": -3,
+     "delayMs": 0,
+     "pitch": [
+      0.97,
+      1.03
+     ],
+     "levelDb": [
+      -1,
+      1
+     ]
+    }
+   ],
+   "telegraph": true
+  },
+  "maul_windup": {
+   "bus": "fauna",
+   "priority": 8,
+   "minGapMs": 0,
+   "layers": [
+    {
+     "files": [
+      "maul_windup_1.wav",
+      "maul_windup_2.wav"
+     ],
+     "gainDb": -2,
+     "delayMs": 0,
+     "pitch": [
+      0.97,
+      1.03
+     ],
+     "levelDb": [
+      -1,
+      1
+     ]
+    }
+   ],
+   "telegraph": true
+  },
+  "maul_roar": {
+   "bus": "fauna",
+   "priority": 8,
+   "minGapMs": 0,
+   "layers": [
+    {
+     "files": [
+      "maul_roar_1.wav",
+      "maul_roar_2.wav"
+     ],
+     "gainDb": 0,
+     "delayMs": 0,
+     "pitch": [
+      0.97,
+      1.03
+     ],
+     "levelDb": [
+      -1,
+      1
+     ]
+    }
+   ]
+  },
+  "maul_step": {
+   "bus": "fauna",
+   "priority": 3,
+   "minGapMs": 120,
+   "layers": [
+    {
+     "files": [
+      "maul_step_1.wav",
+      "maul_step_2.wav",
+      "maul_step_3.wav"
+     ],
+     "gainDb": -6,
+     "delayMs": 0,
+     "pitch": [
+      0.97,
+      1.03
+     ],
+     "levelDb": [
+      -1,
+      1
+     ]
+    }
+   ]
+  },
+  "explosion_small": {
+   "bus": "big",
+   "priority": 7,
+   "minGapMs": 0,
+   "layers": [
+    {
+     "files": [
+      "explosion_small_1.wav",
+      "explosion_small_2.wav",
+      "explosion_small_3.wav"
+     ],
+     "gainDb": 0,
+     "delayMs": 0,
+     "pitch": [
+      0.97,
+      1.03
+     ],
+     "levelDb": [
+      -1,
+      1
+     ]
+    }
+   ]
+  },
+  "explosion_medium": {
+   "bus": "big",
+   "priority": 9,
+   "minGapMs": 0,
+   "layers": [
+    {
+     "files": [
+      "explosion_medium_1.wav",
+      "explosion_medium_2.wav",
+      "explosion_medium_3.wav"
+     ],
+     "gainDb": 0,
+     "delayMs": 0,
+     "pitch": [
+      0.97,
+      1.03
+     ],
+     "levelDb": [
+      -1,
+      1
+     ]
+    }
+   ]
+  },
+  "explosion_large": {
+   "bus": "big",
+   "priority": 10,
+   "minGapMs": 0,
+   "layers": [
+    {
+     "files": [
+      "explosion_large_1.wav",
+      "explosion_large_2.wav"
+     ],
+     "gainDb": 0,
+     "delayMs": 0,
+     "pitch": [
+      0.97,
+      1.03
+     ],
+     "levelDb": [
+      -1,
+      1
+     ]
+    }
+   ]
+  },
+  "step_earth": {
+   "bus": "impact",
+   "priority": 0,
+   "minGapMs": 120,
+   "layers": [
+    {
+     "files": [
+      "step_earth_1.wav",
+      "step_earth_2.wav",
+      "step_earth_3.wav",
+      "step_earth_4.wav"
+     ],
+     "gainDb": -16,
+     "delayMs": 0,
+     "pitch": [
+      0.97,
+      1.03
+     ],
+     "levelDb": [
+      -1,
+      1
+     ]
+    }
+   ]
+  },
+  "casing_earth": {
+   "bus": "impact",
+   "priority": 0,
+   "minGapMs": 45,
+   "layers": [
+    {
+     "files": [
+      "casing_earth_1.wav",
+      "casing_earth_2.wav",
+      "casing_earth_3.wav",
+      "casing_earth_4.wav"
+     ],
+     "gainDb": -16,
+     "delayMs": 0,
+     "pitch": [
+      0.97,
+      1.03
+     ],
+     "levelDb": [
+      -1,
+      1
+     ]
+    }
+   ]
+  },
+  "hero_dash": {
+   "bus": "impact",
+   "priority": 5,
+   "minGapMs": 0,
+   "layers": [
+    {
+     "files": [
+      "hero_dash_1.wav",
+      "hero_dash_2.wav"
+     ],
+     "gainDb": -6,
+     "delayMs": 0,
+     "pitch": [
+      0.97,
+      1.03
+     ],
+     "levelDb": [
+      -1,
+      1
+     ]
+    }
+   ]
+  },
+  "hero_hurt": {
+   "bus": "impact",
+   "priority": 9,
+   "minGapMs": 0,
+   "layers": [
+    {
+     "files": [
+      "hero_hurt_1.wav",
+      "hero_hurt_2.wav",
+      "hero_hurt_3.wav"
+     ],
+     "gainDb": -2,
+     "delayMs": 0,
+     "pitch": [
+      0.97,
+      1.03
+     ],
+     "levelDb": [
+      -1,
+      1
+     ]
+    }
+   ]
+  },
+  "shield_break": {
+   "bus": "impact",
+   "priority": 9,
+   "minGapMs": 0,
+   "layers": [
+    {
+     "files": [
+      "shield_break.wav"
+     ],
+     "gainDb": -2,
+     "delayMs": 0,
+     "pitch": [
+      0.97,
+      1.03
+     ],
+     "levelDb": [
+      -1,
+      1
+     ]
+    }
+   ]
+  },
+  "shield_return": {
+   "bus": "impact",
+   "priority": 6,
+   "minGapMs": 0,
+   "layers": [
+    {
+     "files": [
+      "shield_return.wav"
+     ],
+     "gainDb": -8,
+     "delayMs": 0,
+     "pitch": [
+      0.97,
+      1.03
+     ],
+     "levelDb": [
+      -1,
+      1
+     ]
+    }
+   ]
+  },
+  "hero_down": {
+   "bus": "big",
+   "priority": 10,
+   "minGapMs": 0,
+   "layers": [
+    {
+     "files": [
+      "hero_down.wav"
+     ],
+     "gainDb": -2,
+     "delayMs": 0,
+     "pitch": [
+      0.97,
+      1.03
+     ],
+     "levelDb": [
+      -1,
+      1
+     ]
+    }
+   ]
+  },
+  "hero_revive": {
+   "bus": "impact",
+   "priority": 9,
+   "minGapMs": 0,
+   "layers": [
+    {
+     "files": [
+      "hero_revive.wav"
+     ],
+     "gainDb": -4,
+     "delayMs": 0,
+     "pitch": [
+      0.97,
+      1.03
+     ],
+     "levelDb": [
+      -1,
+      1
+     ]
+    }
+   ]
+  },
+  "scrap_tick": {
+   "bus": "impact",
+   "priority": 2,
+   "minGapMs": 30,
+   "layers": [
+    {
+     "files": [
+      "scrap_tick_1.wav",
+      "scrap_tick_2.wav",
+      "scrap_tick_3.wav"
+     ],
+     "gainDb": -12,
+     "delayMs": 0,
+     "pitch": [
+      0.97,
+      1.03
+     ],
+     "levelDb": [
+      -1,
+      1
+     ]
+    }
+   ],
+   "pitchStepPerMultiplier": 1.0595,
+   "note": "one semitone up for each step of the pay multiplier (AUDIO_DIRECTION 1)"
+  },
+  "crate_open": {
+   "bus": "impact",
+   "priority": 7,
+   "minGapMs": 0,
+   "layers": [
+    {
+     "files": [
+      "crate_open.wav"
+     ],
+     "gainDb": -4,
+     "delayMs": 0,
+     "pitch": [
+      0.97,
+      1.03
+     ],
+     "levelDb": [
+      -1,
+      1
+     ]
+    }
+   ]
+  },
+  "heavy_ammo": {
+   "bus": "impact",
+   "priority": 7,
+   "minGapMs": 0,
+   "layers": [
+    {
+     "files": [
+      "heavy_ammo.wav"
+     ],
+     "gainDb": -5,
+     "delayMs": 0,
+     "pitch": [
+      0.97,
+      1.03
+     ],
+     "levelDb": [
+      -1,
+      1
+     ]
+    }
+   ]
+  },
+  "powerup_guns": {
+   "bus": "big",
+   "priority": 9,
+   "minGapMs": 0,
+   "layers": [
+    {
+     "files": [
+      "powerup_guns.wav"
+     ],
+     "gainDb": -3,
+     "delayMs": 0,
+     "pitch": [
+      0.97,
+      1.03
+     ],
+     "levelDb": [
+      -1,
+      1
+     ]
+    }
+   ]
+  },
+  "powerup_body": {
+   "bus": "big",
+   "priority": 9,
+   "minGapMs": 0,
+   "layers": [
+    {
+     "files": [
+      "powerup_body.wav"
+     ],
+     "gainDb": -3,
+     "delayMs": 0,
+     "pitch": [
+      0.97,
+      1.03
+     ],
+     "levelDb": [
+      -1,
+      1
+     ]
+    }
+   ]
+  },
+  "powerup_squad": {
+   "bus": "big",
+   "priority": 9,
+   "minGapMs": 0,
+   "layers": [
+    {
+     "files": [
+      "powerup_squad.wav"
+     ],
+     "gainDb": -3,
+     "delayMs": 0,
+     "pitch": [
+      0.97,
+      1.03
+     ],
+     "levelDb": [
+      -1,
+      1
+     ]
+    }
+   ]
+  },
+  "overtime_ready": {
+   "bus": "big",
+   "priority": 10,
+   "minGapMs": 0,
+   "layers": [
+    {
+     "files": [
+      "overtime_ready.wav"
+     ],
+     "gainDb": -3,
+     "delayMs": 0,
+     "pitch": [
+      0.97,
+      1.03
+     ],
+     "levelDb": [
+      -1,
+      1
+     ]
+    }
+   ],
+   "note": "the only whistle in the game"
+  },
+  "quadrant_1": {
+   "bus": "big",
+   "priority": 8,
+   "minGapMs": 0,
+   "layers": [
+    {
+     "files": [
+      "quadrant_1.wav"
+     ],
+     "gainDb": -6,
+     "delayMs": 0,
+     "pitch": [
+      0.97,
+      1.03
+     ],
+     "levelDb": [
+      -1,
+      1
+     ]
+    }
+   ],
+   "note": "a quadrant lighting; the held note is the band's (TECH_SPEC 7.4)"
+  },
+  "quadrant_2": {
+   "bus": "big",
+   "priority": 8,
+   "minGapMs": 0,
+   "layers": [
+    {
+     "files": [
+      "quadrant_2.wav"
+     ],
+     "gainDb": -6,
+     "delayMs": 0,
+     "pitch": [
+      0.97,
+      1.03
+     ],
+     "levelDb": [
+      -1,
+      1
+     ]
+    }
+   ],
+   "note": "a quadrant lighting; the held note is the band's (TECH_SPEC 7.4)"
+  },
+  "quadrant_3": {
+   "bus": "big",
+   "priority": 8,
+   "minGapMs": 0,
+   "layers": [
+    {
+     "files": [
+      "quadrant_3.wav"
+     ],
+     "gainDb": -6,
+     "delayMs": 0,
+     "pitch": [
+      0.97,
+      1.03
+     ],
+     "levelDb": [
+      -1,
+      1
+     ]
+    }
+   ],
+   "note": "a quadrant lighting; the held note is the band's (TECH_SPEC 7.4)"
+  },
+  "quadrant_4": {
+   "bus": "big",
+   "priority": 8,
+   "minGapMs": 0,
+   "layers": [
+    {
+     "files": [
+      "quadrant_4.wav"
+     ],
+     "gainDb": -6,
+     "delayMs": 0,
+     "pitch": [
+      0.97,
+      1.03
+     ],
+     "levelDb": [
+      -1,
+      1
+     ]
+    }
+   ],
+   "note": "a quadrant lighting; the held note is the band's (TECH_SPEC 7.4)"
+  },
+  "sweep_stab": {
+   "bus": "big",
+   "priority": 10,
+   "minGapMs": 0,
+   "layers": [
+    {
+     "files": [
+      "sweep_stab.wav"
+     ],
+     "gainDb": 0,
+     "delayMs": 0,
+     "pitch": [
+      0.97,
+      1.03
+     ],
+     "levelDb": [
+      -1,
+      1
+     ]
+    }
+   ],
+   "note": "lands on the next sixteenth with the band's stab"
+  },
+  "telegraph_charge": {
+   "bus": "fauna",
+   "priority": 10,
+   "minGapMs": 0,
+   "layers": [
+    {
+     "files": [
+      "telegraph_charge.wav"
+     ],
+     "gainDb": -4,
+     "delayMs": 0,
+     "pitch": [
+      0.97,
+      1.03
+     ],
+     "levelDb": [
+      -1,
+      1
+     ]
+    }
+   ],
+   "telegraph": true,
+   "stretchToWindup": true
+  },
+  "telegraph_ground": {
+   "bus": "fauna",
+   "priority": 10,
+   "minGapMs": 0,
+   "layers": [
+    {
+     "files": [
+      "telegraph_ground.wav"
+     ],
+     "gainDb": -4,
+     "delayMs": 0,
+     "pitch": [
+      0.97,
+      1.03
+     ],
+     "levelDb": [
+      -1,
+      1
+     ]
+    }
+   ],
+   "telegraph": true,
+   "stretchToWindup": true
+  },
+  "telegraph_ring": {
+   "bus": "fauna",
+   "priority": 10,
+   "minGapMs": 0,
+   "layers": [
+    {
+     "files": [
+      "telegraph_ring.wav"
+     ],
+     "gainDb": -4,
+     "delayMs": 0,
+     "pitch": [
+      0.97,
+      1.03
+     ],
+     "levelDb": [
+      -1,
+      1
+     ]
+    }
+   ],
+   "telegraph": true
+  },
+  "pod_fall": {
+   "bus": "big",
+   "priority": 10,
+   "minGapMs": 0,
+   "layers": [
+    {
+     "files": [
+      "pod_fall.wav"
+     ],
+     "gainDb": -4,
+     "delayMs": 0,
+     "pitch": [
+      0.97,
+      1.03
+     ],
+     "levelDb": [
+      -1,
+      1
+     ]
+    }
+   ]
+  },
+  "pod_slam": {
+   "bus": "big",
+   "priority": 10,
+   "minGapMs": 0,
+   "layers": [
+    {
+     "files": [
+      "pod_slam.wav"
+     ],
+     "gainDb": 0,
+     "delayMs": 0,
+     "pitch": [
+      0.97,
+      1.03
+     ],
+     "levelDb": [
+      -1,
+      1
+     ]
+    }
+   ],
+   "note": "the biggest Big: the first sound of every contract"
+  },
+  "pod_hatch": {
+   "bus": "impact",
+   "priority": 7,
+   "minGapMs": 0,
+   "layers": [
+    {
+     "files": [
+      "pod_hatch.wav"
+     ],
+     "gainDb": -4,
+     "delayMs": 0,
+     "pitch": [
+      0.97,
+      1.03
+     ],
+     "levelDb": [
+      -1,
+      1
+     ]
+    }
+   ]
+  },
+  "ui_press": {
+   "bus": "interface",
+   "priority": 6,
+   "minGapMs": 0,
+   "layers": [
+    {
+     "files": [
+      "ui_press.wav"
+     ],
+     "gainDb": -8,
+     "delayMs": 0,
+     "pitch": [
+      0.97,
+      1.03
+     ],
+     "levelDb": [
+      -1,
+      1
+     ]
+    }
+   ]
+  },
+  "ui_confirm": {
+   "bus": "interface",
+   "priority": 7,
+   "minGapMs": 0,
+   "layers": [
+    {
+     "files": [
+      "ui_confirm.wav"
+     ],
+     "gainDb": -6,
+     "delayMs": 0,
+     "pitch": [
+      0.97,
+      1.03
+     ],
+     "levelDb": [
+      -1,
+      1
+     ]
+    }
+   ]
+  },
+  "ui_back": {
+   "bus": "interface",
+   "priority": 6,
+   "minGapMs": 0,
+   "layers": [
+    {
+     "files": [
+      "ui_back.wav"
+     ],
+     "gainDb": -9,
+     "delayMs": 0,
+     "pitch": [
+      0.97,
+      1.03
+     ],
+     "levelDb": [
+      -1,
+      1
+     ]
+    }
+   ]
+  },
+  "ui_paper": {
+   "bus": "interface",
+   "priority": 6,
+   "minGapMs": 0,
+   "layers": [
+    {
+     "files": [
+      "ui_paper.wav"
+     ],
+     "gainDb": -8,
+     "delayMs": 0,
+     "pitch": [
+      0.97,
+      1.03
+     ],
+     "levelDb": [
+      -1,
+      1
+     ]
+    }
+   ]
+  },
+  "ui_type": {
+   "bus": "interface",
+   "priority": 4,
+   "minGapMs": 28,
+   "layers": [
+    {
+     "files": [
+      "ui_type_1.wav",
+      "ui_type_2.wav",
+      "ui_type_3.wav"
+     ],
+     "gainDb": -10,
+     "delayMs": 0,
+     "pitch": [
+      0.97,
+      1.03
+     ],
+     "levelDb": [
+      -1,
+      1
+     ]
+    }
+   ]
+  },
+  "ui_stamp": {
+   "bus": "interface",
+   "priority": 8,
+   "minGapMs": 0,
+   "layers": [
+    {
+     "files": [
+      "ui_stamp.wav"
+     ],
+     "gainDb": -3,
+     "delayMs": 0,
+     "pitch": [
+      0.97,
+      1.03
+     ],
+     "levelDb": [
+      -1,
+      1
+     ]
+    }
+   ]
+  },
+  "ui_cash": {
+   "bus": "interface",
+   "priority": 8,
+   "minGapMs": 0,
+   "layers": [
+    {
+     "files": [
+      "ui_cash.wav"
+     ],
+     "gainDb": -4,
+     "delayMs": 0,
+     "pitch": [
+      0.97,
+      1.03
+     ],
+     "levelDb": [
+      -1,
+      1
+     ]
+    }
+   ]
+  },
+  "ui_deduction": {
+   "bus": "interface",
+   "priority": 7,
+   "minGapMs": 0,
+   "layers": [
+    {
+     "files": [
+      "ui_deduction.wav"
+     ],
+     "gainDb": -7,
+     "delayMs": 0,
+     "pitch": [
+      0.97,
+      1.03
+     ],
+     "levelDb": [
+      -1,
+      1
+     ]
+    }
+   ],
+   "note": "the sad dip. One."
+  }
+ }
+}

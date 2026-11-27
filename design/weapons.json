@@ -1,0 +1,49 @@
+{
+ "_schema": "A weapon is one fire pattern and one projectile kind with numbers (CONTENT 2, 4; TECH_SPEC 3.4). damage is per projectile at level 1, Issue rarity; rate is shots (or bursts) a second; ranges in metres, speeds in m/s, angles in degrees. A stream (flame, arc) gives damagePerSecond instead. heat: fills by perShot (or perSecond), cools by coolPerSecond; 1.0 forces a vent. ammo is a full heavy load. sound and fx name events of audio.json and sprites of fx.json.",
+ "_status": "The six of P2. The other 58 rows of CONTENT 4 arrive with P4 (two worlds' worth) and then world by world.",
+ "weapons": [
+  {"id": "timecard", "name": "Timecard", "family": "auto", "slot": "primary", "mesh": "wpn_timecard",
+   "pattern": {"kind": "auto", "rate": 8},
+   "projectile": {"kind": "bullet", "damage": 13, "speed": 60, "range": 22, "radius": 0.12, "spreadDegrees": 1.5},
+   "aimHelp": true, "moveSpeed": 1.0,
+   "fx": {"flash": "flash", "flashScale": 1.0, "tracer": "tracer", "tracerLength": 2.0, "casing": true, "light": "muzzle"},
+   "sound": {"shot": "gun_timecard", "tail": "tail_small"}, "haptic": {"everyShots": 4, "strength": 0.2}, "kick": 0.04},
+
+  {"id": "shredder", "name": "Paper Shredder", "family": "scatter", "slot": "primary", "mesh": "wpn_shredder",
+   "pattern": {"kind": "fan", "rate": 1.6, "count": 8, "angleDegrees": 22},
+   "projectile": {"kind": "pellet", "damage": 9, "speed": 55, "range": 11, "radius": 0.10, "shoveMetres": 0.4},
+   "aimHelp": true, "moveSpeed": 1.0,
+   "fx": {"flash": "flash", "flashScale": 1.6, "tracer": "tracer", "tracerLength": 1.2, "casing": true, "casingsPerShot": 1, "light": "muzzleHeavy"},
+   "sound": {"shot": "gun_shredder", "tail": "tail_large"}, "haptic": {"everyShots": 1, "strength": 0.6}, "kick": 0.10, "shake": 0.05},
+
+  {"id": "leafblower", "name": "Leaf Blower", "family": "burner", "slot": "primary", "mesh": "wpn_leafblower",
+   "pattern": {"kind": "spray", "coneDegrees": 24, "range": 9, "ticksPerSecond": 10},
+   "projectile": {"kind": "flame", "damagePerSecond": 90, "status": "burn", "pierces": true},
+   "heat": {"perSecond": 0.22, "coolPerSecond": 0.5},
+   "aimHelp": false, "moveSpeed": 1.0,
+   "fx": {"stream": "fire", "streamPuffsPerSecond": 30, "smoke": "smoke", "light": "fireStream", "scorch": true},
+   "sound": {"start": "gun_leafblower_start", "loop": "gun_leafblower_loop", "stop": "gun_leafblower_stop"}, "haptic": {"continuous": 0.15}},
+
+  {"id": "jumper", "name": "Jumper Cables", "family": "arc", "slot": "primary", "mesh": "wpn_jumper",
+   "pattern": {"kind": "beam", "coneDegrees": 30, "range": 10, "ticksPerSecond": 10, "target": "nearest-in-cone"},
+   "projectile": {"kind": "arc", "damagePerSecond": 75, "chains": 3, "chainMetres": 5, "sharedDamage": true, "status": "shock", "statusEverySeconds": 1.0},
+   "heat": {"perSecond": 0.18, "coolPerSecond": 0.45},
+   "aimHelp": false, "moveSpeed": 1.0,
+   "fx": {"bolt": "bolt", "redrawEveryFrames": 2, "light": "bolt", "hit": "glow"},
+   "sound": {"start": "gun_jumper_start", "loop": "gun_jumper_loop", "stop": "gun_jumper_stop", "chain": "gun_jumper_chain"}, "haptic": {"continuous": 0.2}},
+
+  {"id": "accountant", "name": "The Accountant", "family": "auto", "slot": "heavy", "mesh": "wpn_accountant", "meshClip": "attack",
+   "pattern": {"kind": "spin-up", "rate": 30, "spinUpSeconds": 0.8, "spinDownSeconds": 0.6},
+   "projectile": {"kind": "bullet", "damage": 11, "speed": 70, "range": 24, "radius": 0.12, "spreadDegrees": 3.5, "shoveMetres": 0.15},
+   "ammo": 600, "aimHelp": true, "moveSpeed": 0.8,
+   "fx": {"flash": "flash", "flashScale": 1.3, "tracer": "tracer", "tracerLength": 3.0, "casing": true, "light": "muzzleHeavy"},
+   "sound": {"start": "gun_accountant_spinup", "loop": "gun_accountant_loop", "stop": "gun_accountant_spindown", "tail": "tail_large"}, "haptic": {"continuous": 0.45}, "kick": 0.03, "shake": 0.03},
+
+  {"id": "finalnotice", "name": "Final Notice", "family": "launcher", "slot": "heavy", "mesh": "wpn_finalnotice",
+   "pattern": {"kind": "single", "rate": 1.2},
+   "projectile": {"kind": "rocket", "damage": 180, "speed": 26, "accel": 30, "range": 30, "radius": 0.25, "blastMetres": 3.5, "blastFalloff": 0.5, "shoveMetres": 3.0},
+   "ammo": 16, "aimHelp": true, "moveSpeed": 0.9,
+   "fx": {"flash": "flash", "flashScale": 1.8, "trail": "smoke", "explosion": "explosion", "explosionScale": 3.5, "light": "explosion", "scorch": true},
+   "sound": {"shot": "gun_finalnotice", "blast": "explosion_large"}, "haptic": {"everyShots": 1, "strength": 0.8}, "kick": 0.16, "shake": 0.08, "blastShake": 0.35}
+ ]
+}

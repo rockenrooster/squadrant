@@ -1,0 +1,30 @@
+{
+ "_schema": "A contract is a mission type on an arena with beats (GAME_DESIGN 6, 7; CONTENT 9). A beat: shape (trickle, build, peak, ambush, siege), seconds, budget in threat points for one player (the director scales it by players, rank and the contract's index), mix (enemy id: weight), elites (count: each replaces 5 times its kind's cost), from (quadrants allowed; all when absent). par is seconds for three stars' time line; sweepsForStar is GAME_DESIGN 9's third star.",
+ "_status": "Contract 1.1 for P2. The rest of CONTENT 9's table is written in P7 and P8 and proven by the bake.",
+ "contracts": [
+  {"id": "1.1", "world": 1, "number": 1, "index": 1, "type": "sweep", "arena": "w01_clearing", "name": "Site Survey",
+   "clause": "Clause 3: fauna is the contractor's problem.", "par": 210, "sweepsForStar": 2, "mutators": [],
+   "kit": {"note": "the first contract hands out the starter kit", "primary": "timecard", "heavy": "accountant", "gadget": "frag_grenade", "suit": "standard_issue"},
+   "waves": [
+    {"name": "Wave 1", "beats": [
+      {"shape": "trickle", "seconds": 12, "budget": 14, "mix": {"skitter": 1}, "from": ["right"]},
+      {"shape": "build", "seconds": 22, "budget": 50, "mix": {"skitter": 1}},
+      {"shape": "peak", "seconds": 10, "budget": 40, "mix": {"skitter": 1}}]},
+    {"name": "Wave 2", "beats": [
+      {"shape": "trickle", "seconds": 8, "budget": 12, "mix": {"skitter": 3, "spitter": 1}},
+      {"shape": "build", "seconds": 26, "budget": 80, "mix": {"skitter": 5, "spitter": 2}},
+      {"shape": "peak", "seconds": 12, "budget": 60, "mix": {"skitter": 5, "spitter": 2, "burster": 2}}],
+     "crate": "heavy_ammo"},
+    {"name": "Wave 3", "beats": [
+      {"shape": "ambush", "seconds": 6, "budget": 40, "mix": {"skitter": 1}, "from": ["up", "down"]},
+      {"shape": "build", "seconds": 28, "budget": 110, "mix": {"skitter": 5, "spitter": 2, "burster": 3, "hopper": 1}},
+      {"shape": "peak", "seconds": 14, "budget": 90, "mix": {"skitter": 5, "burster": 3, "hopper": 2}, "elites": {"skitter": 1}, "eliteAffixes": ["swift"]}],
+     "crate": "powerup"},
+    {"name": "Wave 4", "beats": [
+      {"shape": "build", "seconds": 24, "budget": 120, "mix": {"skitter": 6, "spitter": 2, "burster": 2, "hopper": 2}},
+      {"shape": "peak", "seconds": 26, "budget": 110, "mix": {"skitter": 6, "burster": 2, "maul": 20}, "exactly": {"maul": 1}}]}
+   ],
+   "ends": "last-enemy-dead", "extract": false,
+   "firstTime": {"guideLines": true, "hints": ["LEFT THUMB MOVES. RIGHT THUMB SHOOTS.", "CLEAR ALL FOUR SIDES FOR A SWEEP.", "SWAP FOR THE BIG GUN."]}}
+ ]
+}

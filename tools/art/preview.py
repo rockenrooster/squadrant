@@ -1,0 +1,219 @@
+"""Reads exported .sqm / .sqa files back (through sq_check's reader, so the picture proves the files, not the
+generator) and renders a sheet of posed actors at the game's camera angle.
+
+    blender -b --factory-startup -t 4 -P tools/art/preview.py -- --out captures/a1_actors.png --sheet actors|props
+"""
+import math
+import os
+import sys
+
+import bpy
+from mathutils import Vector as V
+
+HERE = os.path.dirname(os.path.abspath(__file__))
+sys.path.insert(0, HERE)
+import sq_check as sq  # noqa: E402
+
+ROOT = os.path.dirname(os.path.dirname(HERE))
+argv = sys.argv[sys.argv.index('--') + 1:] if '--' in sys.argv else []
+def arg(n, d):
+    return argv[argv.index(n) + 1] if n in argv else d
+OUT = os.path.abspath(arg('--out', 'captures/preview.png'))
+SHEET = arg('--sheet', 'actors')
+SEATS = [(1.0, 0.25, 0.02), (0.03, 0.30, 1.0), (1.0, 0.66, 0.02), (0.36, 1.0, 0.04)]
+FACTION = (1.0, 0.03, 0.25)
+bpy.ops.wm.read_factory_settings(use_empty=True)
+scene = bpy.context.scene
+_cache = {}
+
+
+def load(kind, name):
+    key = (kind, name)
+    if key not in _cache:
+        path = os.path.join(ROOT, 'assets', 'mesh' if kind == 'm' else 'anim', name + ('.sqm' if kind == 'm' else '.sqa'))
+        _cache[key] = sq.read_sqm(path) if kind == 'm' else sq.read_sqa(path)
+    return _cache[key]
+
+
+def frame_of(mesh, name, clip, f):
+    if clip is None:
+        return [(b['pivot'], (0, 0, 0, 1)) for b in mesh['bones']]
+    a = load('a', name)
+    c = next(c for c in a['clips'] if c['name'] == clip)
+    return a['frames'][c['first'] + f % c['frames']]
+
+
+def lin(c):
+    c = c / 255.0
+    return c / 12.92 if c <= 0.04045 else ((c + 0.055) / 1.055) ** 2.4
+
+
+_mat = None
+def material():
+    global _mat
+    if _mat:
+        return _mat
+    m = bpy.data.materials.new('vc')
+    try:
+        m.use_nodes = True
+    except Exception:
+        pass
+    nt = m.node_tree
+    nt.nodes.clear()
+    out = nt.nodes.new('ShaderNodeOutputMaterial')
+    b = nt.nodes.new('ShaderNodeBsdfPrincipled')
+    col = nt.nodes.new('ShaderNodeAttribute')
+    col.attribute_name = 'col'
+    glow = nt.nodes.new('ShaderNodeAttribute')
+    glow.attribute_name = 'glow'
+    prm = nt.nodes.new('ShaderNodeAttribute')
+    prm.attribute_name = 'prm'
+    sep = nt.nodes.new('ShaderNodeSeparateColor')
+    nt.links.new(prm.outputs['Color'], sep.inputs[0])
+    nt.links.new(col.outputs['Color'], b.inputs['Base Color'])
+    nt.links.new(sep.outputs[0], b.inputs['Roughness'])
+    nt.links.new(sep.outputs[1], b.inputs['Metallic'])
+    nt.links.new(sep.outputs[2], b.inputs['Coat Weight'])
+    nt.links.new(glow.outputs['Color'], b.inputs['Emission Color'])
+    b.inputs['Emission Strength'].default_value = 1.0
+    nt.links.new(b.outputs[0], out.inputs['Surface'])
+    _mat = m
+    return m
+
+
+def add(name, clip=None, f=0, at=(0, 0), yaw=0.0, seat=0, weapon=None, lod=0):
+    mesh = load('m', name)
+    fr = frame_of(mesh, name, clip, f)
+    parts = [(mesh, fr, None)]
+    if weapon:
+        w = load('m', weapon)
+        grip = next(a for a in mesh['attach'] if a['name'] == 'grip')
+        parts.append((w, [(b['pivot'], (0, 0, 0, 1)) for b in w['bones']], grip))
+    cy, sy = math.cos(yaw), math.sin(yaw)
+    verts, tris, cols, glows, prms = [], [], [], [], []
+    for m, frm, grip in parts:
+        base = len(verts)
+        first, count = m['lods'][lod]
+        for v in m['verts']:
+            p = sq.pose_vertex(m, frm, v)
+            if grip:                                    # a weapon rides the bone its attach point belongs to
+                gb = grip['bone']
+                piv = mesh['bones'][gb]['pivot']
+                pos, q = fr[gb]
+                rel = (grip['pos'][0] + p[0] - piv[0], grip['pos'][1] + p[1] - piv[1], grip['pos'][2] + p[2] - piv[2])
+                r = sq.rotate(q, rel)
+                p = (pos[0] + r[0], pos[1] + r[1], pos[2] + r[2])
+            verts.append((at[0] + cy * p[0] - sy * p[1], at[1] + sy * p[0] + cy * p[1], p[2]))
+            mt = m['mats'][v[11]]
+            c = [lin(v[7]), lin(v[8]), lin(v[9])]
+            if mt['flags'] & 1:
+                c = [c[i] * SEATS[seat][i] / 0.60 for i in range(3)]
+            ao = v[10] / 255.0
+            g = (0, 0, 0)
+            if mt['glow'] > 0:
+                tint = SEATS[seat] if mt['flags'] & 2 else (FACTION if mt['flags'] & 4 else c)
+                g = tuple(tint[i] * mt['glow'] for i in range(3))
+            cols.append((c[0] * ao, c[1] * ao, c[2] * ao, 1.0))
+            glows.append((*g, 1.0))
+            prms.append((mt['rough'], mt['metal'], mt['coat'], 1.0))
+        idx = m['idx'][first:first + count]
+        tris += [(base + idx[i], base + idx[i + 1], base + idx[i + 2]) for i in range(0, count, 3)]
+    me = bpy.data.meshes.new(name)
+    me.from_pydata(verts, [], tris)
+    for an, data in (('col', cols), ('glow', glows), ('prm', prms)):
+        at_ = me.color_attributes.new(an, 'FLOAT_COLOR', 'POINT')
+        at_.data.foreach_set('color', [x for c in data for x in c])
+    me.polygons.foreach_set('use_smooth', [True] * len(me.polygons))
+    me.set_sharp_from_angle(angle=math.radians(46))
+    me.materials.append(material())
+    ob = bpy.data.objects.new(name, me)
+    scene.collection.objects.link(ob)
+    return ob
+
+
+if SHEET == 'actors':
+    row = [('hero', 'idle', 0, 0, 'wpn_timecard'), ('hero', 'run', 5, 1, 'wpn_accountant'), ('hero', 'run', 15, 2, 'wpn_leafblower'),
+           ('hero', 'dash', 4, 3, 'wpn_finalnotice'), ('hero', 'down', 6, 0, None), ('hero', 'idle', 10, 1, 'wpn_jumper'), ('hero', 'idle', 0, 2, 'wpn_shredder')]
+    for i, (n, c, f, seat, w) in enumerate(row):
+        add(n, c, f, at=(-10.5 + i * 3.4, -4.0), yaw=0.5, seat=seat, weapon=w)
+    for i, (c, f) in enumerate((('idle', 0), ('run', 0), ('run', 3), ('run', 6), ('attack', 5), ('hit', 0))):
+        add('skitter', c, f, at=(-10.5 + i * 2.2, 0.0), yaw=0.4)
+    for i, (c, f) in enumerate((('idle', 0), ('run', 4), ('windup', 11), ('attack', 3))):
+        add('spitter', c, f, at=(3.5 + i * 3.0, 0.0), yaw=0.4)
+    for i, (c, f) in enumerate((('idle', 0), ('run', 2), ('windup', 14))):
+        add('burster', c, f, at=(-10.5 + i * 2.4, 3.6), yaw=0.4)
+    for i, (c, f) in enumerate((('idle', 0), ('run', 4), ('windup', 19), ('attack', 6))):
+        add('maul', c, f, at=(-2.0 + i * 5.6, 5.2), yaw=0.35)
+    add('skitter', 'run', 3, at=(-3.2, 3.2), yaw=0.4, lod=1)        # the far LOD, for comparison
+    for i, (c, f) in enumerate((('idle', 0), ('run', 3), ('windup', 8), ('special', 6), ('special', 16))):
+        add('hopper', c, f, at=(-10.5 + i * 2.6, 6.8), yaw=0.4)
+    for i, n in enumerate(('health_pack', 'heavy_ammo', 'powerup', 'crate', 'scrap')):
+        add(n, at=(-13.2, -4.0 + i * 2.0), seat=1)
+    add('hero', 'run', 5, at=(13.5, -4.0), yaw=0.5, seat=3, weapon='wpn_timecard', lod=1)
+    target, dist = V((0.8, 0.9, 0.5)), 32.0
+else:
+    names = ['w01_plant_big_a', 'w01_plant_big_b', 'w01_fern', 'w01_grass', 'w01_bulb', 'w01_shroom_a', 'w01_shroom_b',
+             'w01_rock_a', 'w01_rock_b', 'w01_rock_c', 'w01_log', 'crate', 'scrap', 'casing', 'pod', 'w01_trunk']
+    xs = [-9, -4.5, -1.2, 0.6, 2.2, 4.0, 5.8, -9, -6, -3, 1.0, 5.0, 6.8, 7.6, -5.0, 9.5]
+    ys = [-3, -3, -3, -3, -3, -3, -3, 1.5, 1.5, 1.5, 1.5, 1.5, 1.5, 1.5, 6.0, 5.0]
+    for n, x, y in zip(names, xs, ys):
+        add(n, at=(x, y), seat=1)
+    target, dist = V((0.0, 1.0, 0.5)), 28.0
+
+# ground, light, camera
+gm = bpy.data.meshes.new('ground')
+gm.from_pydata([(-40, -30, 0), (40, -30, 0), (40, 40, 0), (-40, 40, 0)], [], [(0, 1, 2, 3)])
+g = bpy.data.materials.new('g')
+try:
+    g.use_nodes = True
+except Exception:
+    pass
+pb = next(n for n in g.node_tree.nodes if n.bl_idname == 'ShaderNodeBsdfPrincipled')
+pb.inputs['Base Color'].default_value = (0.14, 0.10, 0.07, 1)
+pb.inputs['Roughness'].default_value = 0.8
+gm.materials.append(g)
+scene.collection.objects.link(bpy.data.objects.new('ground', gm))
+sun = bpy.data.lights.new('sun', 'SUN')
+sun.energy = 5.0
+sun.color = (1.0, 0.89, 0.71)
+sun.angle = math.radians(2.5)
+so = bpy.data.objects.new('sun', sun)
+scene.collection.objects.link(so)
+so.rotation_euler = V((0.62, -0.50, -0.60)).normalized().to_track_quat('-Z', 'Y').to_euler()
+w = bpy.data.worlds.new('w')
+scene.world = w
+try:
+    w.use_nodes = True
+except Exception:
+    pass
+bg = next(n for n in w.node_tree.nodes if n.bl_idname == 'ShaderNodeBackground')
+bg.inputs[0].default_value = (0.23, 0.35, 0.47, 1)
+bg.inputs[1].default_value = 1.0
+cam = bpy.data.cameras.new('cam')
+cam.lens = 40
+co = bpy.data.objects.new('cam', cam)
+scene.collection.objects.link(co)
+pitch = math.radians(57)
+co.location = target + V((0, -math.cos(pitch) * dist, math.sin(pitch) * dist))
+co.rotation_euler = (target - co.location).to_track_quat('-Z', 'Y').to_euler()
+scene.camera = co
+scene.render.engine = 'CYCLES'
+try:
+    pr = bpy.context.preferences.addons['cycles'].preferences
+    pr.compute_device_type = 'HIP'
+    pr.get_devices()
+    for d in pr.devices:
+        d.use = d.type != 'CPU'
+    scene.cycles.device = 'GPU'
+except Exception as e:
+    print('gpu', e)
+scene.cycles.samples = 48
+scene.cycles.use_denoising = True
+scene.render.resolution_x, scene.render.resolution_y = 2400, 1080
+scene.render.threads_mode = 'FIXED'
+scene.render.threads = 4
+scene.view_settings.view_transform = 'Standard'
+scene.view_settings.exposure = -1.1
+scene.render.filepath = OUT
+bpy.ops.render.render(write_still=True)
+print('PREVIEW wrote', OUT)
