@@ -35,7 +35,7 @@ void main() {
         world = P + side * local.x + vec3(0.0, 0.0, iD.z) * (corner.y);
     } else if (kind == 3) {
         highp float c = cos(iE.z), s = sin(iE.z);
-        highp vec2 xy = vec2(local.x, -local.y * aspect) * iA.w;
+        highp vec2 xy = vec2(local.x, -local.y * (iE.w > 0.0 ? iE.w : aspect)) * iA.w;  // iE.w: a stretched decal's length / width
         world = P + vec3(c * xy.x - s * xy.y, s * xy.x + c * xy.y, 0.0);
     } else {
         highp vec3 right = uCamRight.xyz, up = uCamUp.xyz;

@@ -85,10 +85,161 @@ def load_json(rel):
         return {}
 
 
+GAME_TABLES = ('heroes', 'weapons', 'enemies', 'contracts', 'powerups', 'gadgets', 'suits', 'affixes')
+
+# The vocabulary (CONTENT 2): what the code knows. A row naming anything else fails the check.
+VOCAB = {
+    'pattern': {'single', 'burst', 'auto', 'spin-up', 'alternate', 'fan', 'flat-row', 'charge-release', 'beam', 'spray', 'lob',
+                'place', 'melee-arc', 'orbit', 'salvo'},
+    'projectile': {'bullet', 'slug', 'pellet', 'nail', 'rocket', 'grenade', 'bomblet-line', 'mortar', 'flame', 'jet', 'fog', 'pool',
+                   'arc', 'beam', 'rail', 'orb', 'disc', 'returning', 'seeker', 'foam', 'harpoon', 'singularity', 'wall', 'strike'},
+    'status': {'burn', 'shock', 'acid', 'frost', 'mark', 'stagger', 'pin', 'shrunk', 'foamed', 'gilded'},
+    'move': {'chase', 'flank', 'keep-range', 'orbit', 'charge', 'leap', 'burrow', 'fly', 'dive', 'slide', 'roll', 'phase', 'rooted',
+             'pack', 'guard', 'shun-light', 'seek-light', 'flee'},
+    'attack': {'bite', 'spit', 'lob', 'burst', 'slam', 'beam', 'tether', 'grab', 'spawn', 'hatch', 'aura', 'heal', 'shield', 'reflect',
+               'cloud', 'trail', 'split', 'clone', 'mark', 'push', 'pull', 'mine', 'charge'},
+    'defence': {'front-armour', 'curl', 'parry', 'invisible', 'immune-while', 'linked-regeneration', 'bubble'},
+    'shape': {'trickle', 'build', 'peak', 'ambush', 'siege'},
+    'mission': {'sweep', 'hold', 'haul', 'hunt', 'nest', 'salvage', 'blackout', 'rush', 'last-call', 'boss', 'payday'},
+}
+
+
+def flatten_text(prefix, node, out):
+    """The strings of a table (names, ids, verbs, words): dotted name to text."""
+    if isinstance(node, dict):
+        for k, v in node.items():
+            if not k.startswith('_') and k != 'note':
+                flatten_text(prefix + '.' + k if prefix else k, v, out)
+    elif isinstance(node, list):
+        for i, v in enumerate(node):
+            flatten_text('%s.%d' % (prefix, i), v, out)
+    elif isinstance(node, str) and not (len(node) == 7 and node[0] == '#'):
+        out[prefix] = node
+
+
+def check_tables(t, meshes, events):
+    """References and the vocabulary, named by file, row and field."""
+    def need(cond, where, what):
+        if not cond:
+            problem(where, what)
+    weapons = {w['id'] for w in t['weapons'].get('weapons', [])}
+    enemies = {e['id'] for e in t['enemies'].get('enemies', [])}
+    for w in t['weapons'].get('weapons', []):
+        at = 'design/weapons.json %s' % w.get('id')
+        need(w.get('pattern', {}).get('kind') in VOCAB['pattern'], at, 'pattern.kind %r' % w.get('pattern', {}).get('kind'))
+        need(w.get('projectile', {}).get('kind') in VOCAB['projectile'], at, 'projectile.kind')
+        st = w.get('projectile', {}).get('status')
+        need(st is None or st in VOCAB['status'], at, 'projectile.status %r' % st)
+        need(w.get('mesh') in meshes, at, 'mesh %r' % w.get('mesh'))
+        need(w.get('slot') in ('primary', 'heavy'), at, 'slot')
+        for k, ev in w.get('sound', {}).items():
+            need(ev in events, at, 'sound.%s %r is no event of audio.json' % (k, ev))
+    for e in t['enemies'].get('enemies', []):
+        at = 'design/enemies.json %s' % e.get('id')
+        need(e.get('move', {}).get('verb') in VOCAB['move'], at, 'move.verb')
+        for i, a in enumerate(e.get('attacks', [])):
+            need(a.get('verb') in VOCAB['attack'], at, 'attacks.%d.verb %r' % (i, a.get('verb')))
+        if 'defence' in e:
+            need(e['defence'].get('verb') in VOCAB['defence'], at, 'defence.verb')
+        need(e.get('mesh') in meshes, at, 'mesh %r' % e.get('mesh'))
+        for k, ev in e.get('sound', {}).items():
+            need(ev in events, at, 'sound.%s %r is no event of audio.json' % (k, ev))
+    for c in t['contracts'].get('contracts', []):
+        at = 'design/contracts.json %s' % c.get('id')
+        need(c.get('type') in VOCAB['mission'], at, 'type %r' % c.get('type'))
+        for k in ('primary', 'heavy'):
+            need(c.get('kit', {}).get(k, 'timecard') in weapons, at, 'kit.%s' % k)
+        for wi, wave in enumerate(c.get('waves', [])):
+            for bi, beat in enumerate(wave.get('beats', [])):
+                need(beat.get('shape') in VOCAB['shape'], at, 'waves.%d.beats.%d.shape' % (wi, bi))
+                for kind in list(beat.get('mix', {})) + list(beat.get('elites', {})) + list(beat.get('exactly', {})):
+                    need(kind in enemies, at, 'waves.%d.beats.%d: no enemy %r' % (wi, bi, kind))
+
+
+def text_entry(tables):
+    """text: u32 count, then per string {char name[56], u32 offset, u32 length} sorted by name, then the strings (each
+    followed by a zero)."""
+    out = {}
+    for name, j in tables.items():
+        flatten_text('', j, out)
+    names = sorted(out)
+    head = bytearray(struct.pack('<I', len(names)))
+    blob = bytearray()
+    for n in names:
+        b = n.encode('ascii')
+        s = out[n].encode('utf-8')
+        if len(b) >= 56:
+            problem('text', 'name too long: ' + n)
+            continue
+        head += b + b'\0' * (56 - len(b)) + struct.pack('<II', len(blob), len(s))
+        blob += s + b'\0'
+    return bytes(head + blob)
+
+
+BUSES = ('own_gun', 'squad_guns', 'impact', 'fauna', 'big', 'music', 'interface')
+EVENT_BUS = {'gun': 0, 'impact': 2, 'fauna': 3, 'big': 4, 'music': 5, 'interface': 6}
+
+
+def audio_entries():
+    """audio: "SQAU", u32 sample count, event count, file-list length, f32 bus dB[7]; samples {char name[40], u32 first, u32
+    length} (in 16-bit samples of snd); events {char name[32], u8 bus, priority, flags (1 loop, 2 telegraph), layer count,
+    u16 minGapMs, u16 maxPerFrame, then 3 layers {u16 first file, u16 file count, f32 gainDb, delayMs, pitch lo, hi, level lo,
+    hi}}; then the file list (u16 sample indices). snd: every sample, 16-bit mono at audio.json's rate, one after another."""
+    j = load_json('design/audio.json')
+    folder = os.path.join(ROOT, 'assets', 'audio')
+    import wave
+    names = sorted(f for f in os.listdir(folder) if f.endswith('.wav'))
+    index, snd, samples = {}, bytearray(), bytearray()
+    for n in names:
+        try:
+            w = wave.open(os.path.join(folder, n))
+            if w.getnchannels() != 1 or w.getsampwidth() != 2 or w.getframerate() != j.get('sampleRate', 32000):
+                problem('assets/audio/' + n, 'not 16-bit mono at %s Hz' % j.get('sampleRate'))
+                continue
+            pcm = w.readframes(w.getnframes())
+        except (OSError, EOFError, wave.Error) as e:
+            problem('assets/audio/' + n, str(e))
+            continue
+        index[n] = len(index)
+        nb = n.encode('ascii')
+        samples += nb + b'\0' * (40 - len(nb)) + struct.pack('<II', len(snd) // 2, len(pcm) // 2)
+        snd += pcm
+    events = j.get('events', {})
+    files = []
+    ev = bytearray()
+    for name in sorted(events):
+        e = events[name]
+        layers = e.get('layers', [])
+        if len(layers) > 3 or e.get('bus') not in EVENT_BUS:
+            problem('design/audio.json', '%s: bus or layers' % name)
+            continue
+        nb = name.encode('ascii')
+        flags = (1 if e.get('loop') else 0) | (2 if e.get('telegraph') else 0)
+        ev += nb + b'\0' * (32 - len(nb)) + struct.pack('<4B2H', EVENT_BUS[e['bus']], int(e.get('priority', 5)), flags, len(layers),
+                                                       int(e.get('minGapMs', 0)), int(e.get('maxPerFrame', 0)))
+        for k in range(3):
+            if k < len(layers):
+                L = layers[k]
+                first = len(files)
+                for f in L['files']:
+                    if f not in index:
+                        problem('design/audio.json', '%s: no file %s' % (name, f))
+                    files.append(index.get(f, 0))
+                ev += struct.pack('<2H6f', first, len(L['files']), L.get('gainDb', 0), L.get('delayMs', 0), L['pitch'][0],
+                                  L['pitch'][1], L['levelDb'][0], L['levelDb'][1])
+            else:
+                ev += struct.pack('<2H6f', 0, 0, 0, 0, 1, 1, 0, 0)
+    head = b'SQAU' + struct.pack('<3I', len(index), len(events), len(files)) + struct.pack(
+        '<7f', *[float(j.get('buses', {}).get(b, -20)) for b in BUSES])
+    return [('audio', head + bytes(samples) + bytes(ev) + struct.pack('<%dH' % len(files), *files)), ('snd', bytes(snd))], set(events)
+
+
 def tuning_entry():
     values = {}
     flatten('', load_json('design/tuning.json'), values, 'design/tuning.json')
     flatten('look', load_json('design/look.json'), values, 'design/look.json')
+    for t in GAME_TABLES:
+        flatten('', load_json('design/%s.json' % t), values, 'design/%s.json' % t)
     out = bytearray(struct.pack('<I', len(values)))
     for name in sorted(values):
         b = name.encode('ascii')
@@ -246,6 +397,12 @@ def build():
     entries += textures()
     entries += arenas(meshes)
     entries += fx_table()
+    sound, events = audio_entries()
+    entries += sound
+    tables = {t: load_json('design/%s.json' % t) for t in GAME_TABLES}
+    check_tables(tables, meshes, events)
+    tables['tuning'] = load_json('design/tuning.json')
+    entries.append(('text', text_entry(tables)))
     for name, _ in entries:
         if len(name.encode('ascii')) >= 48:
             problem(name, 'entry name too long')

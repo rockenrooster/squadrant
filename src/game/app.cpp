@@ -479,6 +479,7 @@ void App::handleEvent(const SDL_Event& e) {
             }
             break;
         case SDL_EVENT_MOUSE_MOTION:
+            if (e.motion.which != SDL_TOUCH_MOUSEID) game_.mouseMove(e.motion.x * sx, e.motion.y * sy);  // the pointer aims (GAME_DESIGN 2)
             if (e.motion.which != SDL_TOUCH_MOUSEID && mouseDown_) {
                 PointerEvent p;
                 p.type = PtrType::Move;

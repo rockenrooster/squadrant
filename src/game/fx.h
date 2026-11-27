@@ -51,6 +51,8 @@ public:
     // Each frame's decals (drawn once, not kept): flat on the ground, blended under the particles.
     void decal(const char* sprite, int frame, V3 pos, float size, float rot, V3 color, float alpha, bool additive);
     void standing(const char* sprite, V3 pos, float width, float height, V3 color, float alpha);  // a pillar or a sun shaft
+    // A flat decal stretched to `length` along its rotation's +v (a telegraph's line); pos is its centre pivot.
+    void decalRect(const char* sprite, V3 pos, float width, float length, float rot, V3 color, float alpha, bool additive);
 
     // What the renderer takes this frame (after build()).
     void build(const LightIn* fixedLights, int fixedCount);

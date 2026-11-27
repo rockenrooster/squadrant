@@ -1,0 +1,522 @@
+// Weapons, projectiles, zones, the one damage() and the heroes' moves (TECH_SPEC 3.4; GAME_DESIGN 2, 4; CONTENT 2).
+#include "sim/world.h"
+
+namespace sq::sim {
+
+namespace {
+// The closest approach of segment a->b to point c, squared (64-bit).
+i64 segDist2(i32 ax, i32 ay, i32 bx, i32 by, i32 cx, i32 cy) {
+    const i64 dx = bx - ax, dy = by - ay;
+    const i64 l2 = dx * dx + dy * dy;
+    i64 t = 0;
+    if (l2 > 0) t = clampv<i64>(((i64(cx) - ax) * dx + (i64(cy) - ay) * dy) * 1024 / l2, 0, 1024);
+    const i64 px = ax + dx * t / 1024, py = ay + dy * t / 1024;
+    return (px - cx) * (px - cx) + (py - cy) * (py - cy);
+}
+}  // namespace
+
+int World::addZone(ZoneKind k) {
+    for (int i = 0; i < kMaxZones; ++i)
+        if (z_[i].kind == ZoneKind::None) {
+            const u16 g = z_[i].gen;
+            z_[i] = Zone{};
+            z_[i].gen = u16(g + 1);
+            z_[i].kind = k;
+            return i;
+        }
+    return -1;
+}
+
+int World::aimTarget(int s, u16 aim, u16 cone, i32 range) const {
+    const Player& p = p_[s];
+    int best = -1;
+    i64 bestD = sq64(range);
+    for (int i = 0; i < kMaxEnemies; ++i) {
+        const Enemy& e = e_[i];
+        if (e.state == EState::Dead || e.state == EState::Arriving || e.z > kOne * 2) continue;
+        const i64 d2 = dist2(e.x, e.y, p.x, p.y);
+        if (d2 >= bestD) continue;
+        const i32 da = angleDiff(aim, atan2A(e.y - p.y, e.x - p.x));
+        if ((da < 0 ? -da : da) > cone / 2) continue;
+        best = i;
+        bestD = d2;
+    }
+    return best;
+}
+
+void World::spawnProjectile(int s, int weapon, u16 a, i32 damage, bool crit) {
+    const WeaponDef& w = c_->weapons[weapon];
+    const Player& p = p_[s];
+    for (Projectile& pr : pr_) {
+        if (pr.alive) continue;
+        const u16 g = pr.gen;
+        pr = Projectile{};
+        pr.gen = u16(g + 1);
+        pr.alive = true;
+        pr.owner = u8(s);
+        pr.weapon = weapon;
+        pr.kind = w.proj;
+        pr.x = pr.px = p.x + dirX(a, kOne * 7 / 10);
+        pr.y = pr.py = p.y + dirY(a, kOne * 7 / 10);
+        pr.z = kOne;
+        pr.speed = w.speed;
+        pr.accel = w.accel;
+        pr.vx = dirX(a, w.speed);
+        pr.vy = dirY(a, w.speed);
+        // ticks to cover the range (a rocket speeds up as it goes)
+        i32 dist = 0, v = w.speed, n = 0;
+        while (dist < w.range && n < 600) dist += v, v += w.accel, ++n;
+        pr.ticks = maxv(1, n);
+        pr.damage = damage;
+        pr.radius = w.radius;
+        const HeroDef& h = c_->heroes[p.hero];
+        pr.blast = w.blast * h.blastTimesQ8 / 256;
+        pr.falloffQ8 = w.blastFalloffQ8;
+        pr.shove = w.shove;
+        pr.crit = crit;
+        pr.pierce = w.pierces || w.proj == Proj::Rail;
+        return;
+    }
+}
+
+void World::fire(int s, i32) {
+    Player& p = p_[s];
+    const Tuning& t = c_->t;
+    WeaponState& w = p.slots[p.active];
+    WeaponState& other = p.slots[p.active ^ 1];
+    // the other gun cools and spins down
+    if (other.def >= 0) {
+        const WeaponDef& od = c_->weapons[other.def];
+        other.heat = maxv(0, other.heat - od.coolPerTick);
+        other.spin = maxv(0, other.spin - 2);
+        other.firing = false;
+    }
+    if (w.def < 0) return;
+    const WeaponDef& d = c_->weapons[w.def];
+    bool want = (p.in.buttons & kFire) && p.state == PState::Standing && (phase_ == Phase::Fight || phase_ == Phase::Breather);
+    if (p.vent > 0) {
+        if (--p.vent == 0) w.heat = 0;
+        want = false;
+    }
+    if (!want) {
+        w.heat = maxv(0, w.heat - d.coolPerTick);
+        p.quietTicks = minv(p.quietTicks + 1, 100000);
+    }
+    const i32 rateQ8 = p.powerTicks[0] > 0 ? 512 : 256;
+    const bool wasFiring = w.firing;
+    w.firing = false;
+    if (d.pattern == Pattern::Spray || d.pattern == Pattern::Beam) {
+        if (want) {
+            w.firing = true;
+            if (!wasFiring) emit({Ev::StreamOn, u8(s), 0, u8(p.active), p.x, p.y, 0, 0, w.def, p.aim});
+            w.heat += d.heatPerTick;
+            if (w.heat >= 65536) {
+                w.heat = 65536;
+                p.vent = t.ventTicks;
+                emit({Ev::Vent, u8(s), 0, 0, p.x, p.y});
+            }
+            if (--w.applyIn <= 0) {
+                w.applyIn = maxv(1, d.applyTicks * 256 / rateQ8);
+                i32 dmg = i32(i64(d.dps) * d.applyTicks / kTicksPerSecond);
+                dmg = i32(i64(dmg) * cfg_.weaponDamageQ8[s][p.active] / 256);
+                if (d.pattern == Pattern::Beam) arcChain(s, d, dmg);
+                else streamCone(s, d, dmg);
+            }
+        } else if (wasFiring) {
+            emit({Ev::StreamOff, u8(s), 0, u8(p.active), p.x, p.y, 0, 0, w.def});
+        }
+        return;
+    }
+    if (d.pattern == Pattern::SpinUp) {
+        if (want) w.spin = minv(d.spinUpTicks, w.spin + 1);
+        else w.spin = maxv(0, w.spin - maxv(1, d.spinUpTicks / maxv(1, d.spinDownTicks)));
+        if (w.spin < d.spinUpTicks) want = false;
+        if (want && !wasFiring) emit({Ev::StreamOn, u8(s), 0, u8(p.active), p.x, p.y, 0, 0, w.def, p.aim});
+        if (!want && wasFiring) emit({Ev::StreamOff, u8(s), 0, u8(p.active), p.x, p.y, 0, 0, w.def});
+    }
+    w.cooldownQ8 -= rateQ8;
+    if (w.cooldownQ8 < 0 && !want) w.cooldownQ8 = 0;
+    if (!want || w.cooldownQ8 > 0) {
+        if (d.pattern == Pattern::SpinUp && want) w.firing = true;
+        return;
+    }
+    if (d.heavy && w.ammo <= 0) return;
+    w.cooldownQ8 += d.periodQ8;
+    w.firing = true;
+    if (d.heavy) --w.ammo;
+    // aim help: a shot bends up to 5 degrees toward the nearest enemy inside a 12 degree cone
+    u16 a = p.aim;
+    if (d.aimHelp) {
+        const int tgt = aimTarget(s, p.aim, u16(t.aimHelpCone), d.range);
+        if (tgt >= 0) {
+            const u16 to = atan2A(e_[tgt].y - p.y, e_[tgt].x - p.x);
+            a = turnToward(a, to, t.aimHelpBend);
+        }
+    }
+    // the damage: level and rarity (the kit), a crit 8% of the time, Spook's first shot after 2 s quiet
+    i32 dmg = i32(i64(d.damage) * cfg_.weaponDamageQ8[s][p.active] / 256);
+    const HeroDef& h = c_->heroes[p.hero];
+    if (h.firstShotTimesQ8 > 256 && p.quietTicks >= h.quietTicks) dmg = i32(i64(dmg) * h.firstShotTimesQ8 / 256);
+    p.quietTicks = 0;
+    const bool crit = rng_.range(0, 255) < t.critChanceQ8;
+    if (crit) dmg = i32(i64(dmg) * t.critTimesQ8 / 256);
+    if (d.pattern == Pattern::Fan) {
+        for (int k = 0; k < d.count; ++k) {
+            const i32 off = d.count > 1 ? -i32(d.cone) / 2 + i32(d.cone) * k / (d.count - 1) : 0;
+            spawnProjectile(s, w.def, u16(a + off + rng_.range(-i32(d.spread), i32(d.spread))), dmg, crit);
+        }
+    } else {
+        spawnProjectile(s, w.def, u16(a + rng_.range(-i32(d.spread), i32(d.spread))), dmg, crit);
+    }
+    emit({Ev::Shot, u8(s), u8(crit ? 1 : 0), u8(p.active), p.x, p.y, 0, 0, w.def, a});
+}
+
+void World::streamCone(int s, const WeaponDef& w, i32 dmg) {
+    const Player& p = p_[s];
+    for (int i = 0; i < kMaxEnemies; ++i) {
+        const Enemy& e = e_[i];
+        if (e.state == EState::Dead || e.state == EState::Arriving || e.z > kOne * 2) continue;
+        if (!within(e.x, e.y, p.x, p.y, w.range + e.radius)) continue;
+        const i32 da = angleDiff(p.aim, atan2A(e.y - p.y, e.x - p.x));
+        if ((da < 0 ? -da : da) > w.cone / 2) continue;
+        damageEnemy(i, dmg, s, w.status, p.x, p.y, w.shove, false, false);
+    }
+}
+
+void World::arcChain(int s, const WeaponDef& w, i32 dmg) {
+    const Player& p = p_[s];
+    int tgt = aimTarget(s, p.aim, w.cone, w.range);
+    if (tgt < 0) return;
+    i32 fx = p.x + dirX(p.aim, kOne * 7 / 10), fy = p.y + dirY(p.aim, kOne * 7 / 10);
+    u32 hit = 0;
+    const int links = 1 + maxv(0, w.chains);
+    const i32 each = w.sharedDamage ? dmg : dmg;  // the planner's "sharedDamage": every link takes the stream's damage
+    for (int k = 0; k < links && tgt >= 0; ++k) {
+        const Enemy& e = e_[tgt];
+        emit({Ev::Bolt, u8(s), 0, 0, fx, fy, e.x, e.y});
+        fx = e.x, fy = e.y;
+        hit |= 1u << (tgt & 31);
+        damageEnemy(tgt, each, s, w.status, fx, fy, 0, false, false);
+        int next = -1;
+        i64 best = sq64(w.chainRange);
+        for (int i = 0; i < kMaxEnemies; ++i) {
+            const Enemy& o = e_[i];
+            if (o.state == EState::Dead || o.state == EState::Arriving || (hit >> (i & 31)) & 1) continue;
+            const i64 d2 = dist2(o.x, o.y, fx, fy);
+            if (d2 < best) best = d2, next = i;
+        }
+        tgt = next;
+    }
+}
+
+void World::blast(i32 x, i32 y, i32 r, i32 dmg, i32 falloffQ8, i32 shove, int seat, bool hurtsHeroes, i32 heroDmg) {
+    for (int i = 0; i < kMaxEnemies; ++i) {
+        Enemy& e = e_[i];
+        if (e.state == EState::Dead || e.state == EState::Arriving) continue;
+        const i64 d2 = dist2(e.x, e.y, x, y);
+        if (d2 > sq64(r + e.radius)) continue;
+        const i32 d = i32(isqrt64(u64(d2)));
+        const i32 share = 256 - i32(i64(falloffQ8) * minv(d, r) / maxv(1, r));
+        if (dmg > 0) damageEnemy(i, i32(i64(dmg) * share / 256), seat, Status::None, x, y, shove, false, true);
+        else if (shove > 0 && !c_->enemies[e.kind].large) {
+            const u16 a = atan2A(e.y - y, e.x - x);
+            e.shoveX += dirX(a, shove / 6);
+            e.shoveY += dirY(a, shove / 6);
+        }
+    }
+    if (!hurtsHeroes) return;
+    for (int s = 0; s < cfg_.players; ++s)
+        if (within(p_[s].x, p_[s].y, x, y, r)) hurtPlayer(s, heroDmg, x, y);
+}
+
+i32 World::damageEnemy(int i, i32 dmg, int seat, Status st, i32 fromX, i32 fromY, i32 shove, bool crit, bool blastDamage) {
+    Enemy& e = e_[i];
+    if (e.state == EState::Dead || e.state == EState::Arriving || dmg <= 0) return 0;
+    const EnemyDef& d = c_->enemies[e.kind];
+    const u16 from = atan2A(fromY - e.y, fromX - e.x);
+    const i32 off = angleDiff(e.yaw, from);
+    const i32 aoff = off < 0 ? -off : off;
+    // front armour (the kind's defence, the Armoured affix): blasts go round it
+    if (!blastDamage) {
+        if (d.defence == Def::FrontArmour && aoff <= d.defenceArc / 2) dmg = i32(i64(dmg) * d.defenceTimesQ8 / 256);
+        if ((e.affixes & kArmoured) && aoff <= c_->t.armouredArc / 2) dmg = i32(i64(dmg) * c_->t.armouredQ8 / 256);
+    }
+    e.health -= dmg;
+    e.flash = 2;
+    e.lastHitBy = seat;
+    if (shove > 0 && !d.large && !(e.affixes & kGiant)) {
+        const u16 a = u16(from + 32768);
+        e.shoveX += dirX(a, shove / 6);
+        e.shoveY += dirY(a, shove / 6);
+    }
+    if (st == Status::Burn) {
+        const HeroDef& h = c_->heroes[p_[seat < 0 ? 0 : seat].hero];
+        e.burnTicks = c_->t.burnTicks * h.burnTimesQ8 / 256;
+        e.burnDps = c_->t.burnDps;
+        e.burnBy = seat;
+    } else if (st == Status::Shock && e.shockTicks <= 0) {
+        e.shockTicks = c_->t.shockStun;
+    }
+    emit({Ev::Hit, u8(seat < 0 ? 255 : seat), u8((crit ? 1 : 0) | (aoff <= d.defenceArc / 2 && d.defence == Def::FrontArmour ? 2 : 0)),
+          u8(e.kind), e.x, e.y, 0, 0, dmg, from, u16(i)});
+    if (e.health <= 0) killEnemy(i, seat, dirX(u16(from + 32768), kOne), dirY(u16(from + 32768), kOne), seat >= 0);
+    return dmg;
+}
+
+void World::tickProjectiles() {
+    for (int pi = 0; pi < kMaxProjectiles; ++pi) {
+        Projectile& p = pr_[pi];
+        if (!p.alive) continue;
+        if (p.fromEnemy) {
+            // a lobbed glob: flies to its mark, lands, hurts whoever is under it, leaves a pool
+            p.x += p.vx;
+            p.y += p.vy;
+            if (--p.ticks > 0) continue;
+            p.alive = false;
+            for (int s = 0; s < cfg_.players; ++s)
+                if (within(p_[s].x, p_[s].y, p.x, p.y, p.radius)) hurtPlayer(s, p.damage, p.x, p.y);
+            emit({Ev::Pool, 255, 0, 0, p.x, p.y, 0, 0, p.poolRadius});
+            if (p.poolTicks > 0) {
+                const int zi = addZone(ZoneKind::Pool);
+                if (zi >= 0) {
+                    Zone& z = z_[zi];
+                    z.x = p.x, z.y = p.y, z.radius = p.poolRadius, z.ticks = z.total = p.poolTicks, z.dps = p.poolDps;
+                }
+            }
+            continue;
+        }
+        p.speed += p.accel;
+        if (p.accel) {
+            const u16 a = atan2A(p.vy, p.vx);
+            p.vx = dirX(a, p.speed);
+            p.vy = dirY(a, p.speed);
+        }
+        const i32 ox = p.x, oy = p.y;
+        p.x += p.vx;
+        p.y += p.vy;
+        bool done = --p.ticks <= 0 || blocked(p.x, p.y, 0);
+        // the enemies under the path, in the 2 m grid's cells round it
+        if (!done) {
+            const int gx0 = clampv(int((minv(ox, p.x) - flowX0_ - kOne * 2) / (kOne * 2)), 0, kGridW - 1);
+            const int gx1 = clampv(int((maxv(ox, p.x) - flowX0_ + kOne * 2) / (kOne * 2)), 0, kGridW - 1);
+            const int gy0 = clampv(int((minv(oy, p.y) - flowY0_ - kOne * 2) / (kOne * 2)), 0, kGridH - 1);
+            const int gy1 = clampv(int((maxv(oy, p.y) - flowY0_ + kOne * 2) / (kOne * 2)), 0, kGridH - 1);
+            for (int gy = gy0; gy <= gy1 && !done; ++gy)
+                for (int gx = gx0; gx <= gx1 && !done; ++gx)
+                    for (int i = gridHead_[gy * kGridW + gx]; i >= 0 && !done; i = gridNext_[i]) {
+                        Enemy& e = e_[i];
+                        if (e.state == EState::Dead || e.state == EState::Arriving || e.z > kOne * 2) continue;
+                        if (p.pierce && ((p.hitMask >> (i & 15)) & 1)) continue;
+                        if (segDist2(ox, oy, p.x, p.y, e.x, e.y) > sq64(e.radius + p.radius)) continue;
+                        if (p.blast > 0) {
+                            p.x = e.x, p.y = e.y;
+                            done = true;
+                            break;
+                        }
+                        const WeaponDef& w = c_->weapons[p.weapon];
+                        damageEnemy(i, p.damage, p.owner, w.status, ox, oy, p.shove, p.crit, false);
+                        if (p.pierce) p.hitMask |= u16(1 << (i & 15));
+                        else done = true;
+                    }
+        }
+        if (done) {
+            p.alive = false;
+            if (p.blast > 0) {
+                emit({Ev::Explosion, p.owner, 0, 0, p.x, p.y, 0, 0, p.blast});
+                blast(p.x, p.y, p.blast, p.damage, p.falloffQ8, p.shove, p.owner, false, 0);
+                for (int s = 0; s < cfg_.players; ++s)  // a team-mate's explosion pushes you 1 m and does nothing else
+                    if (s != p.owner && within(p_[s].x, p_[s].y, p.x, p.y, p.blast)) {
+                        const u16 a = atan2A(p_[s].y - p.y, p_[s].x - p.x);
+                        p_[s].x += dirX(a, c_->t.heroRadius * 2);
+                        p_[s].y += dirY(a, c_->t.heroRadius * 2);
+                    }
+            }
+        }
+    }
+}
+
+void World::tickZones() {
+    const Tuning& t = c_->t;
+    for (int zi = 0; zi < kMaxZones; ++zi) {
+        Zone& z = z_[zi];
+        if (z.kind == ZoneKind::None) continue;
+        switch (z.kind) {
+            case ZoneKind::Pool:
+                if (tick_ % 6 == 0)
+                    for (int s = 0; s < cfg_.players; ++s)
+                        if (within(p_[s].x, p_[s].y, z.x, z.y, z.radius)) hurtPlayer(s, z.dps / 10, z.x, z.y);
+                break;
+            case ZoneKind::Fire:
+                if (tick_ % 6 == 0)
+                    for (int i = 0; i < kMaxEnemies; ++i)
+                        if (e_[i].state != EState::Dead && within(e_[i].x, e_[i].y, z.x, z.y, z.radius + e_[i].radius))
+                            damageEnemy(i, z.dps / 10, z.owner, Status::Burn, z.x, z.y, 0, false, true);
+                break;
+            case ZoneKind::Grenade: {
+                // flies to its mark (an arc), then the fuse, then the blast
+                if (z.vz != 0 || z.z > 0) {
+                    z.x += z.vx, z.y += z.vy, z.z += z.vz;
+                    z.vz -= kOne * 20 / (kTicksPerSecond * kTicksPerSecond);
+                    if (z.z <= 0) z.z = 0, z.vz = 0, z.vx = z.vy = 0, pushOut(z.x, z.y, kOne / 8);
+                    break;
+                }
+                if (--z.health > 0) break;
+                const int s = z.owner;
+                const GadgetDef& g = c_->gadgets[p_[s].gadget];
+                const i32 r = g.radius * c_->heroes[p_[s].hero].blastTimesQ8 / 256;
+                emit({Ev::Explosion, u8(s), 1, 0, z.x, z.y, 0, 0, r});
+                blast(z.x, z.y, r, i32(i64(g.damage) * cfg_.weaponDamageQ8[s][0] / 256), g.falloffQ8, g.shove, s, false, 0);
+                z.kind = ZoneKind::None;
+                continue;
+            }
+            case ZoneKind::Strike:
+                if (z.ticks == 1) {
+                    emit({Ev::Explosion, z.owner, 2, 0, z.x, z.y, 0, 0, z.radius});
+                    blast(z.x, z.y, z.radius, z.damage, 128, kOne * 2, z.owner, false, 0);
+                }
+                break;
+            case ZoneKind::Wall:
+                // Lockdown: nothing passes in; an enemy against it is pushed back
+                for (int i = 0; i < kMaxEnemies; ++i) {
+                    Enemy& e = e_[i];
+                    if (e.state == EState::Dead) continue;
+                    const i32 dx = e.x - z.x, dy = e.y - z.y;
+                    const i32 lx = i32((i64(dx) * cosA(z.angle) + i64(dy) * sinA(z.angle)) >> 14);
+                    const i32 ly = i32((-i64(dx) * sinA(z.angle) + i64(dy) * cosA(z.angle)) >> 14);
+                    const i32 hx = z.width / 2 + e.radius, hy = z.length / 2 + e.radius;
+                    if (lx > -hx && lx < hx && ly > -hy && ly < hy) {
+                        const i32 nx = lx < 0 ? -hx : hx;
+                        e.x = z.x + i32((i64(nx) * cosA(z.angle) - i64(ly) * sinA(z.angle)) >> 14);
+                        e.y = z.y + i32((i64(nx) * sinA(z.angle) + i64(ly) * cosA(z.angle)) >> 14);
+                        if (e.state == EState::Attacking || e.state == EState::Charging) z.health -= kHp * 2;
+                    }
+                }
+                if (z.health <= 0) z.ticks = 1;
+                break;
+            case ZoneKind::Field:
+                if (tick_ % 6 == 0)
+                    for (int s = 0; s < cfg_.players; ++s)
+                        if (p_[s].state == PState::Standing && within(p_[s].x, p_[s].y, z.x, z.y, z.radius))
+                            p_[s].health = minv(p_[s].maxHealth, p_[s].health + z.dps / 10);
+                break;
+            default: break;
+        }
+        if (z.ticks > 0 && --z.ticks == 0) z.kind = ZoneKind::None;
+    }
+    (void)t;
+}
+
+void World::throwGadget(int s) {
+    Player& p = p_[s];
+    const GadgetDef& g = c_->gadgets[p.gadget];
+    const HeroDef& h = c_->heroes[p.hero];
+    // the mark: the nearest enemy in the aim's cone inside the throw, else the throw's full length
+    i32 dist = c_->t.gadgetThrow;
+    const int tgt = aimTarget(s, p.aim, degToA(30), c_->t.gadgetThrow);
+    if (tgt >= 0) dist = length(e_[tgt].x - p.x, e_[tgt].y - p.y);
+    const int zi = addZone(ZoneKind::Grenade);
+    if (zi < 0) return;
+    Zone& z = z_[zi];
+    z.owner = u8(s);
+    z.x = p.x, z.y = p.y, z.z = kOne;
+    const i32 n = maxv(1, g.flightTicks);
+    z.vx = dirX(p.aim, dist) / n;
+    z.vy = dirY(p.aim, dist) / n;
+    z.vz = kOne * 20 / (kTicksPerSecond * kTicksPerSecond) * n / 2;
+    z.health = g.fuseTicks;
+    z.radius = g.radius * h.blastTimesQ8 / 256;
+    z.tele = Telegraph::Disc;
+    p.gadgetCd = g.cooldownTicks * h.gadgetCdQ8 / 256;
+    emit({Ev::Gadget, u8(s), 0, 0, p.x, p.y, p.x + dirX(p.aim, dist), p.y + dirY(p.aim, dist), z.radius, p.aim});
+}
+
+void World::startOvertime(int s) {
+    Player& p = p_[s];
+    const HeroDef& h = c_->heroes[p.hero];
+    p.overtime = 0;
+    p.otTicks = maxv(1, h.otTicks);
+    p.otTimer = 0;
+    p.otX = p.x, p.otY = p.y, p.otAim = p.aim;
+    emit({Ev::Overtime, u8(s), 0, u8(h.overtime), p.x, p.y, 0, 0, 0, p.aim});
+    if (h.overtime == OvertimeKind::Lockdown) {
+        // four panels across the aim, 3 m in front
+        const i32 cx = p.x + dirX(p.aim, kOne * 3), cy = p.y + dirY(p.aim, kOne * 3);
+        const i32 pw = h.otWidth / maxv(1, h.otCount);
+        for (int k = 0; k < h.otCount; ++k) {
+            const int zi = addZone(ZoneKind::Wall);
+            if (zi < 0) break;
+            Zone& z = z_[zi];
+            const i32 off = -h.otWidth / 2 + pw / 2 + pw * k;
+            z.owner = u8(s);
+            z.x = cx + dirX(u16(p.aim + 16384), off);
+            z.y = cy + dirY(u16(p.aim + 16384), off);
+            z.angle = p.aim;
+            z.width = kOne / 3;
+            z.length = pw;
+            z.health = h.otDamage;  // a panel's health
+            z.ticks = z.total = h.otTicks;
+        }
+    } else if (h.overtime == OvertimeKind::SiteClearance) {
+        for (int k = 0; k < h.otCount; ++k) {
+            const int zi = addZone(ZoneKind::Strike);
+            if (zi < 0) break;
+            Zone& z = z_[zi];
+            z.owner = u8(s);
+            z.x = p.x + dirX(p.aim, kOne * 4 + k * kOne * 3);
+            z.y = p.y + dirY(p.aim, kOne * 4 + k * kOne * 3);
+            pushOut(z.x, z.y, 0);
+            z.radius = h.otRadius * h.blastTimesQ8 / 256;
+            z.damage = i32(i64(h.otDamage) * cfg_.weaponDamageQ8[s][0] / 256);
+            z.tele = Telegraph::Disc;
+            z.ticks = z.total = 30 + k * h.otTicks / maxv(1, h.otCount);
+        }
+    } else if (h.overtime == OvertimeKind::Triage) {
+        const int zi = addZone(ZoneKind::Field);
+        if (zi >= 0) {
+            Zone& z = z_[zi];
+            z.owner = u8(s);
+            z.x = p.x, z.y = p.y, z.radius = h.otRadius, z.dps = h.otDamage, z.ticks = z.total = h.otTicks;
+        }
+    }
+}
+
+void World::tickOvertime(int s) {
+    Player& p = p_[s];
+    const HeroDef& h = c_->heroes[p.hero];
+    ++p.otTimer;
+    const i32 dmgQ8 = cfg_.weaponDamageQ8[s][0];
+    switch (h.overtime) {
+        case OvertimeKind::LiveWire:
+            // lightning from her to every enemy within 9 m, four times a second, chaining once
+            if (p.otTimer % maxv(1, kTicksPerSecond / maxv(1, h.otRate)) == 0)
+                for (int i = 0; i < kMaxEnemies; ++i) {
+                    const Enemy& e = e_[i];
+                    if (e.state == EState::Dead || e.state == EState::Arriving || !within(e.x, e.y, p.x, p.y, h.otRadius)) continue;
+                    emit({Ev::Bolt, u8(s), 1, 0, p.x, p.y, e.x, e.y});
+                    damageEnemy(i, i32(i64(h.otDamage) * dmgQ8 / 256), s, Status::Shock, p.x, p.y, 0, false, true);
+                }
+            break;
+        case OvertimeKind::Backdraft: {
+            // a ring of fire walks out to 10 m and back
+            const i32 half = maxv(1, h.otTicks / 2);
+            const i32 r = p.otTimer <= half ? h.otRadius * p.otTimer / half : h.otRadius * (h.otTicks - p.otTimer) / half;
+            if (p.otTimer % 6 == 0)
+                for (int i = 0; i < kMaxEnemies; ++i) {
+                    const Enemy& e = e_[i];
+                    if (e.state == EState::Dead || e.state == EState::Arriving) continue;
+                    const i32 d = length(e.x - p.x, e.y - p.y);
+                    if (d > r - kOne - e.radius && d < r + kOne + e.radius)
+                        damageEnemy(i, i32(i64(h.otDamage) * dmgQ8 / 256 / 10), s, Status::Burn, p.x, p.y, 0, false, true);
+                }
+            p.otX = p.x, p.otY = p.y, p.otAim = u16(r);
+            break;
+        }
+        case OvertimeKind::Triage:
+            p.otX = p.x, p.otY = p.y;
+            break;
+        default: break;
+    }
+    if (--p.otTicks <= 0) p.otTicks = 0;
+}
+
+}  // namespace sq::sim

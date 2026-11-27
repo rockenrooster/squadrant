@@ -51,10 +51,18 @@ Actor* Scene::add(const char* mesh, V3 pos, float yaw, float scale) {
     return &a;
 }
 
+void Scene::remove(int i) {
+    if (i < 0 || i >= count_) return;
+    actors_[i] = actors_[count_ - 1];
+    parts_[i] = parts_[count_ - 1];
+    --count_;
+}
+
 void Scene::kill(Actor& a, V3 push) {
     if (!a.alive) return;
     a.alive = false;
     a.dead = 0;
+    a.tag = -1;
     a.push = push;
 }
 
@@ -200,13 +208,14 @@ int Scene::build(Renderer& r, SkinDraw* out, int cap, V3 eye, const V3* seatColo
         }
         Pose p;
         pose(a, p);
-        poseToWorld(s.mesh, p, a.pos, a.aim, a.scale, xf);
-        put(s, xf, a.pos, tint, a.flash);
+        const V3 at = a.pos + V3{0, 0, a.z};
+        poseToWorld(s.mesh, p, at, a.aim, a.scale, xf);
+        put(s, xf, at, tint, a.flash);
         if (a.weapon >= 0 && s.grip >= 0) {
             const SceneMesh& w = meshes_[a.weapon];
             V3 gp;
             Quat gq;
-            attachToWorld(s.mesh, p, s.grip, a.pos, a.aim, a.scale, gp, gq);
+            attachToWorld(s.mesh, p, s.grip, at, a.aim, a.scale, gp, gq);
             gq = qaxis({0, 0, 1}, a.aim);
             Pose wp;
             restPose(w.mesh, wp);

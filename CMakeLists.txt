@@ -224,4 +224,11 @@ else()
   target_compile_options(squadrant_tests PRIVATE ${SQ_WARN})
   target_link_options(squadrant_tests PRIVATE ${SQ_STATIC_LINK})
   add_dependencies(squadrant_tests sq_content)
+
+  # The headless simulation (TECH_SPEC 2, 10.3): bake, determinism, soak, stress; no window, no GL, no audio.
+  add_executable(squadrant_headless ${SQ_ROOT}/src/tools/headless.cpp ${SQ_ROOT}/src/game/content_load.cpp)
+  target_link_libraries(squadrant_headless PRIVATE sq_sim sq_core)
+  target_compile_options(squadrant_headless PRIVATE ${SQ_WARN})
+  target_link_options(squadrant_headless PRIVATE ${SQ_STATIC_LINK})
+  add_dependencies(squadrant_headless sq_content)
 endif()

@@ -1,8 +1,7 @@
 #pragma once
-// The game (TECH_SPEC 11). P1: the content pack, The Clearing (its ground set, splat map, gobo and props), the actors of
-// pack A1 posed by their clips, the effects, the look of design/look.json; three ways to run it: `play` (the player's hero
-// on the sticks among the cast), the picture `concept` (the target picture's moment, ART_DIRECTION 3) and `bench_horde`
-// (PLAN 5's graded scene, scripted: no rules until P2). App drives it.
+// The game (TECH_SPEC 11): the content pack, the simulation (src/sim) and its view (TECH_SPEC 6), the screens and the HUD.
+// Files: game.cpp (start, the flow, input), view.cpp (the simulation into actors, effects, lights, sounds, the camera),
+// hud.cpp (the HUD and the screens), pictures.cpp (the picture `concept`). App drives it.
 
 #include "audio/mixer.h"
 #include "content/assets.h"
@@ -16,6 +15,8 @@
 #include "game/scene.h"
 #include "game/ui.h"
 #include "gfx/renderer.h"
+#include "sim/bot.h"
+#include "sim/world.h"
 
 namespace sq {
 
@@ -37,6 +38,7 @@ public:
     void resize(const GameEnv& env);
 
     void pointer(const PointerEvent& e);
+    void mouseMove(float x, float y);
     void key(Key k, bool down);
     void background() {}
     void foreground() {}
@@ -48,15 +50,15 @@ public:
 
     bool quitRequested() const { return quit_; }
     int exitCode() const { return exitCode_; }
-    float lastTickSeconds() const { return 0.0f; }
+    float lastTickSeconds() const { return tickSeconds_; }
     int drawCalls() const { return renderer_.lastDrawCalls(); }
     int instances() const { return skinCount_; }
     int particles() const { return fx_.alive(); }
     int lights() const { return fx_.lightCount(); }
     audio::Mixer& mixer() { return mixer_; }
-    int lintProblems() const { return 0; }
-    bool lintRan() const { return false; }
-    int hapticsSent() const { return 0; }
+    int lintProblems() const { return lintProblems_; }
+    bool lintRan() const { return lintRan_; }
+    int hapticsSent() const { return hapticsSent_; }
     int hapticPeakPerSecond() const { return 0; }
 
 private:
@@ -65,21 +67,46 @@ private:
         bool on = false;
         V2 base, knob;  // frame pixels
     };
-    enum class Mode { Play, Concept, Horde };
+    enum class Mode { Play, Concept };
+    enum class Screen { Title, Fight, Results };
+    struct Number {  // a damage number in the world
+        V3 pos;
+        int value;
+        bool crit;
+        float age;
+    };
+
+    // game.cpp
     bool loadPack();
     void readLook();
-    void setupScene();
-    template <class Prop>
-    void conceptFlora(Prop&& prop);
-    void scriptConcept(float dt);
-    void scriptHorde(float dt);
-    void scriptPlay(float dt);
-    void heroFire(Actor& a, float dt, bool firing);
-    void spawnEnemy(float radius);
-    void killNear(V3 at, float radius, int limit);
+    void startContract(int contract);
+    void tickWorld();
+    sim::Input localInput();
+    void toScreen(Screen s);
+    // view.cpp
+    void resetView();
+    void viewEvents();
+    void viewFrame(float dt, float alpha);
+    void syncActors(float alpha);
+    void drawZones();
     void camera(V3& eye, V3& target, M4& view, M4& proj) const;
     M4 shadowFit(V3 eye, V3 target) const;
+    V3 simPos(i32 x, i32 y, float z = 0) const;
+    bool worldToScreen(V3 p, V2& out) const;
+    void sound(int ev, V3 at, float gain = 1, int seat = -1);
+    void shake(float amount, V3 at);
+    void haptic(float strength);
+    // hud.cpp
     void drawHud();
+    void drawTitle();
+    void drawResults();
+    void drawSticks();
+    Rect buttonRect(int i) const;
+    // pictures.cpp
+    void setupConcept();
+    void scriptConcept(float dt);
+    void conceptFlora();
+    void conceptFire(Actor& a, float dt);
 
     Args args_;
     GameEnv env_;
@@ -88,7 +115,11 @@ private:
     int exitCode_ = 0;
     bool graphicsReady_ = false;
     Mode mode_ = Mode::Play;
+    Screen screen_ = Screen::Title;
     int tier_ = 2;
+    int lintProblems_ = 0;
+    bool lintRan_ = false;
+    int hapticsSent_ = 0;
 
     // The content pack.
     u8* packData_ = nullptr;
@@ -104,32 +135,71 @@ private:
     bool hasClips_[kMaxMeshes] = {};
     int meshCount_ = 0;
     LightIn fixedLights_[24];
+    static constexpr int kMaxProps = 1024;
+    StaticInst props_[kMaxProps];
+    int propMesh_[kMaxProps] = {};
+    int propCount_ = 0;
+    void addProp(const char* mesh, float x, float y, float yaw, float scale);
     int fixedLightCount_ = 0;
 
     // The look (design/look.json through the tuning table), read once.
-    float pitch_ = 1.0f, fovX_ = 0.85f, distance_ = 27.5f, lookAhead_ = 2.5f, targetZ_ = 0.4f;
+    float pitch_ = 1.0f, fovX_ = 0.85f, distance_ = 27.5f, lookAhead_ = 2.5f, targetZ_ = 0.4f, followSeconds_ = 0.12f;
     V3 sunTo_, sunColor_, ambient_, fogColor_, seat_[4], faction_;
     float sunStrength_ = 1, fogDensity_ = 0, goboStrength_ = 0, goboTile_ = 24, rim_ = 0.35f;
     V2 goboDrift_;
     CompositeParams grade_;
     FxLook fxLook_;
-    float runSpeed_ = 6, accelSeconds_ = 0.08f, stickRadiusDp_ = 56, deadZone_ = 0.12f;
+    float stickRadiusDp_ = 56, deadZone_ = 0.12f, fireThreshold_ = 0.35f;
 
-    // The scene.
+    // The simulation and its seats.
+    int contract_ = 0;
+    int localSeat_ = 0;
+    int players_ = 1;
+    bool botSeat_[4] = {};
+    sim::Bot bots_[4];
+    double tickAcc_ = 0;
+    float alpha_ = 1;
+    float tickSeconds_ = 0;
+    float hitStop_ = 0;
+    float resultsAt_ = -1;
+
+    // The view.
     Scene scene_;
     Fx fx_;
     Rng rng_{2026};
-    V2 heroVel_;
-    bool keys_[4] = {};  // up, down, left, right
-    Stick move_, aim_;
-    float time_ = 0;
-    float frameMs_ = 16.7f;
-    bool debugReadout_ = true;
+    float time_ = 0, frameMs_ = 16.7f;
+    bool debugReadout_ = false;
     int frame_ = 0;
-    float boomCd_ = 0, sweepCd_ = 0, boltCd_ = 0;
+    V3 camTarget_;
+    bool camInit_ = false;
     V3 shake_;
     float shakeAmt_ = 0;
     float shock_[4][4] = {};
+    float hurtEdge_ = 0;
+    float waveBanner_ = 0;
+    int bannerWave_ = 0;
+    float sweepFlash_ = 0;
+    u32 streamHandle_[4][2] = {};
+    int heroActor_[4] = {-1, -1, -1, -1};
+    float lastShot_[4] = {};
+    static constexpr int kMaxNumbers = 48;
+    Number numbers_[kMaxNumbers];
+    int numberCount_ = 0;
+    struct Mound {
+        V3 pos;
+        float life, total;
+    } mounds_[64];
+    int moundCount_ = 0;
+    int ev_[96];  // the sound events the view posts, by name once at start
+    float boomCd_ = 0, boltCd_ = 0;  // the picture's script
+
+    // Input.
+    bool keys_[4] = {};  // up, down, left, right
+    u8 keyButtons_ = 0, buttonsHeld_ = 0;
+    Stick move_, aim_;
+    bool mouseAim_ = false, mouseFire_ = false;
+    V2 mouse_;
+    float lastKeyTime_ = -100;
 
     Renderer renderer_;
     audio::Mixer mixer_;
@@ -138,7 +208,8 @@ private:
     int skinCount_ = 0, boneRows_ = 0;
     CapsuleList hudLines_;
     GlowList hudGlows_;
-    UiBatch ui_;
+    UiBatch uiBatch_;
+    Ui ui_;
 };
 
 }  // namespace sq

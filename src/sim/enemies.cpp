@@ -1,0 +1,649 @@
+// The horde (TECH_SPEC 3.3; GAME_DESIGN 6; CONTENT 2, 3): flow fields, the enemy verbs, deaths and the director.
+#include "sim/world.h"
+
+namespace sq::sim {
+
+namespace {
+int quadrantOf(i32 dx, i32 dy) {
+    if ((dy < 0 ? -dy : dy) >= (dx < 0 ? -dx : dx)) return dy >= 0 ? 0 : 2;
+    return dx >= 0 ? 1 : 3;
+}
+// 1.028^(d-1) and the like as x256, by repeated multiplication of a x65536 factor
+i32 growthQ8(i32 factorQ16, int steps) {
+    i64 v = 65536;
+    for (int k = 0; k < steps; ++k) v = v * factorQ16 >> 16;
+    return i32(v >> 8);
+}
+}  // namespace
+
+i32 World::healthScaleQ8() const {
+    const i32 rankQ8 = cfg_.rank == 1 ? 346 : (cfg_.rank == 2 ? 461 : 256);  // Hazard +35%, Hellpay +80%
+    return i32(i64(growthQ8(c_->t.healthGrowthQ16, k_->index - 1)) * rankQ8 / 256);
+}
+i32 World::damageScaleQ8() const { return growthQ8(c_->t.damageGrowthQ16, k_->index - 1); }
+i32 World::seatScaleQ8() const { return c_->t.threatScaleQ8[clampv(cfg_.players, 1, 4) - 1]; }
+
+// ---------------------------------------------------------------------------------------------------------------- flow fields
+
+void World::buildFlow(int field) {
+    // breadth-first from the seat's cell over the 0.5 m grid; 0xFFFF where nothing reaches (TECH_SPEC 3.3)
+    u16* f = flow_[field];
+    for (int i = 0; i < kFlowW * kFlowH; ++i) f[i] = 0xFFFF;
+    const Player& p = p_[field < cfg_.players ? field : 0];
+    i32 tx = p.x, ty = p.y;
+    if (field >= cfg_.players || p.state == PState::Out) tx = ax_, ty = ay_;
+    const int cx = clampv(int((tx - flowX0_) / kCell), 0, kFlowW - 1), cy = clampv(int((ty - flowY0_) / kCell), 0, kFlowH - 1);
+    int head = 0, tail = 0;
+    f[cy * kFlowW + cx] = 0;
+    queue_[tail++] = u16(cy * kFlowW + cx);
+    while (head < tail) {
+        const int c = queue_[head++];
+        const int x = c % kFlowW, y = c / kFlowW;
+        const u16 d = u16(f[c] + 1);
+        const int nb[4] = {x > 0 ? c - 1 : -1, x < kFlowW - 1 ? c + 1 : -1, y > 0 ? c - kFlowW : -1, y < kFlowH - 1 ? c + kFlowW : -1};
+        for (int k = 0; k < 4; ++k) {
+            const int n = nb[k];
+            if (n < 0 || solid_[n] || f[n] != 0xFFFF) continue;
+            f[n] = d;
+            queue_[tail++] = u16(n);
+        }
+    }
+}
+
+u16 World::flowDir(int field, i32 x, i32 y, bool& ok) const {
+    const u16* f = flow_[field];
+    const int cx = clampv(int((x - flowX0_) / kCell), 0, kFlowW - 1), cy = clampv(int((y - flowY0_) / kCell), 0, kFlowH - 1);
+    int best = f[cy * kFlowW + cx], bx = 0, by = 0;
+    for (int dy = -1; dy <= 1; ++dy)
+        for (int dx = -1; dx <= 1; ++dx) {
+            const int nx = cx + dx, ny = cy + dy;
+            if ((!dx && !dy) || nx < 0 || ny < 0 || nx >= kFlowW || ny >= kFlowH) continue;
+            if (dx && dy && (solid_[cy * kFlowW + nx] || solid_[ny * kFlowW + cx])) continue;  // no corner cutting
+            const int v = f[ny * kFlowW + nx];
+            if (v < best) best = v, bx = dx, by = dy;
+        }
+    ok = bx || by;
+    return atan2A(by, bx);
+}
+
+int World::nearestPlayer(i32 x, i32 y, i32* d2out) const {
+    int best = -1;
+    i64 bd = 0x7FFFFFFFFFFFLL;
+    for (int s = 0; s < cfg_.players; ++s) {
+        const Player& p = p_[s];
+        if (p.state != PState::Standing) continue;
+        if (p.otTicks > 0 && c_->heroes[p.hero].overtime == OvertimeKind::DeadAir) continue;  // unseen
+        const i64 d = dist2(p.x, p.y, x, y);
+        if (d < bd) bd = d, best = s;
+    }
+    if (d2out) *d2out = best >= 0 ? i32(minv<i64>(bd >> 10, 0x7FFFFFFF)) : 0;
+    return best;
+}
+
+void World::buildGrid() {
+    for (i16& h : gridHead_) h = -1;
+    alive_ = 0;
+    for (int i = 0; i < kMaxEnemies; ++i) {
+        const Enemy& e = e_[i];
+        if (e.state == EState::Dead) continue;
+        ++alive_;
+        const int gx = clampv(int((e.x - flowX0_) / (kOne * 2)), 0, kGridW - 1), gy = clampv(int((e.y - flowY0_) / (kOne * 2)), 0, kGridH - 1);
+        gridNext_[i] = gridHead_[gy * kGridW + gx];
+        gridHead_[gy * kGridW + gx] = i16(i);
+    }
+}
+
+void World::separate() {
+    // soft separation: overlapping enemies push apart a quarter of the overlap a tick; heroes push them out
+    for (int i = 0; i < kMaxEnemies; ++i) {
+        Enemy& e = e_[i];
+        if (e.state == EState::Dead || e.state == EState::Arriving || e.z > 0) continue;
+        const int gx = clampv(int((e.x - flowX0_) / (kOne * 2)), 0, kGridW - 1), gy = clampv(int((e.y - flowY0_) / (kOne * 2)), 0, kGridH - 1);
+        for (int yy = maxv(0, gy - 1); yy <= minv(kGridH - 1, gy + 1); ++yy)
+            for (int xx = maxv(0, gx - 1); xx <= minv(kGridW - 1, gx + 1); ++xx)
+                for (int j = gridHead_[yy * kGridW + xx]; j >= 0; j = gridNext_[j]) {
+                    if (j <= i) continue;
+                    Enemy& o = e_[j];
+                    if (o.state == EState::Dead || o.state == EState::Arriving || o.z > 0) continue;
+                    const i32 r = e.radius + o.radius;
+                    const i32 dx = o.x - e.x, dy = o.y - e.y;
+                    if (dx > r || dx < -r || dy > r || dy < -r) continue;
+                    const i64 d2 = sq64(dx) + sq64(dy);
+                    if (d2 >= sq64(r)) continue;
+                    const i32 d = maxv(1, i32(isqrt64(u64(d2))));
+                    const i32 push = (r - d) / 4;
+                    const bool eBig = c_->enemies[e.kind].large, oBig = c_->enemies[o.kind].large;
+                    const i32 px = d > 1 ? i32(i64(dx) * push / d) : push, py = d > 1 ? i32(i64(dy) * push / d) : 0;
+                    if (!eBig) e.x -= oBig ? px * 2 : px, e.y -= oBig ? py * 2 : py;
+                    if (!oBig) o.x += eBig ? px * 2 : px, o.y += eBig ? py * 2 : py;
+                }
+        for (int s = 0; s < cfg_.players; ++s) {
+            const Player& p = p_[s];
+            if (p.state != PState::Standing && p.state != PState::Down) continue;
+            const i32 r = e.radius + c_->t.heroRadius;
+            const i64 d2 = dist2(e.x, e.y, p.x, p.y);
+            if (d2 >= sq64(r) || p.dashTicks > 0) continue;
+            const i32 d = maxv(1, i32(isqrt64(u64(d2))));
+            e.x = p.x + i32(i64(e.x - p.x) * r / d);
+            e.y = p.y + i32(i64(e.y - p.y) * r / d);
+        }
+    }
+}
+
+// ---------------------------------------------------------------------------------------------------------------- enemies
+
+int World::spawnEnemy(int kind, i32 x, i32 y, u16 affixes, bool elite, u8 arrival) {
+    for (int i = 0; i < kMaxEnemies; ++i) {
+        Enemy& e = e_[i];
+        if (e.state != EState::Dead) continue;
+        const EnemyDef& d = c_->enemies[kind];
+        const u16 g = e.gen;
+        e = Enemy{};
+        e.gen = u16(g + 1);
+        e.kind = kind;
+        e.rng.seed(u64(tick_) * 977 + u64(i) * 131 + cfg_.seed, 100 + u64(i));
+        e.state = EState::Arriving;
+        e.timer = arrival == 0 ? 24 : 12;
+        e.arrival = arrival;
+        e.x = e.px = x;
+        e.y = e.py = y;
+        e.affixes = affixes;
+        e.elite = elite;
+        e.scaleQ8 = d.scaleLoQ8 + (d.scaleHiQ8 > d.scaleLoQ8 ? e.rng.range(0, d.scaleHiQ8 - d.scaleLoQ8) : 0);
+        if (affixes & kGiant) e.scaleQ8 = e.scaleQ8 * 410 / 256;
+        i32 hp = i32(i64(d.health) * healthScaleQ8() / 256);
+        if (d.healthBar || elite) hp = i32(i64(hp) * c_->t.bossHealthQ8[clampv(cfg_.players, 1, 4) - 1] / 256);
+        if (elite) hp = i32(i64(hp) * c_->t.eliteHealthQ8 / 256);
+        if (affixes & kGiant) hp *= 2;
+        e.health = e.maxHealth = maxv(kHp, hp);
+        e.speed = d.speed;
+        if (affixes & kSwift) e.speed = e.speed * c_->t.swiftQ8 / 256;
+        e.radius = i32(i64(d.radius) * e.scaleQ8 / 256);
+        e.damageQ8 = damageScaleQ8();
+        e.target = nearestPlayer(x, y);
+        if (e.target < 0) e.target = 0;
+        e.yaw = atan2A(p_[e.target].y - y, p_[e.target].x - x);
+        e.cooldown[0] = e.rng.range(0, 30);
+        e.cooldown[1] = e.rng.range(30, 90);
+        e.moveCd = e.rng.range(30, 120);
+        emit({Ev::Arrive, 255, u8(elite ? 1 : 0), u8(kind), x, y, 0, 0, affixes, e.yaw, u16(i)});
+        return i;
+    }
+    return -1;
+}
+
+void World::killEnemy(int i, int seat, i32 pushX, i32 pushY, bool lights) {
+    Enemy& e = e_[i];
+    if (e.state == EState::Dead) return;
+    const EnemyDef& d = c_->enemies[e.kind];
+    const bool swelled = e.state == EState::Swelling || e.swelled;
+    const i32 x = e.x, y = e.y;
+    e.state = EState::Dead;
+    --alive_;
+    emit({Ev::Kill, u8(seat < 0 ? 255 : seat), u8((e.elite ? 1 : 0) | (swelled ? 2 : 0)), u8(e.kind), x, y, pushX, pushY, e.scaleQ8,
+          e.yaw, u16(i)});
+    if (lights) lightQuadrant(x, y, seat);
+    if (seat >= 0 && seat < cfg_.players) {
+        Player& p = p_[seat];
+        ++p.kills;
+        p.overtime = minv(c_->t.otMax, p.overtime + (e.elite ? c_->t.otPerElite : c_->t.otPerKill));
+        if (e.elite) ++p.eliteKills;
+        if (e.elite && p.overtime >= c_->t.otMax) emit({Ev::Overtime, u8(seat), 1});
+        // Volt: every eighth kill arcs to two more
+        const HeroDef& h = c_->heroes[p.hero];
+        if (h.voltEvery > 0 && ++p.sinceVolt >= h.voltEvery) {
+            p.sinceVolt = 0;
+            int arcs = 0;
+            for (int j = 0; j < kMaxEnemies && arcs < h.voltArcTargets; ++j) {
+                const Enemy& o = e_[j];
+                if (o.state == EState::Dead || o.state == EState::Arriving || !within(o.x, o.y, x, y, h.voltArcRange)) continue;
+                emit({Ev::Bolt, u8(seat), 0, 0, x, y, o.x, o.y});
+                damageEnemy(j, h.voltArcDamage, seat, Status::Shock, x, y, 0, false, true);
+                ++arcs;
+            }
+        }
+    }
+    // scrap: each player's own copy; an elite's is x10
+    i32 scrap = d.scrap * (e.elite ? c_->t.eliteScrap : 1);
+    if (scrap > 0) giveScrap(-1, scrap, x, y);
+    // drops: health one time in 40, heavy ammunition one in 30, an elite's power-up one in 3
+    const u32 r = dropRng_.next() % 1200;
+    if (r < 30) dropPickup(PickKind::Health, x, y, 0, -1, CrateKind::None, 255);
+    else if (r < 70) dropPickup(PickKind::Ammo, x, y, 0, -1, CrateKind::None, 255);
+    if (e.elite && c_->powerupCount > 0 && dropRng_.chance(1, 3))
+        dropPickup(PickKind::Powerup, x, y, 0, dropRng_.range(0, c_->powerupCount - 1), CrateKind::None, 255);
+    // a death that bursts: the Burster's pop (unless it swelled), the Volatile affix
+    if (d.deathBlastRadius > 0 && !swelled) {
+        emit({Ev::Explosion, u8(seat < 0 ? 255 : seat), 3, u8(e.kind), x, y, 0, 0, d.deathBlastRadius});
+        blast(x, y, d.deathBlastRadius, d.deathBlastEnemies, 128, kOne, seat, d.deathBlastHeroes > 0, d.deathBlastHeroes);
+    }
+    if (e.affixes & kVolatile) {
+        const int zi = addZone(ZoneKind::Strike);
+        if (zi >= 0) {
+            Zone& z = z_[zi];
+            z.owner = 255;
+            z.x = x, z.y = y, z.radius = c_->t.volatileRadius, z.damage = 0, z.tele = Telegraph::Disc;
+            z.ticks = z.total = c_->t.volatileTicks;
+            z.dps = i32(i64(c_->t.volatileDamage) * e.damageQ8 / 256);  // the heroes' damage (Strike zones hurt enemies; this one is the fauna's)
+            z.source = -2;
+        }
+    }
+}
+
+void World::tickEnemies() {
+    buildGrid();
+    // arrivals scheduled by the director
+    for (int k = 0; k < pendCount_;) {
+        Pending& pd = pend_[k];
+        if (i32(tick_) < pd.at) {
+            ++k;
+            continue;
+        }
+        spawnEnemy(pd.kind, pd.x, pd.y, pd.affixes, pd.elite, pd.arrival);
+        pend_[k] = pend_[--pendCount_];
+    }
+    for (int i = 0; i < kMaxEnemies; ++i) {
+        Enemy& e = e_[i];
+        if (e.state == EState::Dead) continue;
+        // thinking every fourth tick in four groups; beyond 30 m every sixteenth
+        i32 d2 = 0;
+        nearestPlayer(e.x, e.y, &d2);
+        const bool far = i64(d2) * 1024 > sq64(c_->t.farThink);
+        const bool think = far ? ((tick_ + u32(i)) & 15) == 0 : ((tick_ + u32(i)) & 3) == 0;
+        tickEnemy(i, think);
+    }
+    buildGrid();
+    separate();
+    // the fauna's Volatile blasts land on the heroes
+    for (Zone& z : z_)
+        if (z.kind == ZoneKind::Strike && z.source == -2 && z.ticks == 1) {
+            emit({Ev::Explosion, 255, 3, 0, z.x, z.y, 0, 0, z.radius});
+            for (int s = 0; s < cfg_.players; ++s)
+                if (within(p_[s].x, p_[s].y, z.x, z.y, z.radius)) hurtPlayer(s, z.dps, z.x, z.y);
+            z.kind = ZoneKind::None;
+        }
+}
+
+void World::tickEnemy(int i, bool think) {
+    Enemy& e = e_[i];
+    const EnemyDef& d = c_->enemies[e.kind];
+    if (e.flash > 0) --e.flash;
+    if (e.state == EState::Arriving) {
+        if (--e.timer <= 0) e.state = EState::Moving;
+        return;
+    }
+    // statuses: burn ticks its damage, shock stuns
+    if (e.burnTicks > 0) {
+        --e.burnTicks;
+        if (e.burnTicks % 6 == 0) {
+            damageEnemy(i, maxv(1, e.burnDps / 10), e.burnBy, Status::None, e.x, e.y, 0, false, true);
+            if (e.state == EState::Dead) return;
+        }
+    }
+    // shoves decay into motion
+    if (e.shoveX || e.shoveY) {
+        e.x += e.shoveX;
+        e.y += e.shoveY;
+        e.shoveX = e.shoveX * 3 / 4;
+        e.shoveY = e.shoveY * 3 / 4;
+        if (e.shoveX > -8 && e.shoveX < 8) e.shoveX = 0;
+        if (e.shoveY > -8 && e.shoveY < 8) e.shoveY = 0;
+    }
+    if (e.shockTicks > 0) {
+        --e.shockTicks;
+        pushOut(e.x, e.y, e.radius);
+        return;
+    }
+    for (i32& cd : e.cooldown)
+        if (cd > 0) --cd;
+    if (e.moveCd > 0) --e.moveCd;
+    if (think || e.target >= cfg_.players || p_[e.target].state != PState::Standing) {
+        const int t = nearestPlayer(e.x, e.y);
+        if (t >= 0) e.target = t;
+    }
+    const Player& tp = p_[e.target];
+    const bool hasTarget = tp.state == PState::Standing && !(tp.otTicks > 0 && c_->heroes[tp.hero].overtime == OvertimeKind::DeadAir);
+    const i32 dx = tp.x - e.x, dy = tp.y - e.y;
+    const i32 dist = length(dx, dy);
+    const u16 toTarget = atan2A(dy, dx);
+
+    switch (e.state) {
+        case EState::Stunned:
+            if (--e.timer <= 0) e.state = EState::Moving;
+            pushOut(e.x, e.y, e.radius);
+            return;
+        case EState::Windup:
+        case EState::Swelling: {
+            const AttackDef& a = d.attacks[e.attack];
+            if (a.verb != Atk::Charge) e.yaw = turnToward(e.yaw, toTarget, d.turn);
+            if (--e.timer <= 0) enemyAttack(i);
+            return;
+        }
+        case EState::Charging: {
+            const AttackDef& a = d.attacks[e.attack];
+            e.x += dirX(e.yaw, a.speed);
+            e.y += dirY(e.yaw, a.speed);
+            const i32 ox = e.x, oy = e.y;
+            pushOut(e.x, e.y, e.radius);
+            for (int s = 0; s < cfg_.players; ++s)
+                if (within(p_[s].x, p_[s].y, e.x, e.y, a.width / 2 + c_->t.heroRadius) && !(e.chargeHits & (1 << s))) {
+                    hurtPlayer(s, i32(i64(a.damage) * e.damageQ8 / 256), e.x, e.y);
+                    e.chargeHits |= u8(1 << s);
+                    const u16 side = u16(e.yaw + (angleDiff(e.yaw, atan2A(p_[s].y - e.y, p_[s].x - e.x)) > 0 ? 16384 : -16384));
+                    p_[s].x += dirX(side, kOne * 2);
+                    p_[s].y += dirY(side, kOne * 2);
+                }
+            if (--e.timer <= 0 || ox != e.x || oy != e.y) {
+                e.state = EState::Stunned;
+                e.timer = maxv(1, a.stunAfter);
+                e.chargeHits = 0;
+                e.cooldown[e.attack] = a.cooldown;
+            }
+            return;
+        }
+        case EState::Leaping: {
+            // the arc to the mark; the slam on landing
+            const i32 total = maxv(1, d.leapFlight);
+            const i32 t = total - e.timer;
+            e.x = e.px + (e.tx - e.px) / maxv(1, e.timer);
+            e.y = e.py + (e.ty - e.py) / maxv(1, e.timer);
+            e.z = i32(i64(kOne * 3) * t * (total - t) * 4 / (i64(total) * total));
+            if (--e.timer <= 0) {
+                e.z = 0;
+                e.state = EState::Moving;
+                for (int k = 0; k < d.attackCount; ++k)
+                    if (d.attacks[k].onLanding) {
+                        const AttackDef& a = d.attacks[k];
+                        emit({Ev::Attack, 255, 1, u8(e.kind), e.x, e.y, 0, 0, a.radius, e.yaw, u16(i)});
+                        for (int s = 0; s < cfg_.players; ++s)
+                            if (within(p_[s].x, p_[s].y, e.x, e.y, a.radius)) hurtPlayer(s, i32(i64(a.damage) * e.damageQ8 / 256), e.x, e.y);
+                    }
+            }
+            return;
+        }
+        case EState::Attacking:
+            if (--e.timer <= 0) e.state = EState::Moving;
+            break;
+        default: break;
+    }
+    if (!hasTarget) return;
+
+    // attacks: the first whose trigger holds and whose cooldown is done
+    if (e.state == EState::Moving) {
+        for (int k = 0; k < d.attackCount; ++k) {
+            const AttackDef& a = d.attacks[k];
+            if (a.onLanding || e.cooldown[k] > 0) continue;
+            const i32 reach = a.trigger > 0 ? a.trigger : a.range + (a.verb == Atk::Bite ? e.radius + c_->t.heroRadius : 0);
+            if (dist > reach) continue;
+            if (a.verb == Atk::Charge && dist < kOne * 4) continue;
+            e.attack = k;
+            e.timer = maxv(1, a.windup);
+            e.state = a.verb == Atk::Burst ? EState::Swelling : EState::Windup;
+            if (a.verb == Atk::Burst) e.swelled = 1;
+            if (a.verb == Atk::Charge) e.yaw = toTarget;
+            e.tx = tp.x, e.ty = tp.y;
+            if (a.tele != Telegraph::None) {
+                const int zi = addZone(ZoneKind::Telegraph);
+                if (zi >= 0) {
+                    Zone& z = z_[zi];
+                    z.tele = a.tele;
+                    z.source = i;
+                    z.x = a.verb == Atk::Lob ? tp.x : e.x;
+                    z.y = a.verb == Atk::Lob ? tp.y : e.y;
+                    z.radius = a.teleRadius, z.length = a.teleLength, z.width = a.teleWidth;
+                    z.angle = e.yaw;
+                    z.ticks = z.total = e.timer;
+                }
+            }
+            emit({Ev::TeleStart, 255, u8(a.verb), u8(e.kind), e.x, e.y, tp.x, tp.y, e.timer, e.yaw, u16(i)});
+            return;
+        }
+    }
+
+    // movement verbs
+    i32 speed = e.speed;
+    u16 dir = toTarget;
+    bool move = true;
+    switch (d.move) {
+        case Move::KeepRange: {
+            if (dist > d.keepRange + d.keepBand) {
+                bool ok = false;
+                const u16 f = flowDir(e.target, e.x, e.y, ok);
+                if (ok) dir = f;
+            } else if (dist < d.keepRange - d.keepBand) {
+                dir = u16(toTarget + 32768);
+            } else {
+                dir = u16(toTarget + ((e.gen & 1) ? 16384 : -16384));  // strafe
+                speed /= 3;
+            }
+            break;
+        }
+        case Move::Leap: {
+            if (e.moveCd == 0 && dist < d.leapRange && dist > kOne * 2) {
+                // onto the hero furthest back or the weakest
+                int pick = e.target;
+                i32 low = 0x7FFFFFFF;
+                for (int s = 0; s < cfg_.players; ++s)
+                    if (p_[s].state == PState::Standing && within(p_[s].x, p_[s].y, e.x, e.y, d.leapRange) && p_[s].health < low)
+                        low = p_[s].health, pick = s;
+                e.state = EState::Leaping;
+                e.timer = maxv(1, d.leapFlight);
+                e.px = e.x, e.py = e.y;
+                e.tx = p_[pick].x, e.ty = p_[pick].y;
+                e.yaw = atan2A(e.ty - e.y, e.tx - e.x);
+                e.moveCd = d.leapCooldown;
+                if (d.leapTele != Telegraph::None) {
+                    const int zi = addZone(ZoneKind::Telegraph);
+                    if (zi >= 0) {
+                        Zone& z = z_[zi];
+                        z.tele = d.leapTele, z.source = i, z.x = e.tx, z.y = e.ty, z.radius = d.leapTeleRadius, z.ticks = z.total = e.timer;
+                    }
+                }
+                emit({Ev::TeleStart, 255, u8(Atk::Slam), u8(e.kind), e.x, e.y, e.tx, e.ty, e.timer, e.yaw, u16(i)});
+                return;
+            }
+            [[fallthrough]];
+        }
+        default: {
+            // chase: the target's flow field, straight at it when close
+            if (dist > kOne * 3) {
+                bool ok = false;
+                const u16 f = flowDir(e.target, e.x, e.y, ok);
+                if (ok) dir = f;
+            }
+            if (dist <= e.radius + c_->t.heroRadius + kOne / 8) move = false;
+            break;
+        }
+    }
+    e.yaw = turnToward(e.yaw, move ? dir : toTarget, d.turn);
+    if (move) {
+        // walk mostly where it faces, so turning big things swing wide
+        const u16 walk = turnToward(e.yaw, dir, d.turn * 2);
+        e.x += dirX(walk, speed);
+        e.y += dirY(walk, speed);
+    }
+    pushOut(e.x, e.y, e.radius);
+}
+
+void World::enemyAttack(int i) {
+    Enemy& e = e_[i];
+    const EnemyDef& d = c_->enemies[e.kind];
+    const AttackDef& a = d.attacks[e.attack];
+    const i32 dmg = i32(i64(a.damage) * e.damageQ8 / 256);
+    e.cooldown[e.attack] = a.cooldown;
+    e.state = EState::Attacking;
+    e.timer = 12;
+    emit({Ev::Attack, 255, u8(a.verb), u8(e.kind), e.x, e.y, e.tx, e.ty, a.radius, e.yaw, u16(i)});
+    switch (a.verb) {
+        case Atk::Bite:
+            for (int s = 0; s < cfg_.players; ++s)
+                if (within(p_[s].x, p_[s].y, e.x, e.y, a.range + e.radius + c_->t.heroRadius + kOne / 3)) {
+                    const i32 da = angleDiff(e.yaw, atan2A(p_[s].y - e.y, p_[s].x - e.x));
+                    if ((da < 0 ? -da : da) < 12000) hurtPlayer(s, dmg, e.x, e.y);
+                }
+            break;
+        case Atk::Lob:
+        case Atk::Spit:
+            for (Projectile& p : pr_) {
+                if (p.alive) continue;
+                const u16 g = p.gen;
+                p = Projectile{};
+                p.gen = u16(g + 1);
+                p.alive = true;
+                p.fromEnemy = 1;
+                p.owner = 255;
+                p.x = p.px = e.x, p.y = p.py = e.y;
+                p.ticks = maxv(1, a.flight);
+                p.vx = (e.tx - e.x) / p.ticks;
+                p.vy = (e.ty - e.y) / p.ticks;
+                p.damage = dmg;
+                p.radius = a.teleRadius > 0 ? a.teleRadius : kOne;
+                p.poolRadius = a.poolRadius, p.poolTicks = a.poolTicks, p.poolDps = i32(i64(a.poolDps) * e.damageQ8 / 256);
+                break;
+            }
+            break;
+        case Atk::Burst:
+            emit({Ev::Explosion, 255, 3, u8(e.kind), e.x, e.y, 0, 0, a.radius});
+            for (int s = 0; s < cfg_.players; ++s)
+                if (within(p_[s].x, p_[s].y, e.x, e.y, a.radius)) hurtPlayer(s, dmg, e.x, e.y);
+            if (a.diesAfter) killEnemy(i, -1, 0, 0, false);
+            break;
+        case Atk::Slam:
+            for (int s = 0; s < cfg_.players; ++s)
+                if (within(p_[s].x, p_[s].y, e.x, e.y, a.radius)) hurtPlayer(s, dmg, e.x, e.y);
+            break;
+        case Atk::Charge:
+            e.state = EState::Charging;
+            e.timer = maxv(1, a.range / maxv(1, a.speed));
+            e.chargeHits = 0;  // who it has hit on this charge (bits)
+            break;
+        default: break;
+    }
+}
+
+// ---------------------------------------------------------------------------------------------------------------- the director
+
+void World::startBeat() {
+    beatTick_ = 0;
+    beatSpent2_ = 0;
+    const BeatDef& b = k_->waves[wave_].beats[beat_];
+    for (int k = 0; k < 2; ++k) {
+        exactLeft_[k] = k < b.exactCount ? b.exactly[k].count : 0;
+        eliteLeft_[k] = k < b.eliteCount ? b.elites[k].count : 0;
+    }
+}
+
+bool World::pickSpawn(const BeatDef& b, int kind, i32& x, i32& y, u8& arrival) {
+    const EnemyDef& d = c_->enemies[kind];
+    // the quadrant: one empty too long in a Build or a Peak first (GAME_DESIGN 6), else any allowed
+    int forced = -1;
+    if (b.shape == Shape::Build || b.shape == Shape::Peak)
+        for (int q = 0; q < 4; ++q)
+            if (quadEmpty_[q] >= c_->t.emptyQuadTicks && ((b.fromMask >> q) & 1)) forced = q;
+    for (int tries = 0; tries < 24; ++tries) {
+        const int si = dirRng_.range(0, a_->spawnerCount - 1);
+        const ArenaDef::Spawner& sp = a_->spawners[si];
+        const bool burrow = sp.kind == 0, edgeKind = sp.kind == 1;
+        if ((burrow && !d.arrivalBurrow) || (edgeKind && !d.arrivalEdge) || (!burrow && !edgeKind)) continue;
+        i32 sx = sp.x + dirRng_.range(-kOne * 3 / 2, kOne * 3 / 2), sy = sp.y + dirRng_.range(-kOne * 3 / 2, kOne * 3 / 2);
+        const int q = quadrantOf(sx - ax_, sy - ay_);
+        if (!((b.fromMask >> q) & 1)) continue;
+        if (forced >= 0 && q != forced && tries < 16) continue;
+        bool near = false;
+        for (int s = 0; s < cfg_.players; ++s)
+            near |= p_[s].state == PState::Standing && within(p_[s].x, p_[s].y, sx, sy, c_->t.minSpawnDist);
+        if (near) continue;
+        pushOut(sx, sy, d.radius);
+        x = sx, y = sy;
+        arrival = burrow ? 0 : 1;
+        return true;
+    }
+    return false;
+}
+
+void World::tickDirector() {
+    // quadrants empty of enemies, for the rule above
+    bool has[4] = {};
+    for (const Enemy& e : e_)
+        if (e.state != EState::Dead) has[quadrantOf(e.x - ax_, e.y - ay_)] = true;
+    for (int q = 0; q < 4; ++q) quadEmpty_[q] = has[q] ? 0 : quadEmpty_[q] + 1;
+    if (phase_ == Phase::Breather || waveDone_) return;
+    const WaveDef& w = k_->waves[wave_];
+    const BeatDef& b = w.beats[beat_];
+    ++beatTick_;
+    // the budget spent so far by the beat's shape
+    const i64 T = maxv(1, b.ticks), t = minv<i64>(beatTick_, T);
+    const i64 spike = (k_->index % 8 == 0) ? 294 : 256;
+    const i64 rankQ8 = cfg_.rank == 1 ? 346 : (cfg_.rank == 2 ? 461 : 256);
+    const i64 budget2 = i64(b.budget2) * seatScaleQ8() / 256 * rankQ8 / 256 * spike / 256;
+    i64 target = 0;
+    switch (b.shape) {
+        case Shape::Trickle: case Shape::Siege: target = budget2 * t / T; break;
+        case Shape::Build: target = budget2 * t * t / (T * T); break;
+        case Shape::Peak: target = budget2 * minv<i64>(t * 2, T) / T; break;
+        case Shape::Ambush: target = beatTick_ >= 3 ? budget2 : 0; break;
+    }
+    const int cap = c_->t.aliveCap[clampv(cfg_.tier, 0, 2)];
+    int guard = 0;
+    while (beatSpent2_ < target && alive_ + pendCount_ < cap && pendCount_ < 64 && guard++ < 12) {
+        // the exact ones first, then the elites, then the mix by weight
+        int kind = -1;
+        bool elite = false;
+        for (int k = 0; k < b.exactCount && kind < 0; ++k)
+            if (exactLeft_[k] > 0) kind = b.exactly[k].kind, --exactLeft_[k];
+        for (int k = 0; k < b.eliteCount && kind < 0; ++k)
+            if (eliteLeft_[k] > 0 && beatTick_ > T / 3) kind = b.elites[k].kind, --eliteLeft_[k], elite = true;
+        if (kind < 0) {
+            i32 total = 0;
+            for (int k = 0; k < b.mixCount; ++k) total += b.mix[k].weight;
+            i32 r = dirRng_.range(0, maxv(1, total) - 1);
+            for (int k = 0; k < b.mixCount; ++k) {
+                if (r < b.mix[k].weight) {
+                    kind = b.mix[k].kind;
+                    break;
+                }
+                r -= b.mix[k].weight;
+            }
+            if (kind < 0) break;
+            // an exact-only kind (the Maul) is not drawn from the mix
+            bool exactOnly = false;
+            for (int k = 0; k < b.exactCount; ++k) exactOnly |= b.exactly[k].kind == kind;
+            if (exactOnly) {
+                beatSpent2_ += 2;
+                continue;
+            }
+        }
+        const i32 cost = c_->enemies[kind].cost2 * (elite ? c_->t.eliteInPlaceOf : 1);
+        i32 x, y;
+        u8 arrival;
+        if (!pickSpawn(b, kind, x, y, arrival)) break;
+        Pending& pd = pend_[pendCount_++];
+        pd.at = i32(tick_) + c_->t.spawnLead;
+        pd.kind = kind;
+        pd.x = x, pd.y = y;
+        pd.affixes = elite ? b.eliteAffixes : 0;
+        pd.elite = elite;
+        pd.arrival = arrival;
+        beatSpent2_ += cost;
+        spent2_ += cost;
+        emit({Ev::Spawn, 255, u8(elite ? 1 : 0), u8(kind), x, y, 0, 0, c_->t.spawnLead, 0, u16(arrival)});
+    }
+    if (beatTick_ >= T) {
+        const bool peak = b.shape == Shape::Peak;
+        if (++beat_ >= w.beatCount) {
+            beat_ = w.beatCount - 1;
+            waveDone_ = true;
+        } else {
+            startBeat();
+        }
+        if (peak && !waveDone_) {
+            phase_ = Phase::Breather;
+            breather_ = c_->t.breatherTicks;
+            if (dropRng_.range(0, 255) < c_->t.breatherCrateQ8)
+                dropPickup(PickKind::Crate, ax_ + dirRng_.range(-kOne * 4, kOne * 4), ay_ + dirRng_.range(-kOne * 4, kOne * 4), 0, -1,
+                           dropRng_.chance(1, 2) ? CrateKind::Health : CrateKind::HeavyAmmo, 255);
+        }
+    }
+}
+
+}  // namespace sq::sim

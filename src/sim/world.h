@@ -1,0 +1,319 @@
+#pragma once
+// The world (TECH_SPEC 3): one contract's rules at 60 ticks a second. Integers only, fixed pools, no allocation after
+// init. The view reads the pools and the tick's events; the net layer (P3) carries inputs and events.
+
+#include "sim/defs.h"
+
+namespace sq::sim {
+
+constexpr int kMaxPlayers = 4, kMaxEnemies = 192, kMaxProjectiles = 512, kMaxPickups = 256, kMaxZones = 128, kMaxEvents = 512;
+constexpr int kFlowW = 160, kFlowH = 128;  // 0.5 m cells
+constexpr i32 kCell = kOne / 2;
+
+enum Button : u8 { kFire = 1, kDash = 2, kGadget = 4, kSwap = 8, kOvertime = 16, kAiming = 32 };
+
+struct Input {
+    i16 moveX = 0, moveY = 0;  // -1024..1024
+    u16 aim = 0;
+    u8 buttons = 0;
+};
+
+struct WeaponState {
+    int def = -1;
+    i32 ammo = 0;
+    i32 heat = 0;             // 0..65536
+    i32 cooldownQ8 = 0;       // ticks x256 to the next shot
+    i32 spin = 0;             // spin-up ticks gathered
+    i32 applyIn = 0;          // a stream's ticks to the next application
+    i32 statusIn = 0;
+    bool firing = false;      // fired this tick
+};
+
+enum class PState : u8 { Out, Dropping, Standing, Down, BledOut, Extracted };
+
+struct Player {
+    PState state = PState::Out;
+    int hero = 0, suit = 0, gadget = 0;
+    i32 x = 0, y = 0, px = 0, py = 0;
+    i32 vx = 0, vy = 0;
+    u16 aim = 0, body = 0;        // where it aims; where its legs run
+    i32 health = 0, maxHealth = 0, shield = 0, maxShield = 0;
+    i32 shieldWait = 0;
+    i32 dashCharges = 0, dashRecharge = 0, dashTicks = 0, safeTicks = 0;
+    i32 dashVx = 0, dashVy = 0;
+    WeaponState slots[2];
+    int active = 0;
+    i32 vent = 0;
+    i32 gadgetCd = 0;
+    i32 overtime = 0;             // x256, to tuning otMax
+    i32 otTicks = 0, otTimer = 0;
+    i32 otX = 0, otY = 0;
+    u16 otAim = 0;
+    i32 bleed = 0, reviveProgress = 0;
+    i32 claims = 0, claimTimer = 0;
+    i32 powerTicks[4] = {};       // the squad's power-ups on this hero: fire rate, bubble, (spare)
+    i32 bubble = 0;
+    i32 kills = 0, sinceVolt = 0, scrap = 0, eliteKills = 0;
+    i32 quietTicks = 0;
+    i32 hurtFlash = 0;
+    u8 buttonsPrev = 0;
+    Input in;
+};
+
+enum class EState : u8 { Dead, Arriving, Moving, Windup, Attacking, Leaping, Charging, Stunned, Swelling };
+
+struct Enemy {
+    u16 gen = 0;
+    EState state = EState::Dead;
+    int kind = 0;
+    u16 affixes = 0;
+    u8 elite = 0, arrival = 0;
+    i32 x = 0, y = 0, z = 0, px = 0, py = 0;
+    i32 vx = 0, vy = 0;
+    i32 tx = 0, ty = 0;           // a leap's or a charge's goal
+    u16 yaw = 0;
+    i32 health = 0, maxHealth = 0;
+    i32 speed = 0, radius = 0, damageQ8 = 256;
+    i32 scaleQ8 = 256;
+    i32 timer = 0;                // the state's ticks left
+    int attack = 0;               // which attack the windup is for
+    i32 cooldown[2] = {};
+    i32 moveCd = 0;
+    int target = 0;               // a seat
+    i32 burnTicks = 0, burnDps = 0, shockTicks = 0;
+    int burnBy = -1;
+    i32 flash = 0;
+    i32 shoveX = 0, shoveY = 0;
+    int lastHitBy = -1;
+    u8 swelled = 0;
+    u8 chargeHits = 0;
+    SimRng rng;
+};
+
+struct Projectile {
+    u16 gen = 0;
+    bool alive = false;
+    u8 owner = 0;                 // seat; 255 an enemy's
+    u8 fromEnemy = 0;
+    int weapon = -1;
+    Proj kind = Proj::Bullet;
+    i32 x = 0, y = 0, z = 0, px = 0, py = 0;
+    i32 vx = 0, vy = 0, vz = 0;
+    i32 speed = 0, accel = 0;
+    i32 ticks = 0;                // left
+    i32 damage = 0, radius = 0, blast = 0, falloffQ8 = 0, shove = 0;
+    i32 poolRadius = 0, poolTicks = 0, poolDps = 0;
+    u8 crit = 0, pierce = 0;
+    u16 hitMask = 0;              // pierced enemies (low bits of index), so one is hit once
+};
+
+enum class ZoneKind : u8 { None, Pool, Telegraph, Grenade, Wall, Strike, Fire, Field };
+
+struct Zone {
+    u16 gen = 0;
+    ZoneKind kind = ZoneKind::None;
+    u8 owner = 255;               // seat; 255 the fauna
+    Telegraph tele = Telegraph::None;
+    i32 x = 0, y = 0, z = 0;
+    i32 vx = 0, vy = 0, vz = 0;
+    i32 radius = 0, length = 0, width = 0;
+    u16 angle = 0;
+    i32 ticks = 0, total = 0;
+    i32 dps = 0, damage = 0, falloffQ8 = 0, shove = 0;
+    i32 health = 0;
+    int source = -1;              // the enemy whose attack it shows
+};
+
+enum class PickKind : u8 { None, Scrap, Health, Ammo, Powerup, Crate };
+
+struct Pickup {
+    u16 gen = 0;
+    PickKind kind = PickKind::None;
+    i32 x = 0, y = 0;
+    i32 value = 0;
+    int powerup = -1;
+    i32 ticks = 0;
+    u8 seat = 255;                // scrap is each player's own: whose it is (255 the squad's)
+    CrateKind crate = CrateKind::None;
+};
+
+enum class Ev : u8 {
+    Shot, StreamOn, StreamOff, Hit, Kill, Spawn, Arrive, TeleStart, Attack, Explosion, Pool, Sweep, Lit, Pickup, Powerup, HeroHurt,
+    HeroDown, Revive, Dash, Gadget, Overtime, OvertimeHit, Wave, Crate, End, ShieldBreak, ShieldBack, Bolt, Vent, Swap, Insurance,
+    Drop, Landing, Nuke
+};
+
+struct Event {
+    Ev type;
+    u8 seat = 255;
+    u8 flags = 0;                 // crit, elite, squared...
+    u8 kind = 0;
+    i32 x = 0, y = 0;
+    i32 x2 = 0, y2 = 0;
+    i32 value = 0;
+    u16 angle = 0;
+    u16 id = 0;
+};
+
+enum class Phase : u8 { Drop, Fight, Breather, Done, Failed };
+
+struct WorldConfig {
+    const Content* content = nullptr;
+    int contract = 0;
+    int players = 1;
+    int hero[4] = {0, 1, 2, 3};
+    int primary[4] = {-1, -1, -1, -1}, heavy[4] = {-1, -1, -1, -1}, gadget[4] = {-1, -1, -1, -1}, suit[4] = {-1, -1, -1, -1};
+    i32 weaponDamageQ8[4][2] = {{256, 256}, {256, 256}, {256, 256}, {256, 256}};  // level and rarity, from the kit
+    u64 seed = 1;
+    int tier = 2;                 // the director's cap
+    int rank = 0;                 // 0 standard, 1 hazard, 2 hellpay
+    bool endless = false;         // Overtime mode: beats forever
+};
+
+class World {
+public:
+    void init(const WorldConfig& cfg);
+    void tick(const Input* inputs);  // one input a seat
+
+    const Content& content() const { return *c_; }
+    const ContractDef& contract() const { return *k_; }
+    const ArenaDef& arena() const { return *a_; }
+    int players() const { return cfg_.players; }
+    u32 tickCount() const { return tick_; }
+    Phase phase() const { return phase_; }
+    int wave() const { return wave_; }
+    int waveCount() const { return k_->waveCount; }
+
+    Player& player(int s) { return p_[s]; }
+    const Player& player(int s) const { return p_[s]; }
+    const Enemy& enemy(int i) const { return e_[i]; }
+    const Projectile& projectile(int i) const { return pr_[i]; }
+    const Zone& zone(int i) const { return z_[i]; }
+    const Pickup& pickup(int i) const { return pk_[i]; }
+    int aliveCount() const { return alive_; }
+    int eventCount() const { return evCount_; }
+    const Event& event(int i) const { return ev_[i]; }
+
+    // The Sweep (GAME_DESIGN 3).
+    i32 quadrantTicks(int q) const { return quad_[q]; }
+    int quadrantSeat(int q) const { return quadSeat_[q]; }
+    i32 anchorX() const { return ax_; }
+    i32 anchorY() const { return ay_; }
+    int multiplierStep() const { return mult_; }
+    int sweeps() const { return sweeps_; }
+    i32 dropTicks() const { return dropTicks_; }
+    int insuranceLeft(int s) const { return p_[s].claims; }
+    i32 contractTicks() const { return fightTicks_; }
+    i32 bossHealthShare() const;     // the biggest health bar on screen, x256 (-1 none)
+    int bossKind() const;
+
+    u64 hash() const;
+    const WorldConfig& config() const { return cfg_; }
+    i32 threatSpent() const { return spent2_; }
+
+private:
+    friend struct WorldAccess;
+    // world.cpp
+    void emit(const Event& e);
+    void tickPlayers();
+    void tickPlayer(int s);
+    void tickPickups();
+    void tickSweep();
+    void tickContract();
+    void lightQuadrant(i32 x, i32 y, int seat);
+    void doSweep();
+    void hurtPlayer(int s, i32 dmg, i32 fromX, i32 fromY);
+    void giveScrap(int seat, i32 amount, i32 x, i32 y);
+    void dropPickup(PickKind k, i32 x, i32 y, i32 value, int powerup, CrateKind crate, int seat);
+    void applyPowerup(int pu, int seat);
+    void anchor();
+    bool blocked(i32 x, i32 y, i32 r) const;
+    void pushOut(i32& x, i32& y, i32 r) const;
+    // weapons.cpp
+    void fire(int s, i32 dt);
+    void tickProjectiles();
+    void tickZones();
+    void streamCone(int s, const WeaponDef& w, i32 dmg);
+    void arcChain(int s, const WeaponDef& w, i32 dmg);
+    int aimTarget(int s, u16 aim, u16 cone, i32 range) const;
+    void spawnProjectile(int s, int weapon, u16 a, i32 damage, bool crit);
+    void blast(i32 x, i32 y, i32 r, i32 dmg, i32 falloffQ8, i32 shove, int seat, bool hurtsHeroes, i32 heroDmg);
+    void startOvertime(int s);
+    void tickOvertime(int s);
+    void throwGadget(int s);
+    int addZone(ZoneKind k);
+    // enemies.cpp
+    int spawnEnemy(int kind, i32 x, i32 y, u16 affixes, bool elite, u8 arrival);
+    void tickEnemies();
+    void tickEnemy(int i, bool think);
+    void enemyAttack(int i);
+    void killEnemy(int i, int seat, i32 pushX, i32 pushY, bool lights);
+    void buildFlow(int field);
+    u16 flowDir(int field, i32 x, i32 y, bool& ok) const;
+    int nearestPlayer(i32 x, i32 y, i32* d2 = nullptr) const;
+    void separate();
+    void buildGrid();
+    void tickDirector();
+    void startBeat();
+    bool pickSpawn(const BeatDef& b, int kind, i32& x, i32& y, u8& arrival);
+    i32 damageScaleQ8() const;
+    i32 healthScaleQ8() const;
+    i32 seatScaleQ8() const;
+public:
+    // weapons.cpp: the one damage() (TECH_SPEC 3.2 step 5)
+    i32 damageEnemy(int i, i32 dmg, int seat, Status st, i32 fromX, i32 fromY, i32 shove, bool crit, bool blastDamage);
+
+private:
+    WorldConfig cfg_;
+    const Content* c_ = nullptr;
+    const ContractDef* k_ = nullptr;
+    const ArenaDef* a_ = nullptr;
+    SimRng rng_, dirRng_, dropRng_;
+    u32 tick_ = 0;
+    Phase phase_ = Phase::Drop;
+    i32 dropTicks_ = 0, fightTicks_ = 0;
+
+    Player p_[kMaxPlayers];
+    Enemy e_[kMaxEnemies];
+    Projectile pr_[kMaxProjectiles];
+    Zone z_[kMaxZones];
+    Pickup pk_[kMaxPickups];
+    Event ev_[kMaxEvents];
+    int evCount_ = 0;
+    int alive_ = 0;
+
+    // the Sweep
+    i32 quad_[4] = {};
+    int quadSeat_[4] = {-1, -1, -1, -1};
+    u8 quadSeats_ = 0;
+    i32 ax_ = 0, ay_ = 0;
+    int mult_ = 0;
+    i32 multDecay_ = 0;
+    int sweeps_ = 0;
+
+    // the director
+    int wave_ = 0, beat_ = 0;
+    i32 beatTick_ = 0;
+    i32 beatSpent2_ = 0;
+    i32 spent2_ = 0;
+    i32 breather_ = 0;
+    i32 quadEmpty_[4] = {};
+    int exactLeft_[2] = {}, eliteLeft_[2] = {};
+    struct Pending { i32 at; int kind; i32 x, y; u16 affixes; u8 elite, arrival; } pend_[64];
+    int pendCount_ = 0;
+    bool waveDone_ = false;
+
+    // flow fields: one a seat; rebuilt one a tick
+    u16 flow_[kMaxPlayers][kFlowW * kFlowH];
+    u8 solid_[kFlowW * kFlowH];
+    int flowNext_ = 0;
+    i32 flowX0_ = 0, flowY0_ = 0;
+    u16 queue_[kFlowW * kFlowH];
+
+    // the enemies' collision grid, 2 m cells
+    static constexpr int kGridW = 40, kGridH = 32;
+    i16 gridHead_[kGridW * kGridH];
+    i16 gridNext_[kMaxEnemies];
+};
+
+}  // namespace sq::sim

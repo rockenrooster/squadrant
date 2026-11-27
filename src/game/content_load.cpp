@@ -1,0 +1,490 @@
+#include "game/content_load.h"
+
+#include <cmath>
+#include <cstdio>
+#include <cstring>
+
+#include "content/assets.h"
+#include "core/log.h"
+#include "core/tuning.h"
+
+namespace sq {
+
+using namespace sim;
+
+namespace {
+
+bool g_ok = true;
+
+// float design numbers into the simulation's units (rounded once, here; the same float gives the same integer everywhere)
+i32 rnd(double v) { return i32(std::floor(v + 0.5)); }
+i32 metres(float m) { return rnd(double(m) * kOne); }
+i32 speedU(float mps) { return rnd(double(mps) * kOne / kTicksPerSecond); }
+i32 ticks(float s) { return rnd(double(s) * kTicksPerSecond); }
+i32 hp(float v) { return rnd(double(v) * kHp); }
+i32 q8(float v) { return rnd(double(v) * 256); }
+u16 angle(float deg) { return u16(rnd(double(deg) * 65536.0 / 360.0)); }
+
+int pick(const char* s, const char* const* names, int n, const char* where) {
+    if (s)
+        for (int i = 0; i < n; ++i)
+            if (!std::strcmp(s, names[i])) return i;
+    SQ_ERR("content: %s: %s is not in the vocabulary", where, s ? s : "(none)");
+    g_ok = false;
+    return 0;
+}
+
+const char* kPatterns[] = {"single", "burst", "auto", "spin-up", "alternate", "fan", "flat-row", "charge-release", "beam", "spray",
+                           "lob", "place", "melee-arc", "orbit", "salvo"};
+const char* kProjs[] = {"bullet", "slug", "pellet", "nail", "rocket", "grenade", "bomblet-line", "mortar", "flame", "jet", "fog", "pool",
+                        "arc", "beam", "rail", "orb", "disc", "returning", "seeker", "foam", "harpoon", "singularity", "wall", "strike"};
+const char* kStatuses[] = {"burn", "shock", "acid", "frost", "mark", "stagger", "pin", "shrunk", "foamed", "gilded"};
+const char* kMoves[] = {"chase", "flank", "keep-range", "orbit", "charge", "leap", "burrow", "fly", "dive", "slide", "roll", "phase",
+                        "rooted", "pack", "guard", "shun-light", "seek-light", "flee"};
+const char* kAtks[] = {"none", "bite", "spit", "lob", "burst", "slam", "beam", "tether", "grab", "spawn", "hatch", "aura", "heal", "shield",
+                       "reflect", "cloud", "trail", "split", "clone", "mark", "push", "pull", "mine", "charge"};
+const char* kDefs[] = {"none", "front-armour", "curl", "parry", "invisible", "immune-while", "linked-regeneration", "bubble"};
+const char* kShapes[] = {"trickle", "build", "peak", "ambush", "siege"};
+const char* kMissions[] = {"sweep", "hold", "haul", "hunt", "nest", "salvage", "blackout", "rush", "last-call", "boss", "payday"};
+const char* kTeles[] = {"none", "disc", "line", "ring"};
+const char* kAffixes[] = {"armoured", "volatile", "swift", "regenerating", "splitting", "shielded", "magnetic", "frenzied", "vampiric",
+                          "giant", "phasing", "commanding"};
+const char* kQuads[] = {"up", "right", "down", "left"};
+const char* kOvertimes[] = {"none", "lockdown", "live_wire", "backdraft", "site_clearance", "triage", "overbuild", "dead_air", "bonus_round"};
+
+void copyId(char* dst, int n, const char* src) { std::snprintf(dst, size_t(n), "%s", src ? src : ""); }
+
+void loadTuning(Tuning& t) {
+    t.runSpeed = speedU(tun("hero.runSpeed"));
+    t.accelTicks = maxv(1, ticks(tun("hero.accelSeconds")));
+    t.stopTicks = maxv(1, ticks(tun("hero.stopSeconds")));
+    t.heroRadius = metres(tun("hero.radius"));
+    t.health = hp(tun("hero.health"));
+    t.shield = hp(tun("hero.shield"));
+    t.shieldRegen = rnd(double(tun("hero.shieldRegenPerSecond")) * kHp / kTicksPerSecond);
+    t.shieldDelay = ticks(tun("hero.shieldDelay"));
+    t.dashDist = metres(tun("hero.dashMetres"));
+    t.dashTicks = maxv(1, ticks(tun("hero.dashSeconds")));
+    t.dashSafeTicks = ticks(tun("hero.dashSafeSeconds"));
+    t.dashCharges = rnd(tun("hero.dashCharges"));
+    t.dashRecharge = ticks(tun("hero.dashRechargeSeconds"));
+    t.aimTurn = rnd(double(tun("hero.aimTurnDegreesPerSecond")) * 65536.0 / 360.0 / kTicksPerSecond);
+    t.aimHelpCone = angle(tun("hero.aimHelpConeDegrees"));
+    t.aimHelpBend = angle(tun("hero.aimHelpBendDegrees"));
+    t.autoFireRange = metres(tun("hero.autoFireRange"));
+    t.ventTicks = ticks(tun("hero.ventSeconds"));
+    t.gadgetThrow = metres(tun("hero.gadgetThrowMetres"));
+    t.pickupRadius = metres(tun("hero.pickupRadius"));
+    t.magnetRadius = metres(tun("hero.scrapMagnetRadius"));
+    t.sweepWindow = ticks(tun("sweep.windowSeconds"));
+    t.swShockR = metres(tun("sweep.shockwaveMetres"));
+    t.swShockDmg = hp(tun("sweep.shockwaveDamage"));
+    t.swKnock = metres(tun("sweep.shockwaveKnockback"));
+    t.sqShockR = metres(tun("sweep.squaredMetres"));
+    t.sqShockDmg = hp(tun("sweep.squaredDamage"));
+    for (int k = 0; k < 7; ++k) t.multSteps[k] = rnd(tunf(1, "sweep.multiplierSteps.%d", k));
+    t.multDecay = ticks(tun("sweep.multiplierDecaySeconds"));
+    t.swOvertime = q8(tun("sweep.overtime"));
+    t.sqOvertime = q8(tun("sweep.overtimeSquared"));
+    t.swShieldGain = hp(tun("sweep.shieldGain"));
+    t.otMax = q8(tun("overtime.max"));
+    t.otPerKill = q8(tun("overtime.perKill"));
+    t.otPerElite = q8(tun("overtime.perElite"));
+    t.aliveCap[0] = rnd(tun("director.aliveCap.low"));
+    t.aliveCap[1] = rnd(tun("director.aliveCap.medium"));
+    t.aliveCap[2] = rnd(tun("director.aliveCap.high"));
+    t.minSpawnDist = metres(tun("director.minSpawnDistance"));
+    t.emptyQuadTicks = ticks(tun("director.emptyQuadrantSeconds"));
+    t.breatherTicks = ticks(tun("director.breatherSeconds"));
+    t.breatherCrateQ8 = q8(tun("director.breatherCrateChance"));
+    t.spawnLead = rnd(tun("director.spawnLeadTicks"));
+    t.eliteInPlaceOf = rnd(tun("director.eliteInPlaceOf"));
+    t.farThink = metres(tun("director.farThinkMetres"));
+    t.eliteHealthQ8 = q8(tun("elite.healthTimes"));
+    t.eliteScrap = rnd(tun("elite.scrapTimes"));
+    t.eliteModQ8 = q8(tun("elite.modChance"));
+    for (int k = 0; k < 4; ++k) {
+        t.threatScaleQ8[k] = q8(tunf(1, "coop.threatScale.%d", k));
+        t.bossHealthQ8[k] = q8(tunf(1, "coop.bossHealthScale.%d", k));
+        t.crateScaleQ8[k] = q8(tunf(1, "coop.crateScale.%d", k));
+    }
+    t.crawlSpeed = speedU(tun("coop.crawlSpeed"));
+    t.bleedTicks = ticks(tun("coop.bleedOutSeconds"));
+    t.reviveTicks = ticks(tun("coop.reviveSeconds"));
+    t.reviveRadius = metres(tun("coop.reviveRadius"));
+    t.reviveHealth = hp(tun("coop.reviveHealth"));
+    t.reviveSafeTicks = ticks(tun("coop.reviveSafeSeconds"));
+    t.podReturnHealth = hp(tun("coop.podReturnHealth"));
+    t.insuranceClaims = rnd(tun("coop.insuranceClaims"));
+    t.insuranceTicks = ticks(tun("coop.insuranceSeconds"));
+    t.insuranceKnock = metres(tun("coop.insuranceKnockback"));
+    t.healthGrowthQ16 = rnd(double(tun("difficulty.healthGrowth")) * 65536);
+    t.damageGrowthQ16 = rnd(double(tun("difficulty.damageGrowth")) * 65536);
+    t.burnDps = hp(tun("statuses.burn.damagePerSecond"));
+    t.burnTicks = ticks(tun("statuses.burn.seconds"));
+    t.shockStun = ticks(tun("statuses.shock.stunSeconds"));
+    t.shockJumpRange = metres(tun("statuses.shock.jumpMetres"));
+    t.shockJumpQ8 = q8(tun("statuses.shock.jumpDamageShare"));
+    t.healthPack = hp(tun("pickups.healthPack"));
+    t.heavyAmmoQ8 = q8(tun("pickups.heavyAmmoShare"));
+    t.powerupTicks = ticks(tun("pickups.powerupSeconds"));
+    t.critChanceQ8 = q8(tun("feel.critChance"));
+    t.critTimesQ8 = q8(tun("feel.critTimes"));
+    t.scrapPerThreat = rnd(tun("economy.scrapPerThreat"));
+    // the affixes P2 uses (design/affixes.json)
+    t.armouredArc = angle(tun("affixes.0.frontArcDegrees", 140));
+    t.armouredQ8 = q8(tun("affixes.0.damageTimes", 0.5f));
+    t.volatileRadius = metres(tun("affixes.1.onDeath.blastRadius", 4));
+    t.volatileDamage = hp(tun("affixes.1.onDeath.damage", 30));
+    t.volatileTicks = ticks(tun("affixes.1.onDeath.telegraphSeconds", 0.5f));
+    t.swiftQ8 = q8(tun("affixes.2.speedTimes", 1.5f));
+}
+
+Telegraph tele(const char* base) {
+    const char* k = textf("%s.kind", base);
+    return k ? Telegraph(pick(k, kTeles, countOf(kTeles), base)) : Telegraph::None;
+}
+
+void loadWeapon(int i, WeaponDef& w) {
+    char where[48];
+    std::snprintf(where, sizeof where, "weapons.%d", i);
+    copyId(w.id, sizeof w.id, textf("weapons.%d.id", i));
+    w.heavy = std::strcmp(textf("weapons.%d.slot", i) ? textf("weapons.%d.slot", i) : "", "heavy") == 0;
+    w.pattern = Pattern(pick(textf("weapons.%d.pattern.kind", i), kPatterns, countOf(kPatterns), where));
+    w.proj = Proj(pick(textf("weapons.%d.projectile.kind", i), kProjs, countOf(kProjs), where));
+    const char* st = textf("weapons.%d.projectile.status", i);
+    w.status = st ? Status(pick(st, kStatuses, countOf(kStatuses), where)) : Status::None;
+    const float rate = tunf(1, "weapons.%d.pattern.rate", i);
+    w.periodQ8 = rnd(double(kTicksPerSecond) * 256 / double(maxv(rate, 0.01f)));
+    w.count = rnd(tunf(1, "weapons.%d.pattern.count", i));
+    w.spread = angle(tunf(0, "weapons.%d.projectile.spreadDegrees", i));
+    w.cone = angle(tunf(tunf(0, "weapons.%d.pattern.angleDegrees", i), "weapons.%d.pattern.coneDegrees", i));
+    w.damage = hp(tunf(0, "weapons.%d.projectile.damage", i));
+    w.dps = hp(tunf(0, "weapons.%d.projectile.damagePerSecond", i));
+    w.speed = speedU(tunf(0, "weapons.%d.projectile.speed", i));
+    w.accel = rnd(double(tunf(0, "weapons.%d.projectile.accel", i)) * kOne / (kTicksPerSecond * kTicksPerSecond));
+    w.range = metres(tunf(tunf(10, "weapons.%d.pattern.range", i), "weapons.%d.projectile.range", i));
+    w.radius = metres(tunf(0.1f, "weapons.%d.projectile.radius", i));
+    w.blast = metres(tunf(0, "weapons.%d.projectile.blastMetres", i));
+    w.blastFalloffQ8 = q8(tunf(0, "weapons.%d.projectile.blastFalloff", i));
+    w.shove = metres(tunf(0, "weapons.%d.projectile.shoveMetres", i));
+    w.spinUpTicks = ticks(tunf(0, "weapons.%d.pattern.spinUpSeconds", i));
+    w.spinDownTicks = ticks(tunf(0, "weapons.%d.pattern.spinDownSeconds", i));
+    w.applyTicks = maxv(1, rnd(kTicksPerSecond / double(maxv(tunf(10, "weapons.%d.pattern.ticksPerSecond", i), 1.0f))));
+    w.heatPerTick = rnd(double(tunf(0, "weapons.%d.heat.perSecond", i)) * 65536 / kTicksPerSecond);
+    w.coolPerTick = rnd(double(tunf(0, "weapons.%d.heat.coolPerSecond", i)) * 65536 / kTicksPerSecond);
+    w.ammo = rnd(tunf(0, "weapons.%d.ammo", i));
+    w.moveQ8 = q8(tunf(1, "weapons.%d.moveSpeed", i));
+    w.chains = rnd(tunf(0, "weapons.%d.projectile.chains", i));
+    w.chainRange = metres(tunf(0, "weapons.%d.projectile.chainMetres", i));
+    w.aimHelp = tunf(0, "weapons.%d.aimHelp", i) > 0.5f;
+    w.pierces = tunf(0, "weapons.%d.projectile.pierces", i) > 0.5f;
+    w.sharedDamage = tunf(0, "weapons.%d.projectile.sharedDamage", i) > 0.5f;
+    w.statusEveryTicks = ticks(tunf(0, "weapons.%d.projectile.statusEverySeconds", i));
+}
+
+void loadAttack(const char* base, AttackDef& a) {
+    a.verb = Atk(pick(textf("%s.verb", base), kAtks, countOf(kAtks), base));
+    a.damage = hp(tunf(0, "%s.damage", base));
+    a.range = metres(tunf(0, "%s.range", base));
+    a.radius = metres(tunf(0, "%s.radius", base));
+    a.width = metres(tunf(0, "%s.width", base));
+    a.speed = speedU(tunf(0, "%s.speed", base));
+    a.windup = ticks(tunf(0, "%s.windup", base));
+    a.cooldown = ticks(tunf(0, "%s.cooldown", base));
+    a.trigger = metres(tunf(0, "%s.trigger", base));
+    a.flight = ticks(tunf(0, "%s.flightSeconds", base));
+    a.stunAfter = ticks(tunf(0, "%s.stunnedAfterSeconds", base));
+    char tb[96];
+    std::snprintf(tb, sizeof tb, "%s.telegraph", base);
+    a.tele = tele(tb);
+    a.teleRadius = metres(tunf(0, "%s.telegraph.radius", base));
+    a.teleLength = metres(tunf(0, "%s.telegraph.length", base));
+    a.teleWidth = metres(tunf(0, "%s.telegraph.width", base));
+    a.poolRadius = metres(tunf(0, "%s.pool.radius", base));
+    a.poolTicks = ticks(tunf(0, "%s.pool.seconds", base));
+    a.poolDps = hp(tunf(0, "%s.pool.damagePerSecond", base));
+    a.diesAfter = tunf(0, "%s.diesAfter", base) > 0.5f;
+    const char* on = textf("%s.on", base);
+    a.onLanding = on && !std::strcmp(on, "landing");
+}
+
+void loadEnemy(int i, EnemyDef& e) {
+    char where[48];
+    std::snprintf(where, sizeof where, "enemies.%d", i);
+    copyId(e.id, sizeof e.id, textf("enemies.%d.id", i));
+    e.health = hp(tunf(10, "enemies.%d.health", i));
+    e.speed = speedU(tunf(3, "enemies.%d.speed", i));
+    e.radius = metres(tunf(0.5f, "enemies.%d.radius", i));
+    e.cost2 = rnd(double(tunf(1, "enemies.%d.cost", i)) * 2);
+    const float sc = tunf(1, "enemies.%d.scale", i);
+    e.scaleLoQ8 = q8(sc * tunf(1, "enemies.%d.scaleJitter.0", i));
+    e.scaleHiQ8 = q8(sc * tunf(1, "enemies.%d.scaleJitter.1", i));
+    const char* size = textf("enemies.%d.size", i);
+    e.large = size && !std::strcmp(size, "large");
+    e.healthBar = tunf(0, "enemies.%d.healthBar", i) > 0.5f;
+    for (int k = 0; k < 4; ++k) {
+        const char* a = textf("enemies.%d.arrival.%d", i, k);
+        if (!a) break;
+        if (!std::strcmp(a, "burrow")) e.arrivalBurrow = 1;
+        if (!std::strcmp(a, "edge")) e.arrivalEdge = 1;
+    }
+    if (!e.arrivalBurrow && !e.arrivalEdge) e.arrivalEdge = 1;
+    char base[64];
+    std::snprintf(base, sizeof base, "enemies.%d.move", i);
+    e.move = Move(pick(textf("%s.verb", base), kMoves, countOf(kMoves), base));
+    e.turn = rnd(double(tunf(360, "%s.turnDegreesPerSecond", base)) * 65536.0 / 360.0 / kTicksPerSecond);
+    e.keepRange = metres(tunf(0, "%s.range", base));
+    e.keepBand = metres(tunf(1, "%s.band", base));
+    e.leapRange = e.keepRange;
+    e.leapFlight = ticks(tunf(0.7f, "%s.flightSeconds", base));
+    e.leapCooldown = ticks(tunf(3, "%s.cooldown", base));
+    char tb[96];
+    std::snprintf(tb, sizeof tb, "%s.telegraph", base);
+    e.leapTele = tele(tb);
+    e.leapTeleRadius = metres(tunf(0, "%s.telegraph.radius", base));
+    e.attackCount = 0;
+    for (int k = 0; k < 2; ++k) {
+        std::snprintf(base, sizeof base, "enemies.%d.attacks.%d", i, k);
+        if (!textf("%s.verb", base)) break;
+        loadAttack(base, e.attacks[k]);
+        ++e.attackCount;
+    }
+    std::snprintf(base, sizeof base, "enemies.%d.defence", i);
+    const char* dv = textf("%s.verb", base);
+    e.defence = dv ? Def(pick(dv, kDefs, countOf(kDefs), base)) : Def::None;
+    e.defenceArc = angle(tunf(0, "%s.arcDegrees", base));
+    e.defenceTimesQ8 = q8(tunf(1, "%s.damageTimes", base));
+    e.deathBlastRadius = metres(tunf(0, "enemies.%d.onDeath.unlessSwelling.blast.radius", i));
+    e.deathBlastEnemies = hp(tunf(0, "enemies.%d.onDeath.unlessSwelling.blast.damageToEnemies", i));
+    e.deathBlastHeroes = hp(tunf(0, "enemies.%d.onDeath.unlessSwelling.blast.damageToHeroes", i));
+    e.scrap = rnd(tunf(1, "enemies.%d.scrap", i));
+}
+
+u8 quadMask(const char* base) {
+    u8 m = 0;
+    for (int k = 0; k < 4; ++k) {
+        const char* q = textf("%s.%d", base, k);
+        if (!q) break;
+        m |= u8(1 << pick(q, kQuads, 4, base));
+    }
+    return m ? m : 15;
+}
+
+// "contracts.0.waves.1.beats.0.mix." walked by name: enemy id -> weight
+template <typename F>
+void walkPrefix(const char* prefix, F f) {
+    const size_t n = std::strlen(prefix);
+    for (int i = tunLowerBound(prefix); i < tuningCount(); ++i) {
+        const char* name = tunNameAt(i);
+        if (std::strncmp(name, prefix, n) != 0) break;
+        f(name + n, tunValueAt(i));
+    }
+}
+
+void loadContract(const Content& c, int i, ContractDef& k) {
+    char where[48];
+    std::snprintf(where, sizeof where, "contracts.%d", i);
+    copyId(k.id, sizeof k.id, textf("contracts.%d.id", i));
+    k.world = rnd(tunf(1, "contracts.%d.world", i));
+    k.number = rnd(tunf(1, "contracts.%d.number", i));
+    k.index = rnd(tunf(1, "contracts.%d.index", i));
+    k.type = Mission(pick(textf("contracts.%d.type", i), kMissions, countOf(kMissions), where));
+    const char* arena = textf("contracts.%d.arena", i);
+    k.arena = 0;
+    for (int a = 0; a < c.arenaCount; ++a)
+        if (arena && !std::strcmp(c.arenas[a].id, arena)) k.arena = a;
+    k.parTicks = ticks(tunf(240, "contracts.%d.par", i));
+    k.sweepsForStar = rnd(tunf(2, "contracts.%d.sweepsForStar", i));
+    k.kitPrimary = weaponIndex(c, textf("contracts.%d.kit.primary", i));
+    k.kitHeavy = weaponIndex(c, textf("contracts.%d.kit.heavy", i));
+    k.kitGadget = 0;
+    k.kitSuit = 0;
+    const char* gid = textf("contracts.%d.kit.gadget", i);
+    const char* sid = textf("contracts.%d.kit.suit", i);
+    for (int g = 0; g < c.gadgetCount; ++g)
+        if (gid && !std::strcmp(c.gadgets[g].id, gid)) k.kitGadget = g;
+    for (int s = 0; s < c.suitCount; ++s)
+        if (sid && !std::strcmp(c.suits[s].id, sid)) k.kitSuit = s;
+    k.guideLines = tunf(0, "contracts.%d.firstTime.guideLines", i) > 0.5f;
+    k.waveCount = 0;
+    for (int w = 0; w < kMaxWaves; ++w) {
+        if (!tunHasf("contracts.%d.waves.%d.beats.0.seconds", i, w)) break;
+        WaveDef& wd = k.waves[w];
+        wd = WaveDef{};
+        const char* crate = textf("contracts.%d.waves.%d.crate", i, w);
+        wd.crate = !crate ? CrateKind::None
+                          : (!std::strcmp(crate, "heavy_ammo") ? CrateKind::HeavyAmmo
+                                                                : (!std::strcmp(crate, "powerup") ? CrateKind::Powerup : CrateKind::Health));
+        for (int b = 0; b < kMaxBeats; ++b) {
+            char base[64];
+            std::snprintf(base, sizeof base, "contracts.%d.waves.%d.beats.%d", i, w, b);
+            if (!tunHasf("%s.seconds", base)) break;
+            BeatDef& bd = wd.beats[wd.beatCount++];
+            bd = BeatDef{};
+            bd.shape = Shape(pick(textf("%s.shape", base), kShapes, countOf(kShapes), base));
+            bd.ticks = ticks(tunf(10, "%s.seconds", base));
+            bd.budget2 = rnd(double(tunf(10, "%s.budget", base)) * 2);
+            char fromBase[80];
+            std::snprintf(fromBase, sizeof fromBase, "%s.from", base);
+            bd.fromMask = quadMask(fromBase);
+            char px[80];
+            std::snprintf(px, sizeof px, "%s.mix.", base);
+            walkPrefix(px, [&](const char* id, float v) {
+                if (bd.mixCount < kMaxMix) bd.mix[bd.mixCount++] = {enemyIndex(c, id), rnd(v)};
+            });
+            std::snprintf(px, sizeof px, "%s.elites.", base);
+            walkPrefix(px, [&](const char* id, float v) {
+                if (bd.eliteCount < 2) bd.elites[bd.eliteCount++] = {enemyIndex(c, id), rnd(v)};
+            });
+            std::snprintf(px, sizeof px, "%s.exactly.", base);
+            walkPrefix(px, [&](const char* id, float v) {
+                if (bd.exactCount < 2) bd.exactly[bd.exactCount++] = {enemyIndex(c, id), rnd(v)};
+            });
+            for (int a = 0; a < 2; ++a) {
+                const char* af = textf("%s.eliteAffixes.%d", base, a);
+                if (!af) break;
+                bd.eliteAffixes |= u16(1 << pick(af, kAffixes, countOf(kAffixes), base));
+            }
+            for (int m = 0; m < bd.mixCount; ++m)
+                if (bd.mix[m].kind < 0) g_ok = false;
+        }
+        ++k.waveCount;
+    }
+    if (k.waveCount == 0) {
+        SQ_ERR("content: %s has no waves", where);
+        g_ok = false;
+    }
+}
+
+void loadHero(int i, HeroDef& h) {
+    char where[48];
+    std::snprintf(where, sizeof where, "heroes.%d", i);
+    copyId(h.id, sizeof h.id, textf("heroes.%d.id", i));
+    h.rank = rnd(tunf(1, "heroes.%d.rank", i));
+    h.shield = hp(tunf(0, "heroes.%d.shield", i));
+    h.overtime = OvertimeKind(pick(textf("heroes.%d.overtime.id", i), kOvertimes, countOf(kOvertimes), where));
+    h.otTicks = ticks(tunf(8, "heroes.%d.overtime.seconds", i));
+    h.otRadius = metres(tunf(tunf(0, "heroes.%d.overtime.maxRadius", i), "heroes.%d.overtime.radius", i));
+    h.otDamage = hp(tunf(tunf(tunf(tunf(0, "heroes.%d.overtime.healPerSecond", i), "heroes.%d.overtime.panelHealth", i),
+                              "heroes.%d.overtime.damagePerSecond", i),
+                         "heroes.%d.overtime.damage", i));
+    h.otWidth = metres(tunf(0, "heroes.%d.overtime.widthMetres", i));
+    h.otCount = rnd(tunf(tunf(1, "heroes.%d.overtime.panels", i), "heroes.%d.overtime.strikes", i));
+    h.otRate = rnd(tunf(4, "heroes.%d.overtime.ticksPerSecond", i));
+    h.dashKnocksSmall = tunf(0, "heroes.%d.passive.dashKnocksDownSmall", i) > 0.5f;
+    h.immuneOwnBlast = tunf(0, "heroes.%d.passive.immuneToOwnBlasts", i) > 0.5f;
+    h.voltEvery = rnd(tunf(0, "heroes.%d.passive.everyKills", i));
+    h.voltArcDamage = hp(tunf(0, "heroes.%d.passive.arcDamage", i));
+    h.voltArcTargets = rnd(tunf(0, "heroes.%d.passive.arcTargets", i));
+    h.voltArcRange = metres(tunf(0, "heroes.%d.passive.arcMetres", i));
+    h.burnTimesQ8 = q8(tunf(1, "heroes.%d.passive.burnSecondsTimes", i));
+    h.dashFlameTicks = ticks(tunf(0, "heroes.%d.passive.dashFlameSeconds", i));
+    h.blastTimesQ8 = q8(tunf(1, "heroes.%d.passive.blastRadiusTimes", i));
+    h.reviveTimesQ8 = q8(tunf(1, "heroes.%d.passive.reviveSecondsTimes", i));
+    h.firstShotTimesQ8 = q8(tunf(1, "heroes.%d.passive.firstShotTimes", i));
+    h.quietTicks = ticks(tunf(0, "heroes.%d.passive.quietSeconds", i));
+    h.gadgetCdQ8 = q8(tunf(1, "heroes.%d.passive.gadgetCooldownTimes", i));
+}
+
+}  // namespace
+
+int weaponIndex(const Content& c, const char* id) {
+    if (id)
+        for (int i = 0; i < c.weaponCount; ++i)
+            if (!std::strcmp(c.weapons[i].id, id)) return i;
+    return -1;
+}
+int enemyIndex(const Content& c, const char* id) {
+    if (id)
+        for (int i = 0; i < c.enemyCount; ++i)
+            if (!std::strcmp(c.enemies[i].id, id)) return i;
+    if (id) SQ_ERR("content: no enemy %s", id);
+    return -1;
+}
+int contractIndex(const Content& c, const char* id) {
+    if (id)
+        for (int i = 0; i < c.contractCount; ++i)
+            if (!std::strcmp(c.contracts[i].id, id)) return i;
+    return -1;
+}
+
+bool loadContent(const Pack& pack, Content& c) {
+    g_ok = true;
+    loadTuning(c.t);
+    c.arenaCount = 0;
+    for (int i = 0; i < pack.count() && c.arenaCount < kMaxArenas; ++i) {
+        const char* n = pack.name(i);
+        if (std::strncmp(n, "arena/", 6) != 0) continue;
+        ArenaView v;
+        if (!parseArena(pack.find(n), v, n)) return false;
+        ArenaDef& a = c.arenas[c.arenaCount++];
+        a = ArenaDef{};
+        copyId(a.id, sizeof a.id, n + 6);
+        a.sizeX = metres(v.sizeX);
+        a.sizeY = metres(v.sizeY);
+        a.podX = metres(v.podX);
+        a.podY = metres(v.podY);
+        for (int b = 0; b < v.blockers && a.blockerCount < kMaxBlockers; ++b) {
+            const ArenaBlocker bl = v.blocker(b);
+            a.blockers[a.blockerCount++] = {u8(bl.kind), metres(bl.x), metres(bl.y), metres(bl.a), metres(bl.b),
+                                            u16(rnd(double(bl.yaw) * 65536.0 / 6.283185307179586))};
+        }
+        for (int s = 0; s < v.spawners && a.spawnerCount < kMaxSpawners; ++s) {
+            const ArenaSpawner sp = v.spawner(s);
+            a.spawners[a.spawnerCount++] = {u8(sp.kind), metres(sp.x), metres(sp.y), u8(sp.quadrant)};
+        }
+    }
+    c.weaponCount = 0;
+    while (c.weaponCount < kMaxWeapons && textf("weapons.%d.id", c.weaponCount)) loadWeapon(c.weaponCount, c.weapons[c.weaponCount]), ++c.weaponCount;
+    c.enemyCount = 0;
+    while (c.enemyCount < kMaxEnemyKinds && textf("enemies.%d.id", c.enemyCount)) loadEnemy(c.enemyCount, c.enemies[c.enemyCount]), ++c.enemyCount;
+    c.heroCount = 0;
+    while (c.heroCount < kMaxHeroes && textf("heroes.%d.id", c.heroCount)) loadHero(c.heroCount, c.heroes[c.heroCount]), ++c.heroCount;
+    c.powerupCount = 0;
+    while (c.powerupCount < kMaxPowerups && textf("powerups.%d.id", c.powerupCount)) {
+        const int i = c.powerupCount;
+        PowerupDef& p = c.powerups[c.powerupCount++];
+        copyId(p.id, sizeof p.id, textf("powerups.%d.id", i));
+        p.ticks = ticks(tunf(tun("pickups.powerupSeconds"), "powerups.%d.seconds", i));
+        p.fireRateQ8 = q8(tunf(1, "powerups.%d.effect.fireRateTimes", i));
+        p.absorb = hp(tunf(0, "powerups.%d.effect.absorb", i));
+        p.nuke = tunf(0, "powerups.%d.effect.killOrdinaryOnScreen", i) > 0.5f;
+        p.nukeEliteShareQ8 = q8(tunf(0, "powerups.%d.effect.eliteHealthShare", i));
+    }
+    c.gadgetCount = 0;
+    while (c.gadgetCount < kMaxGadgets && textf("gadgets.%d.id", c.gadgetCount)) {
+        const int i = c.gadgetCount;
+        GadgetDef& g = c.gadgets[c.gadgetCount++];
+        copyId(g.id, sizeof g.id, textf("gadgets.%d.id", i));
+        g.cooldownTicks = ticks(tunf(10, "gadgets.%d.cooldown", i));
+        g.flightTicks = ticks(tunf(0.6f, "gadgets.%d.throw.flightSeconds", i));
+        g.fuseTicks = ticks(tunf(0.5f, "gadgets.%d.throw.fuseSeconds", i));
+        g.bounces = rnd(tunf(0, "gadgets.%d.throw.bounces", i));
+        g.damage = hp(tunf(0, "gadgets.%d.blast.damage", i));
+        g.radius = metres(tunf(3, "gadgets.%d.blast.radius", i));
+        g.falloffQ8 = q8(tunf(0, "gadgets.%d.blast.falloff", i));
+        g.shove = metres(tunf(0, "gadgets.%d.blast.shoveMetres", i));
+    }
+    c.suitCount = 0;
+    while (c.suitCount < kMaxSuits && textf("suits.%d.id", c.suitCount)) {
+        const int i = c.suitCount;
+        SuitDef& s = c.suits[c.suitCount++];
+        copyId(s.id, sizeof s.id, textf("suits.%d.id", i));
+        s.health = hp(tunf(100, "suits.%d.health", i));
+        s.shield = hp(tunf(50, "suits.%d.shield", i));
+        s.speedQ8 = q8(tunf(1, "suits.%d.speedTimes", i));
+    }
+    c.contractCount = 0;
+    while (c.contractCount < kMaxContracts && textf("contracts.%d.id", c.contractCount))
+        loadContract(c, c.contractCount, c.contracts[c.contractCount]), ++c.contractCount;
+    if (!c.weaponCount || !c.enemyCount || !c.heroCount || !c.contractCount || !c.arenaCount || !c.suitCount || !c.gadgetCount) {
+        SQ_ERR("content: a table is empty");
+        g_ok = false;
+    }
+    SQ_LOG("content: %d weapons, %d enemies, %d heroes, %d contracts, %d arenas, %d power-ups", c.weaponCount, c.enemyCount, c.heroCount,
+           c.contractCount, c.arenaCount, c.powerupCount);
+    return g_ok;
+}
+
+}  // namespace sq

@@ -1,0 +1,194 @@
+// squadrant_headless: the simulation with no window (TECH_SPEC 2, 3.5, 10.3).
+//   squadrant_headless [--pack x.sqpack] --sim bake [--contract 1.1] [--policy careful|novice|reckless] [--seeds 10]
+//                      [--players 1] [--rank 0]
+//   squadrant_headless --sim determinism      two runs of the same seed must hash the same every 600 ticks
+//   squadrant_headless --sim soak [--minutes 10]   contracts back to back: no allocation, the cap never exceeded
+//   squadrant_headless --sim stress           four reckless bots, the cap raised to 192: the tick's time
+//   squadrant_headless --sim hash [--ticks 3600] [--seed 7]   prints the world's hash (sim_hash)
+#include <algorithm>
+#include <chrono>
+#include <cstdio>
+#include <cstdlib>
+#include <cstring>
+#include <memory>
+
+#include "content/pack.h"
+#include "core/log.h"
+#include "core/tuning.h"
+#include "game/content_load.h"
+#include "sim/bot.h"
+#include "sim/world.h"
+
+using namespace sq;
+using namespace sq::sim;
+
+namespace {
+
+const char* arg(int argc, char** argv, const char* name, const char* fallback) {
+    for (int i = 1; i + 1 < argc; ++i)
+        if (!std::strcmp(argv[i], name)) return argv[i + 1];
+    return fallback;
+}
+
+struct Run {
+    bool finished = false;
+    int ticks = 0, downs = 0, bledOut = 0, sweeps = 0, peakAlive = 0, kills = 0;
+    i32 damageTaken = 0;
+    u64 hash = 0;
+};
+
+Run play(const Content& c, int contract, int players, BotPolicy policy, u64 seed, int rank, int maxTicks, int tier, u64* hashes,
+         int hashEvery) {
+    static World w;
+    WorldConfig cfg;
+    cfg.content = &c;
+    cfg.contract = contract;
+    cfg.players = players;
+    cfg.seed = seed;
+    cfg.rank = rank;
+    cfg.tier = tier;
+    for (int s = 0; s < 4; ++s) cfg.hero[s] = s % c.heroCount;
+    w.init(cfg);
+    Bot bots[4];
+    for (int s = 0; s < players; ++s) bots[s].init(s, policy, seed);
+    Run r;
+    Input in[4];
+    i32 lastHealth[4] = {};
+    for (int s = 0; s < players; ++s) lastHealth[s] = w.player(s).health + w.player(s).shield;
+    int h = 0;
+    while (w.phase() != Phase::Done && w.phase() != Phase::Failed && r.ticks < maxTicks) {
+        for (int s = 0; s < players; ++s) in[s] = bots[s].think(w);
+        w.tick(in);
+        ++r.ticks;
+        r.peakAlive = maxv(r.peakAlive, w.aliveCount());
+        for (int k = 0; k < w.eventCount(); ++k) {
+            const Event& e = w.event(k);
+            if (e.type == Ev::HeroDown) ++r.downs;
+            if (e.type == Ev::HeroHurt) r.damageTaken += e.value;
+            if (e.type == Ev::Kill) ++r.kills;
+        }
+        if (hashes && hashEvery > 0 && r.ticks % hashEvery == 0) hashes[h++] = w.hash();
+    }
+    for (int s = 0; s < players; ++s) r.bledOut += w.player(s).state == PState::BledOut;
+    (void)lastHealth;
+    r.finished = w.phase() == Phase::Done;
+    r.sweeps = w.sweeps();
+    r.hash = w.hash();
+    return r;
+}
+
+}  // namespace
+
+int main(int argc, char** argv) {
+    const char* packPath = arg(argc, argv, "--pack", "build/desktop-dev/squadrant.sqpack");
+    FILE* f = std::fopen(packPath, "rb");
+    if (!f) {
+        std::fprintf(stderr, "headless: cannot read %s\n", packPath);
+        return 1;
+    }
+    std::fseek(f, 0, SEEK_END);
+    const long n = std::ftell(f);
+    std::fseek(f, 0, SEEK_SET);
+    u8* data = static_cast<u8*>(std::malloc(size_t(n)));
+    if (std::fread(data, 1, size_t(n), f) != size_t(n)) return 1;
+    std::fclose(f);
+    Pack pack;
+    if (!pack.open(data, u64(n))) return 1;
+    const PackEntry t = pack.find("tuning"), tx = pack.find("text");
+    if (!tuningLoad(t.data, t.size) || !textLoad(tx.data, tx.size)) return 1;
+    static Content c;
+    if (!loadContent(pack, c)) return 1;
+    const char* mode = arg(argc, argv, "--sim", "bake");
+    const char* pol = arg(argc, argv, "--policy", "careful");
+    const BotPolicy policy = !std::strcmp(pol, "novice") ? BotPolicy::Novice : (!std::strcmp(pol, "reckless") ? BotPolicy::Reckless : BotPolicy::Careful);
+    const int contract = maxv(0, contractIndex(c, arg(argc, argv, "--contract", "1.1")));
+    const int players = clampv(std::atoi(arg(argc, argv, "--players", "1")), 1, 4);
+    const int rank = std::atoi(arg(argc, argv, "--rank", "0"));
+    const int maxTicks = 60 * 60 * 15;
+
+    if (!std::strcmp(mode, "bake")) {
+        const int seeds = maxv(1, std::atoi(arg(argc, argv, "--seeds", "10")));
+        int done = 0, sweeps = 0, downs = 0, bled = 0, peak = 0;
+        double secs = 0;
+        for (int s = 0; s < seeds; ++s) {
+            const Run r = play(c, contract, players, policy, u64(1000 + s), rank, maxTicks, 2, nullptr, 0);
+            done += r.finished;
+            sweeps += r.sweeps;
+            downs += r.downs;
+            bled += r.bledOut;
+            peak = maxv(peak, r.peakAlive);
+            secs += r.ticks / 60.0;
+            std::printf("  seed %d: %s in %.0f s, %d kills, %d Sweeps, %d downs, damage taken %d, peak %d alive\n", 1000 + s,
+                        r.finished ? "finished" : "FAILED", r.ticks / 60.0, r.kills, r.sweeps, r.downs, r.damageTaken / kHp, r.peakAlive);
+        }
+        const double par = c.contracts[contract].parTicks / 60.0;
+        std::printf("SQSIM {\"mode\":\"bake\",\"contract\":\"%s\",\"policy\":\"%s\",\"players\":%d,\"seeds\":%d,\"finished\":%d,"
+                    "\"meanSeconds\":%.1f,\"par\":%.0f,\"timeVsPar\":%.2f,\"sweeps\":%.1f,\"downs\":%.1f,\"bledOut\":%d,\"peakAlive\":%d}\n",
+                    c.contracts[contract].id, pol, players, seeds, done, secs / seeds, par, secs / seeds / par, double(sweeps) / seeds,
+                    double(downs) / seeds, bled, peak);
+        return 0;
+    }
+    if (!std::strcmp(mode, "determinism") || !std::strcmp(mode, "hash")) {
+        const int ticksN = std::atoi(arg(argc, argv, "--ticks", "3600"));
+        const u64 seed = u64(std::atoll(arg(argc, argv, "--seed", "7")));
+        static u64 a[2000], b[2000];
+        const Run r1 = play(c, contract, 4, BotPolicy::Careful, seed, 0, ticksN, 2, a, 60);
+        if (!std::strcmp(mode, "hash")) {
+            std::printf("SQSIM sim_hash %016llx after %d ticks\n", (unsigned long long)r1.hash, r1.ticks);
+            return 0;
+        }
+        const Run r2 = play(c, contract, 4, BotPolicy::Careful, seed, 0, ticksN, 2, b, 60);
+        int bad = 0;
+        for (int k = 0; k < r1.ticks / 60; ++k) bad += a[k] != b[k];
+        bad += r1.hash != r2.hash;
+        std::printf("SQSIM {\"mode\":\"determinism\",\"ticks\":%d,\"mismatches\":%d,\"hash\":\"%016llx\"}\n", r1.ticks, bad,
+                    (unsigned long long)r1.hash);
+        return bad ? 1 : 0;
+    }
+    if (!std::strcmp(mode, "soak") || !std::strcmp(mode, "stress")) {
+        const bool stress = !std::strcmp(mode, "stress");
+        const double minutes = std::atof(arg(argc, argv, "--minutes", stress ? "2" : "10"));
+        const int total = int(minutes * 3600);
+        const u64 allocs0 = allocationCount();
+        int ran = 0, contracts = 0, worstAlive = 0;
+        double worstMs = 0, sumMs = 0;
+        static double times[200000];
+        int nt = 0;
+        static World w;
+        while (ran < total) {
+            WorldConfig cfg;
+            cfg.content = &c;
+            cfg.contract = contract;
+            cfg.players = 4;
+            cfg.seed = u64(77 + contracts);
+            cfg.tier = 2;
+            cfg.endless = stress;
+            for (int s = 0; s < 4; ++s) cfg.hero[s] = s % c.heroCount;
+            w.init(cfg);
+            Bot bots[4];
+            for (int s = 0; s < 4; ++s) bots[s].init(s, stress ? BotPolicy::Reckless : BotPolicy::Careful, cfg.seed);
+            Input in[4];
+            while (w.phase() != Phase::Done && w.phase() != Phase::Failed && ran < total) {
+                for (int s = 0; s < 4; ++s) in[s] = bots[s].think(w);
+                const auto t0 = std::chrono::steady_clock::now();
+                w.tick(in);
+                const double ms = std::chrono::duration<double, std::milli>(std::chrono::steady_clock::now() - t0).count();
+                worstMs = ms > worstMs ? ms : worstMs;
+                sumMs += ms;
+                if (nt < 200000) times[nt++] = ms;
+                worstAlive = maxv(worstAlive, w.aliveCount());
+                ++ran;
+            }
+            ++contracts;
+        }
+        std::sort(times, times + nt);
+        const double p95 = nt ? times[nt * 95 / 100] : 0;
+        const u64 allocs = allocationCount() - allocs0;
+        std::printf("SQSIM {\"mode\":\"%s\",\"ticks\":%d,\"contracts\":%d,\"allocations\":%llu,\"peakAlive\":%d,\"cap\":%d,"
+                    "\"tickMsMean\":%.3f,\"tickMsP95\":%.3f,\"tickMsWorst\":%.3f}\n",
+                    mode, ran, contracts, (unsigned long long)allocs, worstAlive, c.t.aliveCap[2], sumMs / maxv(1, ran), p95, worstMs);
+        return allocs == 0 && worstAlive <= c.t.aliveCap[2] ? 0 : 1;
+    }
+    std::fprintf(stderr, "headless: unknown --sim %s\n", mode);
+    return 2;
+}

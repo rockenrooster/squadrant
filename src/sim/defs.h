@@ -1,0 +1,216 @@
+#pragma once
+// What the simulation knows of the content (TECH_SPEC 3.3, 3.4; CONTENT 2): the vocabulary as enums and the design tables'
+// rows as plain integer records. src/game/content_load.cpp fills them from the pack once, before World::init; the
+// simulation never reads the pack or a float.
+
+#include "sim/fixed.h"
+
+namespace sq::sim {
+
+enum class Pattern : u8 { Single, Burst, Auto, SpinUp, Alternate, Fan, FlatRow, ChargeRelease, Beam, Spray, Lob, Place, MeleeArc, Orbit, Salvo };
+enum class Proj : u8 {
+    Bullet, Slug, Pellet, Nail, Rocket, Grenade, BombletLine, Mortar, Flame, Jet, Fog, Pool, Arc, Beam, Rail, Orb, Disc, Returning,
+    Seeker, Foam, Harpoon, Singularity, Wall, Strike
+};
+enum class Status : u8 { Burn, Shock, Acid, Frost, Mark, Stagger, Pin, Shrunk, Foamed, Gilded, Count, None = 255 };
+enum class Move : u8 {
+    Chase, Flank, KeepRange, Orbit, Charge, Leap, Burrow, Fly, Dive, Slide, Roll, Phase, Rooted, Pack, Guard, ShunLight, SeekLight, Flee
+};
+enum class Atk : u8 {
+    None, Bite, Spit, Lob, Burst, Slam, Beam, Tether, Grab, Spawn, Hatch, Aura, Heal, Shield, Reflect, Cloud, Trail, Split, Clone, Mark,
+    Push, Pull, Mine, Charge
+};
+enum class Def : u8 { None, FrontArmour, Curl, Parry, Invisible, ImmuneWhile, LinkedRegen, Bubble };
+enum class Shape : u8 { Trickle, Build, Peak, Ambush, Siege };
+enum class Mission : u8 { Sweep, Hold, Haul, Hunt, Nest, Salvage, Blackout, Rush, LastCall, Boss, Payday };
+enum class Telegraph : u8 { None, Disc, Line, Ring };
+enum Affix : u16 {
+    kArmoured = 1, kVolatile = 2, kSwift = 4, kRegenerating = 8, kSplitting = 16, kShielded = 32, kMagnetic = 64, kFrenzied = 128,
+    kVampiric = 256, kGiant = 512, kPhasing = 1024, kCommanding = 2048
+};
+enum class OvertimeKind : u8 { None, Lockdown, LiveWire, Backdraft, SiteClearance, Triage, Overbuild, DeadAir, BonusRound };
+
+constexpr int kMaxWeapons = 80, kMaxEnemyKinds = 64, kMaxContracts = 130, kMaxWaves = 8, kMaxBeats = 6, kMaxMix = 6;
+constexpr int kMaxHeroes = 8, kMaxPowerups = 40, kMaxGadgets = 16, kMaxSuits = 12, kMaxArenas = 64;
+constexpr int kMaxBlockers = 64, kMaxSpawners = 32;
+
+struct WeaponDef {
+    char id[24];
+    u8 heavy;              // the SWAP slot
+    Pattern pattern;
+    Proj proj;
+    Status status;
+    i32 periodQ8;          // ticks between shots, x256
+    i32 count;             // pellets of a fan
+    u16 spread;            // a shot's random spread, half-angle (angle units)
+    u16 cone;              // a fan's angle or a spray's or beam's cone (full)
+    i32 damage;            // hp units a projectile
+    i32 dps;               // hp units a second (streams)
+    i32 speed;             // units a tick
+    i32 accel;             // units a tick a tick
+    i32 range;             // units
+    i32 radius;
+    i32 blast, blastFalloffQ8, shove;
+    i32 spinUpTicks, spinDownTicks;
+    i32 applyTicks;        // a stream's ticks between applications
+    i32 heatPerTick, coolPerTick;  // heat 0..65536
+    i32 ammo;
+    i32 moveQ8;
+    i32 chains, chainRange;
+    u8 aimHelp, pierces, sharedDamage;
+    i32 statusEveryTicks;
+};
+
+struct AttackDef {
+    Atk verb = Atk::None;
+    i32 damage = 0, range = 0, radius = 0, width = 0, speed = 0;
+    i32 windup = 0, cooldown = 0, trigger = 0, flight = 0, stunAfter = 0;
+    Telegraph tele = Telegraph::None;
+    i32 teleRadius = 0, teleLength = 0, teleWidth = 0;
+    i32 poolRadius = 0, poolTicks = 0, poolDps = 0;
+    u8 diesAfter = 0, onLanding = 0;
+};
+
+struct EnemyDef {
+    char id[24];
+    i32 health, speed, radius;  // hp units, units a tick, units
+    i32 cost2;                  // threat points x2
+    i32 scaleLoQ8, scaleHiQ8;
+    u8 large, healthBar;
+    u8 arrivalBurrow, arrivalEdge;
+    Move move;
+    i32 turn;                   // angle units a tick
+    i32 keepRange, keepBand;
+    i32 leapRange, leapFlight, leapCooldown;
+    Telegraph leapTele;
+    i32 leapTeleRadius;
+    AttackDef attacks[2];
+    int attackCount;
+    Def defence;
+    u16 defenceArc;
+    i32 defenceTimesQ8;
+    i32 deathBlastRadius, deathBlastEnemies, deathBlastHeroes;  // a death that bursts (unless it swelled)
+    i32 scrap;
+};
+
+struct BeatDef {
+    Shape shape;
+    i32 ticks;
+    i32 budget2;               // threat points x2, one player
+    struct Mix { int kind; i32 weight; } mix[kMaxMix];
+    int mixCount;
+    struct Exact { int kind; i32 count; } elites[2], exactly[2];
+    int eliteCount, exactCount;
+    u16 eliteAffixes;
+    u8 fromMask;               // quadrants allowed (bit 0 up, 1 right, 2 down, 3 left)
+};
+
+enum class CrateKind : u8 { None, HeavyAmmo, Powerup, Health };
+
+struct WaveDef {
+    BeatDef beats[kMaxBeats];
+    int beatCount;
+    CrateKind crate;
+};
+
+struct ContractDef {
+    char id[8];
+    int world, number, index;
+    Mission type;
+    int arena;
+    i32 parTicks;
+    int sweepsForStar;
+    WaveDef waves[kMaxWaves];
+    int waveCount;
+    int kitPrimary, kitHeavy, kitGadget, kitSuit;  // -1: the player's own
+    u8 guideLines;
+};
+
+struct HeroDef {
+    char id[16];
+    int rank;
+    i32 shield;                 // 0: the suit's
+    OvertimeKind overtime;
+    i32 otTicks, otRadius, otDamage, otWidth, otCount, otRate;
+    // passives
+    u8 dashKnocksSmall, immuneOwnBlast;
+    i32 voltEvery, voltArcDamage, voltArcTargets, voltArcRange;
+    i32 reviveTimesQ8;
+    i32 firstShotTimesQ8, quietTicks, gadgetCdQ8;
+    i32 burnTimesQ8, dashFlameTicks, blastTimesQ8;
+};
+
+struct PowerupDef {
+    char id[24];
+    i32 ticks;
+    i32 fireRateQ8;             // 256: none
+    i32 absorb;                 // hp units
+    u8 nuke;
+    i32 nukeEliteShareQ8;
+};
+
+struct GadgetDef {
+    char id[24];
+    i32 cooldownTicks, flightTicks, fuseTicks, bounces;
+    i32 damage, radius, falloffQ8, shove;
+};
+
+struct SuitDef {
+    char id[24];
+    i32 health, shield, speedQ8;
+};
+
+struct ArenaDef {
+    char id[24];
+    i32 sizeX, sizeY;           // units, centred on 0
+    i32 podX, podY;
+    struct Blocker { u8 box; i32 x, y, a, b; u16 yaw; } blockers[kMaxBlockers];
+    int blockerCount;
+    struct Spawner { u8 kind; i32 x, y; u8 quadrant; } spawners[kMaxSpawners];  // kind: 0 burrow, 1 edge, 2 nest, 3 pod, 4 door, 5 sky
+    int spawnerCount;
+};
+
+// Every loose number the rules use (design/tuning.json), in the simulation's units.
+struct Tuning {
+    i32 runSpeed, accelTicks, stopTicks, heroRadius, health, shield, shieldRegen, shieldDelay;
+    i32 dashDist, dashTicks, dashSafeTicks, dashCharges, dashRecharge;
+    i32 aimTurn, aimHelpCone, aimHelpBend, autoFireRange;
+    i32 ventTicks, gadgetThrow, pickupRadius, magnetRadius;
+    i32 sweepWindow, swShockR, swShockDmg, swKnock, sqShockR, sqShockDmg;
+    i32 multSteps[7];
+    i32 multDecay, swOvertime, sqOvertime, swShieldGain;
+    i32 otMax, otPerKill, otPerElite;  // x256
+    i32 aliveCap[3], minSpawnDist, emptyQuadTicks, breatherTicks, breatherCrateQ8, spawnLead, eliteInPlaceOf, farThink;
+    i32 eliteHealthQ8, eliteScrap, eliteModQ8;
+    i32 threatScaleQ8[4], bossHealthQ8[4], crateScaleQ8[4];
+    i32 crawlSpeed, bleedTicks, reviveTicks, reviveRadius, reviveHealth, reviveSafeTicks, podReturnHealth, insuranceClaims,
+        insuranceTicks, insuranceKnock;
+    i32 healthGrowthQ16, damageGrowthQ16;  // per contract index, x65536
+    i32 burnDps, burnTicks, shockStun, shockJumpRange, shockJumpQ8;
+    i32 healthPack, heavyAmmoQ8, powerupTicks;
+    i32 critChanceQ8, critTimesQ8;
+    i32 armouredArc, armouredQ8, volatileRadius, volatileDamage, volatileTicks, swiftQ8;
+    i32 scrapPerThreat;
+};
+
+struct Content {
+    Tuning t;
+    WeaponDef weapons[kMaxWeapons];
+    int weaponCount = 0;
+    EnemyDef enemies[kMaxEnemyKinds];
+    int enemyCount = 0;
+    ContractDef contracts[kMaxContracts];
+    int contractCount = 0;
+    HeroDef heroes[kMaxHeroes];
+    int heroCount = 0;
+    PowerupDef powerups[kMaxPowerups];
+    int powerupCount = 0;
+    GadgetDef gadgets[kMaxGadgets];
+    int gadgetCount = 0;
+    SuitDef suits[kMaxSuits];
+    int suitCount = 0;
+    ArenaDef arenas[kMaxArenas];
+    int arenaCount = 0;
+};
+
+}  // namespace sq::sim

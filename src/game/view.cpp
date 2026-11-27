@@ -1,0 +1,731 @@
+// The view (TECH_SPEC 6; GAME_DESIGN 11): the simulation's state and events into actors and their clips, effects, lights,
+// stamps, damage numbers, the camera, shake, haptics and sounds. It owns nothing the rules read.
+#include <cmath>
+#include <cstdio>
+#include <cstring>
+#include <initializer_list>
+
+#include "core/log.h"
+#include "core/tuning.h"
+#include "game/game.h"
+#include "platform/platform.h"
+
+namespace sq {
+
+extern sim::Content g_content;
+extern sim::World g_world;
+
+namespace {
+
+using namespace sim;
+
+constexpr int kTagHero = 0, kTagEnemy = 1, kTagPickup = 2;
+int tagOf(int kind, int i) { return kind * 1024 + i; }
+
+struct WeaponView {
+    int mesh = -1;
+    int shot = -1, start = -1, loop = -1, stop = -1, tail = -1, chain = -1, blast = -1;
+    float flash = 1, tracerLen = 2, kick = 0, shake = 0, blastShake = 0, haptic = 0;
+    bool casing = false, heavyLight = false;
+};
+struct EnemyView {
+    int mesh = -1;
+    int windup = -1, attack = -1, death = -1, step = -1, idle = -1;
+    bool shell = false;
+    float goo = 1, shake = 0;
+};
+WeaponView g_wv[kMaxWeapons];
+EnemyView g_evw[kMaxEnemyKinds];
+int g_powerupMesh = -1;
+
+enum SoundId {
+    sHitFlesh, sHitShell, sHitArmour, sHitShield, sDeathSmall, sDeathMedium, sDeathLarge, sDeathCrowd, sExplSmall, sExplMedium,
+    sExplLarge, sSweep, sQuad1, sQuad2, sQuad3, sQuad4, sScrap, sHeavyAmmo, sCrate, sPuGuns, sPuBody, sPuSquad, sHurt, sDown, sRevive,
+    sDash, sShieldBreak, sShieldBack, sOvertimeReady, sPodFall, sPodSlam, sPodHatch, sTeleGround, sTeleCharge, sTeleRing, sCasing,
+    sUiPress, sUiConfirm, sUiCash, sStep, sCount
+};
+const char* kSoundNames[sCount] = {"hit_flesh", "hit_shell", "hit_armour", "hit_shield", "death_small", "death_medium", "death_large",
+                                   "death_crowd", "explosion_small", "explosion_medium", "explosion_large", "sweep_stab", "quadrant_1",
+                                   "quadrant_2", "quadrant_3", "quadrant_4", "scrap_tick", "heavy_ammo", "crate_open", "powerup_guns",
+                                   "powerup_body", "powerup_squad", "hero_hurt", "hero_down", "hero_revive", "hero_dash",
+                                   "shield_break", "shield_return", "overtime_ready", "pod_fall", "pod_slam", "pod_hatch",
+                                   "telegraph_ground", "telegraph_charge", "telegraph_ring", "casing_earth", "ui_press", "ui_confirm",
+                                   "ui_cash", "step_earth"};
+
+float angleRad(u16 a) { return float(a) * (2.0f * kPi / 65536.0f); }
+V3 tele() { return {1.0f, 0.12f, 0.06f}; }
+
+}  // namespace
+
+V3 Game::simPos(i32 x, i32 y, float z) const { return {float(x) / float(kOne), float(y) / float(kOne), z}; }
+
+bool Game::worldToScreen(V3 p, V2& out) const {
+    V3 eye, target;
+    M4 view, proj;
+    camera(eye, target, view, proj);
+    const V4 c = mul(proj * view, V4(p, 1));
+    if (c.w <= 0.01f) return false;
+    out = {(c.x / c.w * 0.5f + 0.5f) * float(env_.frameW), (1.0f - (c.y / c.w * 0.5f + 0.5f)) * float(env_.frameH)};
+    return true;
+}
+
+void Game::sound(int ev, V3 at, float gain, int seat) {
+    if (ev < 0) return;
+    V2 s;
+    float pan = 0;
+    if (worldToScreen(at, s)) pan = clampv((s.x / float(maxv(1, env_.frameW))) * 2.0f - 1.0f, -1.0f, 1.0f) * 0.8f;
+    // 1.5 dB quieter for each 4 m beyond 8 m (AUDIO_DIRECTION 2)
+    const float d = length(V3{at.x - camTarget_.x, at.y - camTarget_.y, 0});
+    if (d > 8) gain *= std::pow(10.0f, -1.5f * (d - 8) / 4 / 20);
+    const int bus = seat < 0 ? -1 : (seat == localSeat_ ? audio::kOwnGun : audio::kSquadGuns);
+    mixer_.post(ev, pan, gain, bus);
+}
+
+void Game::shake(float amount, V3 at) {
+    const float d = length(V3{at.x - camTarget_.x, at.y - camTarget_.y, 0});
+    shakeAmt_ = maxv(shakeAmt_, amount * clampv(1.0f - d / 30.0f, 0.2f, 1.0f));
+}
+
+void Game::haptic(float strength) {
+    if (strength <= 0.01f) return;
+    platform::haptic(strength < 0.35f ? 0 : (strength < 0.75f ? 1 : 2));
+    ++hapticsSent_;
+}
+
+void Game::resetView() {
+    scene_.reset();
+    fx_.clear();
+    renderer_.clearBattlefield();
+    for (int& a : heroActor_) a = -1;
+    numberCount_ = 0;
+    moundCount_ = 0;
+    camInit_ = false;
+    shakeAmt_ = 0;
+    for (auto& s : shock_) s[0] = s[1] = s[2] = s[3] = 0;
+    for (auto& h : streamHandle_) h[0] = h[1] = 0;
+    // the per-kind view data, once: meshes and sound events by name
+    for (int i = 0; i < g_content.weaponCount; ++i) {
+        WeaponView& v = g_wv[i];
+        v.mesh = scene_.meshIndex(textf("weapons.%d.mesh", i) ? textf("weapons.%d.mesh", i) : "");
+        auto ev = [&](const char* k) { const char* n = textf("weapons.%d.sound.%s", i, k); return n ? mixer_.eventIndex(n) : -1; };
+        v.shot = ev("shot"), v.start = ev("start"), v.loop = ev("loop"), v.stop = ev("stop"), v.tail = ev("tail"), v.chain = ev("chain"),
+        v.blast = ev("blast");
+        v.flash = tunf(1, "weapons.%d.fx.flashScale", i);
+        v.tracerLen = tunf(2, "weapons.%d.fx.tracerLength", i);
+        v.casing = tunf(0, "weapons.%d.fx.casing", i) > 0.5f;
+        const char* light = textf("weapons.%d.fx.light", i);
+        v.heavyLight = light && !std::strcmp(light, "muzzleHeavy");
+        v.kick = tunf(0, "weapons.%d.kick", i);
+        v.shake = tunf(0, "weapons.%d.shake", i);
+        v.blastShake = tunf(0, "weapons.%d.blastShake", i);
+        v.haptic = tunf(tunf(0, "weapons.%d.haptic.continuous", i), "weapons.%d.haptic.strength", i);
+    }
+    for (int i = 0; i < g_content.enemyCount; ++i) {
+        EnemyView& v = g_evw[i];
+        v.mesh = scene_.meshIndex(textf("enemies.%d.mesh", i) ? textf("enemies.%d.mesh", i) : "");
+        auto ev = [&](const char* k) { const char* n = textf("enemies.%d.sound.%s", i, k); return n ? mixer_.eventIndex(n) : -1; };
+        v.windup = ev("windup"), v.attack = ev("attack"), v.death = ev("death"), v.step = ev("step"), v.idle = ev("idle");
+        const char* hit = textf("enemies.%d.hit", i);
+        v.shell = hit && !std::strcmp(hit, "shell");
+        v.goo = tunf(1, "enemies.%d.gooScale", i);
+        v.shake = tunf(0, "enemies.%d.shake", i);
+    }
+    g_powerupMesh = scene_.meshIndex("powerup");
+    for (int s = 0; s < sCount; ++s) ev_[s] = mixer_.eventIndex(kSoundNames[s]);
+}
+
+// ---------------------------------------------------------------------------------------------------------------- events
+
+void Game::viewEvents() {
+    int deaths = 0;
+    for (int k = 0; k < g_world.eventCount(); ++k) {
+        const Event& e = g_world.event(k);
+        const V3 at = simPos(e.x, e.y, 0.6f);
+        switch (e.type) {
+            case Ev::Shot: {
+                const int a = heroActor_[e.seat];
+                const WeaponView& v = g_wv[e.value];
+                const WeaponDef& w = g_content.weapons[e.value];
+                const V3 tint = seat_[e.seat];
+                V3 mp = simPos(e.x, e.y, 1.1f), md{std::cos(angleRad(e.angle)), std::sin(angleRad(e.angle)), 0};
+                if (a >= 0) {
+                    V3 d2;
+                    if (scene_.muzzle(scene_.actor(a), mp, d2)) md = normalize(V3{std::cos(angleRad(e.angle)), std::sin(angleRad(e.angle)), d2.z});
+                }
+                fx_.muzzle(mp, md, v.flash, tint, v.heavyLight);
+                const float range = float(w.range) / kOne;
+                if (w.pattern == Pattern::Fan) {
+                    for (int p = 0; p < w.count; ++p) {
+                        const float off = w.count > 1 ? (-0.5f + float(p) / float(w.count - 1)) * angleRad(w.cone) : 0;
+                        const float ang = angleRad(e.angle) + off + rng_.range(-0.03f, 0.03f);
+                        const V3 d{std::cos(ang), std::sin(ang), 0};
+                        fx_.tracer(mp + d * 0.5f, mp + d * range * rng_.range(0.7f, 1.0f), lerp(V3{1, 0.72f, 0.3f}, tint, 0.3f), 55.0f);
+                    }
+                } else if (w.proj == Proj::Rocket) {
+                    // the rocket is drawn as a projectile; its trail by the frame
+                } else {
+                    fx_.tracer(mp + md * 0.6f, mp + md * range, lerp(V3{1, 0.72f, 0.3f}, tint, 0.3f), float(w.speed) * 60.0f / kOne);
+                }
+                if (v.casing && a >= 0 && rng_.f01() < 0.7f) {
+                    V3 ep, ed;
+                    if (scene_.ejectPort(scene_.actor(a), ep, ed)) fx_.casing(ep, ed);
+                }
+                if (w.pattern != Pattern::SpinUp) sound(v.shot, at, 1, e.seat);
+                if (e.seat == localSeat_) {
+                    shakeAmt_ = maxv(shakeAmt_, v.shake);
+                    if (v.haptic > 0 && (frame_ % 4 == 0 || w.pattern == Pattern::Single || w.pattern == Pattern::Fan)) haptic(v.haptic);
+                }
+                lastShot_[e.seat] = time_;
+                break;
+            }
+            case Ev::StreamOn: {
+                const WeaponView& v = g_wv[e.value];
+                sound(v.start, at, 1, e.seat);
+                if (v.loop >= 0 && !streamHandle_[e.seat][e.kind]) streamHandle_[e.seat][e.kind] = mixer_.post(v.loop, 0, 1, e.seat == localSeat_ ? 0 : 1);
+                break;
+            }
+            case Ev::StreamOff: {
+                const WeaponView& v = g_wv[e.value];
+                mixer_.stop(streamHandle_[e.seat][e.kind]);
+                streamHandle_[e.seat][e.kind] = 0;
+                sound(v.stop, at, 1, e.seat);
+                break;
+            }
+            case Ev::Hit: {
+                const EnemyView& v = g_evw[e.kind];
+                const V3 hp = simPos(e.x, e.y, 0.7f);
+                if (e.flags & 2) {
+                    fx_.sparks(hp, 4, {1, 0.85f, 0.5f}, 7);
+                    sound(ev_[sHitArmour], hp, 0.7f);
+                } else if (v.shell) {
+                    fx_.sparks(hp, 2, {1, 0.7f, 0.3f}, 5);
+                    sound(ev_[sHitShell], hp, 0.6f);
+                } else {
+                    if (rng_.f01() < 0.35f) fx_.splash(hp, faction_ * 0.8f, 0.5f);
+                    sound(ev_[sHitFlesh], hp, 0.5f);
+                }
+                if (e.seat == localSeat_ && numberCount_ < kMaxNumbers && tun("feel.damageNumbers") > 0.5f)
+                    numbers_[numberCount_++] = {hp + V3{rng_.range(-0.3f, 0.3f), 0, 0.6f}, (e.value + kHp / 2) / kHp, (e.flags & 1) != 0, 0};
+                break;
+            }
+            case Ev::Kill: {
+                ++deaths;
+                const int tag = tagOf(kTagEnemy, e.id);
+                const EnemyView& v = g_evw[e.kind];
+                const float scale = float(e.value) / 256.0f;
+                for (int i = 0; i < scene_.count(); ++i) {
+                    Actor& a = scene_.actor(i);
+                    if (a.tag != tag || !a.alive) continue;
+                    const V3 push = V3{float(e.x2) / kOne, float(e.y2) / kOne, 0} * 5.0f + V3{0, 0, 2.5f};
+                    scene_.kill(a, push);
+                    break;
+                }
+                fx_.splash(at, faction_ * 0.8f, 1.2f * scale * v.goo);
+                fx_.stampGoo(simPos(e.x, e.y), 1.1f * scale * v.goo, faction_ * 0.35f);
+                if (deaths <= 3) sound(v.death, at, 1);
+                if (v.shake > 0) shake(v.shake, at);
+                if (e.flags & 1) {  // an elite: hit-stop, a burst of scrap, shake
+                    hitStop_ = maxv(hitStop_, 0.06f);
+                    shake(0.2f, at);
+                    fx_.sparks(at, 14, {1, 0.8f, 0.2f}, 9);
+                    haptic(0.5f);
+                }
+                break;
+            }
+            case Ev::Spawn:
+                if (e.id == 0 && moundCount_ < 64) mounds_[moundCount_++] = {simPos(e.x, e.y), float(e.value) / 60.0f + 0.4f, float(e.value) / 60.0f + 0.4f};
+                break;
+            case Ev::Arrive:
+                if (e.id == 0 || true) fx_.smoke(simPos(e.x, e.y, 0.3f), 0.8f, 0.9f, {0, 0, 0.6f});
+                break;
+            case Ev::TeleStart: {
+                const Atk verb = Atk(e.flags);
+                const EnemyView& v = g_evw[e.kind];
+                sound(v.windup, at, 1);
+                if (verb == Atk::Charge) sound(ev_[sTeleCharge], at, 1);
+                else if (verb == Atk::Lob || verb == Atk::Slam || verb == Atk::Burst) sound(ev_[sTeleGround], simPos(e.x2, e.y2), 0.8f);
+                break;
+            }
+            case Ev::Attack: {
+                const EnemyView& v = g_evw[e.kind];
+                sound(v.attack, at, 1);
+                const Atk verb = Atk(e.flags);
+                if (verb == Atk::Slam || e.flags == 1) {
+                    fx_.ring(simPos(e.x, e.y, 0.1f), float(e.value) / kOne, {1, 0.7f, 0.5f}, 0.35f);
+                    shake(0.15f, at);
+                }
+                break;
+            }
+            case Ev::Explosion: {
+                const float r = float(e.value) / kOne;
+                const V3 p = simPos(e.x, e.y, 0.5f);
+                fx_.explosion(p, r * 0.45f);
+                fx_.stampScorch(simPos(e.x, e.y), r * 1.3f);
+                sound(ev_[r > 3.6f ? sExplLarge : (r > 2.6f ? sExplMedium : sExplSmall)], p, 1);
+                shake(clampv(r * 0.08f, 0.1f, 0.4f), p);
+                if (length(p - camTarget_) < 12) haptic(0.5f);
+                if (r > 3) {
+                    for (auto& s : shock_)
+                        if (s[3] <= 0) {
+                            V2 sp;
+                            if (worldToScreen(p, sp)) s[0] = sp.x / float(env_.frameW), s[1] = 1.0f - sp.y / float(env_.frameH), s[2] = 0.01f, s[3] = 0.012f;
+                            break;
+                        }
+                }
+                break;
+            }
+            case Ev::Pool:
+                fx_.splash(simPos(e.x, e.y, 0.2f), faction_ * 0.8f, 1.0f);
+                break;
+            case Ev::Sweep: {
+                const bool squared = e.flags & 1;
+                fx_.ring(simPos(e.x, e.y, 0.1f), squared ? 24.0f : 18.0f, {1, 1, 1}, 0.6f);
+                sound(ev_[sSweep], simPos(e.x, e.y), 1);
+                shake(squared ? 0.6f : 0.4f, simPos(e.x, e.y));
+                hitStop_ = maxv(hitStop_, squared ? 0.16f : 0.10f);
+                sweepFlash_ = 1;
+                haptic(0.9f);
+                for (auto& s : shock_)
+                    if (s[3] <= 0) {
+                        V2 sp;
+                        if (worldToScreen(simPos(e.x, e.y), sp)) s[0] = sp.x / float(env_.frameW), s[1] = 1.0f - sp.y / float(env_.frameH), s[2] = 0.02f, s[3] = 0.03f;
+                        break;
+                    }
+                for (int s = 0; s < players_; ++s) {
+                    const Player& p = g_world.player(s);
+                    if (p.state == PState::Standing) fx_.ring(simPos(p.x, p.y, 0.1f), 6.0f, seat_[s], 0.4f);
+                }
+                break;
+            }
+            case Ev::Lit:
+                sound(ev_[sQuad1 + clampv(int(e.kind), 0, 3)], camTarget_, 0.8f);
+                break;
+            case Ev::Pickup: {
+                const PickKind k = PickKind(e.kind);
+                if (e.seat != localSeat_ && k == PickKind::Scrap) break;
+                if (k == PickKind::Scrap) mixer_.post(ev_[sScrap], 0, 0.6f, -1, 1.0f + 0.06f * float(g_world.multiplierStep()));
+                else if (k == PickKind::Ammo) sound(ev_[sHeavyAmmo], at, 1);
+                else if (k == PickKind::Crate) sound(ev_[sCrate], at, 1);
+                else sound(ev_[sUiConfirm], at, 0.8f);
+                break;
+            }
+            case Ev::Powerup: {
+                const char* fam = textf("powerups.%d.family", e.kind);
+                const int s = fam && !std::strcmp(fam, "guns") ? sPuGuns : (fam && !std::strcmp(fam, "body") ? sPuBody : sPuSquad);
+                sound(ev_[s], at, 1);
+                fx_.ring(simPos(e.x, e.y, 0.1f), 5.0f, {1, 1, 1}, 0.4f);
+                break;
+            }
+            case Ev::Nuke:
+                fx_.ring(simPos(e.x, e.y, 0.1f), 30.0f, {1, 1, 1}, 0.8f);
+                sweepFlash_ = 1;
+                shake(0.6f, at);
+                break;
+            case Ev::HeroHurt:
+                if (e.seat == localSeat_) {
+                    hurtEdge_ = 1;
+                    sound(ev_[sHurt], at, 1);
+                    haptic(0.4f);
+                }
+                if (heroActor_[e.seat] >= 0) scene_.actor(heroActor_[e.seat]).flash = 1;
+                break;
+            case Ev::ShieldBreak:
+                if (e.seat == localSeat_) sound(ev_[sShieldBreak], at, 1);
+                break;
+            case Ev::ShieldBack:
+                if (e.seat == localSeat_) sound(ev_[sShieldBack], at, 0.7f);
+                break;
+            case Ev::HeroDown:
+                sound(ev_[sDown], at, 1);
+                if (e.seat == localSeat_) haptic(1.0f);
+                break;
+            case Ev::Revive:
+            case Ev::Insurance:
+                sound(ev_[sRevive], at, 1);
+                fx_.ring(simPos(e.x, e.y, 0.1f), 4.0f, seat_[e.seat], 0.5f);
+                break;
+            case Ev::Dash:
+                sound(ev_[sDash], at, 0.8f);
+                fx_.smoke(simPos(e.x, e.y, 0.2f), 0.5f, 0.5f, {0, 0, 0.3f});
+                break;
+            case Ev::Gadget:
+                sound(ev_[sDash], at, 0.5f);
+                break;
+            case Ev::Overtime:
+                if (e.flags & 1) {
+                    if (e.seat == localSeat_) sound(ev_[sOvertimeReady], at, 1);
+                } else {
+                    fx_.ring(simPos(e.x, e.y, 0.1f), 9.0f, seat_[e.seat], 0.5f);
+                    sound(ev_[sSweep], at, 0.7f);
+                    shake(0.3f, at);
+                }
+                break;
+            case Ev::Bolt:
+                fx_.bolt(simPos(e.x, e.y, 1.0f), simPos(e.x2, e.y2, 0.7f), {0.35f, 0.8f, 1.0f});
+                if (e.seat < 4 && g_world.player(e.seat).slots[g_world.player(e.seat).active].def >= 0) {
+                    const WeaponView& v = g_wv[g_world.player(e.seat).slots[g_world.player(e.seat).active].def];
+                    if (rng_.f01() < 0.2f) sound(v.chain, simPos(e.x2, e.y2), 0.6f, e.seat);
+                }
+                break;
+            case Ev::Vent:
+                fx_.smoke(at + V3{0, 0, 0.6f}, 0.6f, 1.2f, {0, 0, 0.8f});
+                break;
+            case Ev::Wave:
+                waveBanner_ = 2.2f;
+                bannerWave_ = e.kind;
+                break;
+            case Ev::Crate:
+                fx_.smoke(simPos(e.x, e.y, 0.5f), 1.0f, 1.0f, {0, 0, 1.0f});
+                sound(ev_[sPodSlam], at, 0.6f);
+                break;
+            case Ev::Drop:
+                sound(ev_[sPodFall], at, 1);
+                break;
+            case Ev::Landing:
+                sound(ev_[sPodSlam], at, 1);
+                sound(ev_[sPodHatch], at, 0.8f);
+                fx_.explosion(simPos(e.x, e.y, 0.3f), 1.2f);
+                fx_.stampScorch(simPos(e.x, e.y), 4.8f);
+                shake(0.5f, at);
+                haptic(0.7f);
+                break;
+            default: break;
+        }
+    }
+    if (deaths > 3) sound(ev_[sDeathCrowd], camTarget_, 1);
+}
+
+// ---------------------------------------------------------------------------------------------------------------- the frame
+
+void Game::syncActors(float alpha) {
+    auto lerpPos = [&](i32 px, i32 py, i32 x, i32 y, float z) {
+        return simPos(px, py, z) + (simPos(x, y, z) - simPos(px, py, z)) * alpha;
+    };
+    // pickups first: a taken one leaves at once (the swap changes the indices below)
+    for (int i = scene_.count() - 1; i >= 0; --i) {
+        const Actor& a = scene_.actor(i);
+        if (a.tag < 0 || a.tag / 1024 != kTagPickup) continue;
+        const Pickup& p = g_world.pickup(a.tag % 1024);
+        if (p.kind == PickKind::None || p.kind == PickKind::Scrap || int(p.gen) != a.lastState) scene_.remove(i);
+    }
+    int enemyActor[kMaxEnemies];
+    int pickupActor[kMaxPickups];
+    for (int& x : enemyActor) x = -1;
+    for (int& x : pickupActor) x = -1;
+    for (int& x : heroActor_) x = -1;
+    for (int i = 0; i < scene_.count(); ++i) {
+        const Actor& a = scene_.actor(i);
+        if (a.tag < 0 || !a.alive) continue;
+        const int kind = a.tag / 1024, idx = a.tag % 1024;
+        if (kind == kTagHero) heroActor_[idx] = i;
+        else if (kind == kTagEnemy) enemyActor[idx] = i;
+        else if (kind == kTagPickup) pickupActor[idx] = i;
+    }
+    // heroes
+    for (int s = 0; s < players_; ++s) {
+        const Player& p = g_world.player(s);
+        if (p.state == PState::Out || p.state == PState::BledOut || p.state == PState::Extracted) continue;
+        if (heroActor_[s] < 0) {
+            Actor* a = scene_.add("hero", simPos(p.x, p.y), angleRad(p.body));
+            if (!a) continue;
+            a->tag = tagOf(kTagHero, s);
+            a->seat = s;
+            a->stride = 2.2f;
+            heroActor_[s] = scene_.count() - 1;
+        }
+        Actor& a = scene_.actor(heroActor_[s]);
+        a.pos = lerpPos(p.px, p.py, p.x, p.y, 0);
+        a.yaw = angleRad(p.body);
+        a.aim = angleRad(p.aim);
+        a.speed = p.state == PState::Down ? 0 : length(V3{float(p.vx), float(p.vy), 0}) * 60.0f / kOne;
+        if (p.dashTicks > 0) a.speed = 12;
+        const int def = p.slots[p.active].def;
+        a.weapon = def >= 0 ? g_wv[def].mesh : -1;
+        if (p.slots[p.active].firing && def >= 0 && g_content.weapons[def].pattern == Pattern::SpinUp) a.spin += 0.5f;
+        else if (def >= 0 && g_content.weapons[def].pattern == Pattern::SpinUp && p.slots[p.active].spin > 0) a.spin += 0.2f;
+        a.z = p.state == PState::Dropping ? 0 : 0;
+        a.flash = maxv(a.flash, p.hurtFlash > 8 ? 0.6f : 0.0f);
+    }
+    // enemies
+    for (int i = 0; i < kMaxEnemies; ++i) {
+        const Enemy& e = g_world.enemy(i);
+        if (e.state == EState::Dead) continue;
+        const EnemyView& v = g_evw[e.kind];
+        if (enemyActor[i] < 0) {
+            if (v.mesh < 0) continue;
+            Actor* a = scene_.add(scene_.meshAt(v.mesh).name, simPos(e.x, e.y), angleRad(e.yaw), float(e.scaleQ8) / 256.0f);
+            if (!a) continue;
+            a->tag = tagOf(kTagEnemy, i);
+            a->stride = g_content.enemies[e.kind].large ? 3.6f : 1.4f;
+            enemyActor[i] = scene_.count() - 1;
+        }
+        Actor& a = scene_.actor(enemyActor[i]);
+        a.pos = lerpPos(e.px, e.py, e.x, e.y, 0);
+        a.z = float(e.z) / kOne;
+        if (e.state == EState::Arriving && e.arrival == 0) a.z = -0.9f * float(e.timer) / 24.0f;  // out of its burrow
+        a.yaw = a.aim = angleRad(e.yaw);
+        const bool moving = e.state == EState::Moving || e.state == EState::Charging;
+        a.speed = moving ? float(e.speed) * 60.0f / kOne * (e.state == EState::Charging ? 3.0f : 1.0f) : 0;
+        if (e.flash > 0) a.flash = 1;
+        if (int(e.state) != a.lastState) {
+            const SceneMesh& m = scene_.meshAt(a.mesh);
+            if (e.state == EState::Windup || e.state == EState::Swelling || e.state == EState::Leaping)
+                a.act = m.clipWindup >= 0 ? m.clipWindup : m.clipAttack, a.actTime = 0;
+            else if (e.state == EState::Attacking) a.act = m.clipAttack, a.actTime = 0;
+            a.lastState = int(e.state);
+        }
+    }
+    // the dead whose death came with no event (a restart): gone without parts
+    for (int i = scene_.count() - 1; i >= 0; --i) {
+        Actor& a = scene_.actor(i);
+        if (a.tag >= 0 && a.tag / 1024 == kTagEnemy && g_world.enemy(a.tag % 1024).state == EState::Dead) scene_.kill(a, {0, 0, 1});
+    }
+    // pickups with a mesh (scrap is a glint, drawn by drawZones)
+    for (int i = 0; i < kMaxPickups; ++i) {
+        const Pickup& p = g_world.pickup(i);
+        if (p.kind == PickKind::None || p.kind == PickKind::Scrap) continue;
+        const char* mesh = p.kind == PickKind::Health ? "health_pack" : p.kind == PickKind::Ammo ? "heavy_ammo" : p.kind == PickKind::Crate ? "crate" : "powerup";
+        if (pickupActor[i] < 0) {
+            Actor* a = scene_.add(mesh, simPos(p.x, p.y), 0);
+            if (!a) continue;
+            a->tag = tagOf(kTagPickup, i);
+            a->lastState = p.gen;
+            pickupActor[i] = scene_.count() - 1;
+        }
+        Actor& a = scene_.actor(pickupActor[i]);
+        const bool spin = p.kind != PickKind::Crate;
+        a.pos = simPos(p.x, p.y);
+        a.z = spin ? 0.25f + 0.12f * std::sin(time_ * 3.0f + float(i)) : 0;
+        if (spin) a.yaw = a.aim = time_ * 1.8f + float(i);
+    }
+}
+
+void Game::drawZones() {
+    const float t = time_;
+    // telegraphs, pools, grenades, walls, strikes, fields
+    for (int i = 0; i < kMaxZones; ++i) {
+        const Zone& z = g_world.zone(i);
+        if (z.kind == ZoneKind::None) continue;
+        const V3 p = simPos(z.x, z.y, 0.05f);
+        const float r = float(z.radius) / kOne;
+        const float fill = z.total > 0 ? 1.0f - float(z.ticks) / float(z.total) : 1.0f;
+        switch (z.kind) {
+            case ZoneKind::Telegraph:
+                if (z.tele == Telegraph::Disc || z.tele == Telegraph::Ring) {
+                    fx_.decal("telegraph_disc", 0, p, r * 2, 0, tele() * 1.4f, 0.35f, false);
+                    fx_.decal("telegraph_disc", 0, p, r * 2 * fill, 0, tele() * 2.0f, 0.55f, false);
+                    fx_.decal("ring", 0, p, r * 2.05f, 0, tele() * 3.0f, 0.5f + 0.4f * fill, true);
+                } else if (z.tele == Telegraph::Line) {
+                    const float len = float(z.length) / kOne, w = float(z.width) / kOne;
+                    const float a = angleRad(z.angle);
+                    const V3 c = p + V3{std::cos(a), std::sin(a), 0} * (len * 0.5f);
+                    fx_.decalRect("telegraph_line", c, w, len, a - kPi * 0.5f, V3{1, 1, 1} * 1.5f, 0.35f + 0.5f * fill, false);
+                }
+                break;
+            case ZoneKind::Pool:
+                fx_.decal("goo", 2, p, r * 2.2f, float(i), faction_ * 0.6f, 0.85f * minv(1.0f, float(z.ticks) / 20.0f), false);
+                fx_.decal("glow", 0, p, r * 2.4f, 0, faction_ * 1.4f, 0.4f * minv(1.0f, float(z.ticks) / 20.0f), true);
+                break;
+            case ZoneKind::Grenade: {
+                const V3 g = simPos(z.x, z.y, 0.3f + float(z.z) / kOne);
+                fx_.decal("glow", 0, g, 0.6f, 0, seat_[z.owner] * 6.0f, 1.0f, true);
+                if (z.z == 0 && z.vz == 0) {
+                    const float fuse = 1.0f - float(z.health) / maxv(1.0f, float(g_content.gadgets[g_world.player(z.owner).gadget].fuseTicks));
+                    fx_.decal("telegraph_disc", 0, p, r * 2 * fuse, 0, seat_[z.owner] * 1.5f, 0.35f, false);
+                    fx_.decal("ring", 0, p, r * 2.05f, 0, seat_[z.owner] * 3.0f, 0.6f, true);
+                }
+                break;
+            }
+            case ZoneKind::Strike: {
+                const V3 col = z.owner == 255 ? tele() : seat_[z.owner];
+                fx_.decal("telegraph_disc", 0, p, r * 2 * fill, 0, col * 1.6f, 0.45f, false);
+                fx_.decal("ring", 0, p, r * 2.05f, 0, col * 3.0f, 0.6f, true);
+                break;
+            }
+            case ZoneKind::Wall: {
+                const float a = angleRad(z.angle);
+                const float len = float(z.length) / kOne;
+                fx_.standing("pillar", p, len * 0.9f, 2.2f, seat_[z.owner] * 0.6f, 0.8f);
+                fx_.decalRect("telegraph_line", p, len, 0.4f, a, seat_[z.owner] * 2.0f, 0.8f, true);
+                break;
+            }
+            case ZoneKind::Fire:
+                if (rng_.f01() < 0.5f) fx_.glow(p + V3{rng_.range(-r, r) * 0.6f, rng_.range(-r, r) * 0.6f, 0.2f}, 0.8f, {1, 0.5f, 0.15f}, 0.3f);
+                break;
+            case ZoneKind::Field:
+                fx_.decal("ring", 0, p, r * 2, t, seat_[z.owner] * 2.0f, 0.5f, true);
+                fx_.decal("glow", 0, p, r * 2, 0, seat_[z.owner] * 0.6f, 0.25f, true);
+                break;
+            default: break;
+        }
+    }
+    // rockets and globs in flight
+    for (int i = 0; i < kMaxProjectiles; ++i) {
+        const Projectile& pr = g_world.projectile(i);
+        if (!pr.alive) continue;
+        if (pr.fromEnemy) {
+            const float total = maxv(1.0f, float(pr.ticks));
+            (void)total;
+            const V3 g = simPos(pr.x, pr.y, 1.2f + 0.8f * std::sin(float(pr.ticks) * 0.1f));
+            fx_.decal("glow", 0, g, 0.6f, 0, faction_ * 8.0f, 1.0f, true);
+        } else if (pr.kind == Proj::Rocket || pr.kind == Proj::Grenade) {
+            const V3 g = simPos(pr.x, pr.y, 1.1f);
+            fx_.decal("glow", 0, g, 0.7f, 0, V3{1, 0.6f, 0.25f} * 8.0f, 1.0f, true);
+            if (rng_.f01() < 0.6f) fx_.smoke(g, 0.3f, 0.7f, {0, 0, 0.3f});
+        }
+    }
+    // scrap: glints, each player's own
+    for (int i = 0; i < kMaxPickups; ++i) {
+        const Pickup& p = g_world.pickup(i);
+        if (p.kind != PickKind::Scrap || p.seat != localSeat_) continue;
+        const V3 at = simPos(p.x, p.y, 0.15f + 0.05f * std::sin(t * 6 + float(i)));
+        fx_.decal("glow", 0, at, 0.45f, 0, V3{1.0f, 0.75f, 0.2f} * 3.0f, 0.9f, true);
+        if ((frame_ + i) % 20 == 0) fx_.sparks(at, 1, {1, 0.85f, 0.3f}, 1.5f);
+    }
+    // burrow mounds before an arrival
+    for (int i = 0; i < moundCount_;) {
+        Mound& m = mounds_[i];
+        m.life -= 1.0f / 60.0f;
+        if (m.life <= 0) {
+            mounds_[i] = mounds_[--moundCount_];
+            continue;
+        }
+        const float k = 1.0f - m.life / m.total;
+        fx_.decal("scorch", 0, m.pos + V3{0, 0, 0.03f}, 0.6f + 1.0f * k, float(i), {0.6f, 0.5f, 0.4f}, 0.7f, false);
+        if (rng_.f01() < 0.15f) fx_.sparks(m.pos + V3{0, 0, 0.1f}, 1, {0.5f, 0.4f, 0.3f}, 2.5f);
+        ++i;
+    }
+    // under the heroes: the seat rings; a downed hero's ring pulses; Backdraft's ring
+    for (int s = 0; s < players_; ++s) {
+        const Player& p = g_world.player(s);
+        if (p.state == PState::Out || p.state == PState::BledOut) continue;
+        const V3 at = simPos(p.x, p.y, 0.04f) + (simPos(p.x, p.y, 0.04f) - simPos(p.px, p.py, 0.04f)) * (alpha_ - 1.0f);
+        if (p.state == PState::Down) {
+            const float pulse = 0.5f + 0.5f * std::sin(t * 8);
+            fx_.decal("seat_ring", s, at, 2.4f + 0.4f * pulse, 0, V3{1, 0.15f, 0.1f} * 2.0f, 1.0f, false);
+            const float prog = float(p.reviveProgress) / maxv(1.0f, float(g_content.t.reviveTicks));
+            if (prog > 0) fx_.decal("ring", 0, at, float(g_content.t.reviveRadius) / kOne * 2 * prog, 0, seat_[s] * 3.0f, 0.8f, true);
+        } else {
+            fx_.decal("seat_ring", s, at, 2.4f, 0, seat_[s] * 1.6f, 1.0f, false);
+        }
+        const HeroDef& h = g_content.heroes[p.hero];
+        if (p.otTicks > 0 && h.overtime == OvertimeKind::Backdraft) {
+            const float r = float(p.otAim) / kOne;
+            fx_.decal("ring", 0, at, r * 2, t, V3{1, 0.45f, 0.1f} * 4.0f, 0.9f, true);
+            for (int k = 0; k < 3; ++k) {
+                const float a = rng_.range(0, 2 * kPi);
+                fx_.glow(at + V3{std::cos(a) * r, std::sin(a) * r, 0.3f}, 1.0f, {1, 0.45f, 0.12f}, 0.25f);
+            }
+        }
+        if (p.otTicks > 0 && h.overtime == OvertimeKind::Triage) fx_.decal("glow", 0, at, float(h.otRadius) / kOne * 2, 0, seat_[s], 0.3f, true);
+        if (p.bubble > 0) fx_.decal("ring", 0, at + V3{0, 0, 0.9f}, 2.0f, t, V3{0.47f, 0.82f, 1.0f} * 2.0f, 0.6f, true);
+    }
+    // the quadrant guide lines for the first contracts and whenever one quadrant is the only one missing
+    int lit = 0;
+    for (int q = 0; q < 4; ++q) lit += g_world.quadrantTicks(q) > 0;
+    if (g_world.contract().guideLines || lit == 3) {
+        const V3 a = simPos(g_world.anchorX(), g_world.anchorY(), 0.03f);
+        for (int k = 0; k < 4; ++k) {
+            const float ang = kPi * 0.25f + float(k) * kPi * 0.5f;
+            fx_.decalRect("quadrant_line", a + V3{std::cos(ang), std::sin(ang), 0} * 7.0f, 0.25f, 12.0f, ang - kPi * 0.5f, V3{1, 1, 1}, 0.35f, false);
+        }
+    }
+}
+
+void Game::viewFrame(float dt, float alpha) {
+    V3 eye, target;
+    M4 view, proj;
+    if (screen_ == Screen::Fight || screen_ == Screen::Results) {
+        syncActors(alpha);
+        // the fire streams: a burner's puffs and light each frame it fires
+        for (int s = 0; s < players_; ++s) {
+            const Player& p = g_world.player(s);
+            const WeaponState& w = p.slots[p.active];
+            if (!w.firing || w.def < 0 || heroActor_[s] < 0) continue;
+            const WeaponDef& d = g_content.weapons[w.def];
+            if (d.pattern != Pattern::Spray) continue;
+            V3 mp, md;
+            if (scene_.muzzle(scene_.actor(heroActor_[s]), mp, md)) {
+                md = normalize(V3{std::cos(angleRad(p.aim)), std::sin(angleRad(p.aim)), md.z});
+                fx_.fireStream(mp, md, float(d.range) / kOne * 0.8f, dt);
+            }
+        }
+    }
+    camera(eye, target, view, proj);
+    fx_.update(dt, target);
+    scene_.update(dt);
+    if (screen_ == Screen::Fight || screen_ == Screen::Results) drawZones();
+    fx_.weather(tier_ == 0 ? 60 : 160, V3{0.85f, 1.0f, 0.6f});  // PLACEHOLDER: the spores' colour (look.json has none)
+    fx_.build(fixedLights_, fixedLightCount_);
+    // the camera follows the local hero, 2.5 m ahead toward the aim; shake decays
+    if (screen_ == Screen::Fight || screen_ == Screen::Results) {
+        const Player& me = g_world.player(localSeat_);
+        const V3 want = simPos(me.x, me.y, targetZ_) + V3{std::cos(angleRad(me.aim)), std::sin(angleRad(me.aim)), 0} * lookAhead_;
+        if (!camInit_) camTarget_ = want, camInit_ = true;
+        const float k = 1.0f - std::exp(-dt / maxv(followSeconds_, 0.01f));
+        camTarget_ = camTarget_ + (want - camTarget_) * k;
+    } else {
+        camTarget_ = {0.0f, 0.9f, targetZ_};
+    }
+    shakeAmt_ = maxv(0.0f, shakeAmt_ - dt * 2.5f);
+    const float m = shakeAmt_ * 0.35f;
+    shake_ = {rng_.range(-m, m), rng_.range(-m, m), 0};
+    for (auto& s : shock_) {
+        if (s[3] <= 0) continue;
+        s[2] += dt * 0.9f;
+        s[3] = maxv(0.0f, s[3] - dt * 0.05f);
+    }
+    hurtEdge_ = maxv(0.0f, hurtEdge_ - dt * 2.5f);
+    sweepFlash_ = maxv(0.0f, sweepFlash_ - dt * 2.0f);
+    waveBanner_ = maxv(0.0f, waveBanner_ - dt);
+    for (int i = 0; i < numberCount_;) {
+        Number& n = numbers_[i];
+        n.age += dt;
+        n.pos.z += dt * 1.2f;
+        if (n.age > 0.8f) {
+            numbers_[i] = numbers_[--numberCount_];
+            continue;
+        }
+        ++i;
+    }
+}
+
+void Game::camera(V3& eye, V3& target, M4& view, M4& proj) const {
+    const float aspect = float(env_.frameW) / float(maxv(1, env_.frameH));
+    const float fovY = 2.0f * std::atan(std::tan(fovX_ * 0.5f) / aspect);
+    target = mode_ == Mode::Concept ? V3{0.0f, 0.9f, targetZ_} : camTarget_;
+    target = target + shake_;
+    eye = target + V3{0, -std::cos(pitch_) * distance_, std::sin(pitch_) * distance_};
+    view = lookAt(eye, target, {0, 0, 1});
+    proj = perspective(fovY, aspect, 1.0f, 150.0f);
+}
+
+M4 Game::shadowFit(V3 eye, V3 target) const {
+    // The camera's footprint (rays through the screen's corners to z = 0 and z = 3) plus 6 m, seen from the sun, in a square
+    // box snapped to the map's texels so the shadows do not crawl as the camera moves (TECH_SPEC 5.2 pass 1).
+    const float aspect = float(env_.frameW) / float(maxv(1, env_.frameH));
+    const float tx = std::tan(fovX_ * 0.5f), ty = tx / aspect;
+    const V3 f = normalize(target - eye), r = normalize(cross(f, {0, 0, 1})), u = cross(r, f);
+    const V3 L = sunTo_ * -1.0f;
+    const M4 lv = lookAt(L * 80.0f, {0, 0, 0}, std::fabs(L.z) > 0.99f ? V3{0, 1, 0} : V3{0, 0, 1});
+    float x0 = 1e9f, x1 = -1e9f, y0 = 1e9f, y1 = -1e9f, zFar = -1e9f;
+    for (int c = 0; c < 4; ++c) {
+        const V3 d = f + r * (c & 1 ? tx : -tx) + u * (c & 2 ? ty : -ty);
+        for (float z : {0.0f, 3.0f}) {
+            const float t = d.z < -1e-3f ? (z - eye.z) / d.z : 60.0f;
+            const V3 g = eye + d * minv(t, 60.0f);
+            for (float mx : {-6.0f, 6.0f})
+                for (float my : {-6.0f, 6.0f}) {
+                    const V3 q = transformPoint(lv, g + V3{mx, my, 0});
+                    x0 = minv(x0, q.x), x1 = maxv(x1, q.x), y0 = minv(y0, q.y), y1 = maxv(y1, q.y), zFar = maxv(zFar, -q.z);
+                }
+        }
+    }
+    const float ext = maxv(x1 - x0, y1 - y0);
+    const float texel = ext / float(maxv(renderer_.shadowSize(), 16));
+    x0 = std::floor(x0 / texel) * texel;
+    y0 = std::floor(y0 / texel) * texel;
+    return ortho(x0, x0 + ext, y0, y0 + ext, 1.0f, zFar + 20.0f) * lv;
+}
+
+}  // namespace sq

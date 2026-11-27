@@ -353,6 +353,17 @@ void Fx::decal(const char* name, int frame, V3 pos, float size, float rot, V3 co
     }
 }
 
+void Fx::decalRect(const char* name, V3 pos, float width, float length, float rot, V3 color, float alpha, bool additive) {
+    const int si = sprite(name);
+    if (si < 0) return;
+    FxInst* o = nullptr;
+    if (additive && decalAddCount_ < kMaxDecals) o = &decalsAdd_[decalAddCount_++];
+    else if (!additive && decalCount_ < kMaxDecals) o = &decals_[decalCount_++];
+    if (!o) return;
+    emit(*o, si, 0, pos, width, color, alpha, FxKind::Flat, {}, rot, false);
+    o->e[3] = length / maxv(width, 1e-3f);
+}
+
 void Fx::standing(const char* name, V3 pos, float width, float height, V3 color, float alpha) {
     const int si = sprite(name);
     if (si < 0 || decalAddCount_ >= kMaxDecals) return;

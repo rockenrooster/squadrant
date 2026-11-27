@@ -1,22 +1,98 @@
 #pragma once
-// The mixer (TECH_SPEC 7). P0 has no sound: the device runs (so its timing is measured from the first build) and this fills
-// it with silence. P2 brings the sample voices, buses and duck of TECH_SPEC 7.2 and 7.3 here.
+// The mixer (TECH_SPEC 7.2, 7.3; AUDIO_DIRECTION 2): sample voices playing design/audio.json's events, seven buses with
+// their levels, the Big bus's duck on the guns and music, and a limiter last. The main thread posts events into a
+// lock-free queue; the audio thread mixes. No allocation, lock or log on the audio thread.
 
-#include <cstring>
+#include <atomic>
 
 #include "core/types.h"
 
 namespace sq::audio {
 
+enum Bus : u8 { kOwnGun, kSquadGuns, kImpact, kFauna, kBig, kMusic, kInterface, kBusCount };
+
 class Mixer {
 public:
+    static constexpr int kMaxVoices = 32, kQueue = 256, kMaxEvents = 256;
     void init(int sampleRate) { rate_ = sampleRate; }
+    // The pack's "audio" and "snd" entries (tools/content.py); they must outlive the mixer.
+    bool load(const void* audio, u32 audioSize, const void* snd, u32 sndSize);
     int rate() const { return rate_; }
+    int eventIndex(const char* name) const;  // -1 if none
+    bool isLoop(int ev) const;
+    // Posts an event: pan -1..1, gain linear, the bus override for guns (own or squad). Returns a handle for loops (0 none).
+    u32 post(int ev, float pan = 0, float gain = 1, int busOverride = -1, float pitch = 1);
+    void stop(u32 handle);           // a loop's release
+    void setVoiceLimit(int n) { voiceLimit_.store(n < 8 ? 8 : (n > kMaxVoices ? kMaxVoices : n)); }
+    void setVolumes(float master, float effects, float music) {
+        master_.store(master), effects_.store(effects), music_.store(music);
+    }
     // Audio thread: never allocates, locks or logs.
-    void mix(float* stereo, int frames) { std::memset(stereo, 0, sizeof(float) * 2 * size_t(frames)); }
+    void mix(float* stereo, int frames);
+    int activeVoices() const { return active_.load(); }
 
 private:
-    int rate_ = 48000;
+    struct Sample {
+        char name[40];
+        u32 first, length;
+    };
+    struct Layer {
+        u16 firstFile, fileCount;
+        float gainDb, delayMs, pitchLo, pitchHi, levelLo, levelHi;
+    };
+    struct Event {
+        char name[32];
+        u8 bus, priority, flags, layers;
+        u16 minGapMs, maxPerFrame;
+        Layer layer[3];
+    };
+    static_assert(sizeof(Layer) == 28, "the pack's layer");
+    static_assert(sizeof(Event) == 124, "the pack's event");
+    struct Cmd {
+        u16 ev;
+        u8 bus;
+        u8 stop;
+        float pan, gain, pitch;
+        u32 handle;
+    };
+    struct Voice {
+        bool on = false;
+        const i16* data = nullptr;
+        u32 length = 0;
+        u64 pos = 0;      // 32.32 fixed
+        u64 step = 0;
+        float gl = 0, gr = 0;
+        u8 bus = 0, priority = 0;
+        bool loop = false, releasing = false;
+        float fade = 1;
+        u32 delay = 0;
+        u32 handle = 0;
+    };
+    void start(const Cmd& c);
+    int rate_ = 48000, srcRate_ = 32000;
+    const Sample* samples_ = nullptr;
+    int sampleCount_ = 0;
+    const Event* events_ = nullptr;
+    int eventCount_ = 0;
+    const u16* files_ = nullptr;
+    const i16* pcm_ = nullptr;
+    u32 pcmCount_ = 0;
+    float busGain_[kBusCount] = {};
+    // the queue (one producer, one consumer)
+    Cmd queue_[kQueue];
+    std::atomic<u32> head_{0}, tail_{0};
+    std::atomic<u32> nextHandle_{1};
+    std::atomic<int> voiceLimit_{kMaxVoices};
+    std::atomic<int> active_{0};
+    std::atomic<float> master_{1.0f}, effects_{1.0f}, music_{1.0f};
+    // the main thread's per-event rate limit
+    double lastPost_[kMaxEvents] = {};
+    // audio thread state
+    Voice voices_[kMaxVoices];
+    u16 rotation_[kMaxEvents][3] = {};
+    u32 rng_ = 12345;
+    float duck_ = 0, limGain_ = 1;
+    float bus_[kBusCount][2 * 1024];
 };
 
 }  // namespace sq::audio

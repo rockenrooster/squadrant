@@ -35,6 +35,9 @@ struct Actor {
     float life = 1e9f;     // scripted: seconds until it dies
     float fireCd = 0;      // scripted: seconds to the next shot
     float spin = 0;        // the Accountant's barrels
+    int tag = -1;          // the simulation's thing it shows (kind * 1024 + index); -1 none
+    float z = 0;           // height above the ground (a leap)
+    int lastState = -1;    // the simulation state last seen (clips start on a change)
 };
 
 class Scene {
@@ -50,6 +53,7 @@ public:
     Actor& actor(int i) { return actors_[i]; }
     const Actor& actorAt(int i) const { return actors_[i]; }
     void kill(Actor& a, V3 push);
+    void remove(int i);    // gone at once (a pickup taken): the last actor takes its place
     void update(float dt);
     // Poses everything into the renderer's bone rows and the draw list; the camera's position picks LODs. Returns draws.
     int build(Renderer& r, SkinDraw* out, int cap, V3 eye, const V3* seatColor, int& rowsUsed);

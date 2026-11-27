@@ -1,0 +1,149 @@
+#include "sim/bot.h"
+
+namespace sq::sim {
+
+void Bot::init(int seat, BotPolicy policy, u64 seed) {
+    seat_ = seat;
+    policy_ = policy;
+    rng_.seed(seed, 700 + u64(seat));
+    target_ = -1;
+    lastButtons_ = 0;
+}
+
+Input Bot::think(const World& w) {
+    Input in;
+    const Player& me = w.player(seat_);
+    if (me.state != PState::Standing && me.state != PState::Down) return in;
+    const Content& c = w.content();
+    const bool careful = policy_ == BotPolicy::Careful, novice = policy_ == BotPolicy::Novice, reckless = policy_ == BotPolicy::Reckless;
+    i64 fx = 0, fy = 0;  // the wanted move, as a force
+
+    // enemies: push away from the close ones (less when reckless), count the crowd, pick a target
+    int best = -1, crowd = 0, big = -1;
+    i64 bestScore = 0x7FFFFFFFFFFFLL;
+    const WeaponState& held = me.slots[me.active];
+    const i32 range = held.def >= 0 ? maxv(c.weapons[held.def].range, kOne * 6) : kOne * 10;
+    for (int i = 0; i < kMaxEnemies; ++i) {
+        const Enemy& e = w.enemy(i);
+        if (e.state == EState::Dead || e.state == EState::Arriving) continue;
+        const i32 dx = e.x - me.x, dy = e.y - me.y;
+        const i32 d = maxv(kOne / 4, length(dx, dy));
+        if (d < kOne * 9) ++crowd;
+        const EnemyDef& ed = c.enemies[e.kind];
+        if (ed.healthBar || e.elite) big = i;
+        const i32 keep = reckless ? kOne * 2 : (careful ? kOne * 6 : kOne * 5);
+        if (d < keep) {
+            const i64 k = i64(keep - d) * 1024 / d;
+            fx -= i64(dx) * k / 256;
+            fy -= i64(dy) * k / 256;
+        }
+        // the target: near first; swelling Bursters and charging things first of all
+        i64 score = d;
+        if (e.state == EState::Swelling || e.state == EState::Windup) score -= kOne * 3;
+        if (ed.move == Move::KeepRange) score -= kOne * 2;
+        if (score < bestScore && d < range + kOne * 2) bestScore = score, best = i;
+    }
+    // telegraphs: step out of every red shape (careful and novice; the novice late)
+    if (!reckless) {
+        for (int zi = 0; zi < kMaxZones; ++zi) {
+            const Zone& z = w.zone(zi);
+            if (z.kind != ZoneKind::Telegraph) continue;
+            if (novice && z.ticks > z.total / 2) continue;
+            if (z.tele == Telegraph::Disc || z.tele == Telegraph::Ring) {
+                const i32 dx = me.x - z.x, dy = me.y - z.y;
+                const i32 d = length(dx, dy);
+                if (d > z.radius + kOne) continue;
+                const u16 a = d > 8 ? atan2A(dy, dx) : u16(rng_.next());
+                fx += dirX(a, kOne * 8);
+                fy += dirY(a, kOne * 8);
+                if (careful && z.ticks < 14 && d < z.radius) in.buttons |= kDash, in.aim = a;
+            } else if (z.tele == Telegraph::Line) {
+                // the side of the line it is on, then out sideways
+                const i32 dx = me.x - z.x, dy = me.y - z.y;
+                const i32 along = i32((i64(dx) * cosA(z.angle) + i64(dy) * sinA(z.angle)) >> 14);
+                const i32 side = i32((-i64(dx) * sinA(z.angle) + i64(dy) * cosA(z.angle)) >> 14);
+                if (along < -kOne || along > z.length + kOne || (side < 0 ? -side : side) > z.width / 2 + kOne) continue;
+                const u16 out = u16(z.angle + (side >= 0 ? 16384 : -16384));
+                fx += dirX(out, kOne * 10);
+                fy += dirY(out, kOne * 10);
+                if (careful && z.ticks < 16) in.buttons |= kDash, in.aim = out;
+            }
+        }
+        // pools on the ground
+        for (int zi = 0; zi < kMaxZones; ++zi) {
+            const Zone& z = w.zone(zi);
+            if (z.kind != ZoneKind::Pool || !within(me.x, me.y, z.x, z.y, z.radius + kOne)) continue;
+            const u16 a = atan2A(me.y - z.y, me.x - z.x);
+            fx += dirX(a, kOne * 4);
+            fy += dirY(a, kOne * 4);
+        }
+    }
+    // pickups: scrap, and health when hurt, ammunition when the heavy is low, power-ups and crates
+    int pick = -1;
+    i64 pickD = sq64(kOne * (careful ? 9 : 5));
+    for (int i = 0; i < kMaxPickups; ++i) {
+        const Pickup& p = w.pickup(i);
+        if (p.kind == PickKind::None) continue;
+        if (p.kind == PickKind::Scrap && p.seat != seat_) continue;
+        if (p.kind == PickKind::Health && me.health > me.maxHealth * 3 / 4) continue;
+        const i64 d2 = dist2(p.x, p.y, me.x, me.y);
+        const i64 want = p.kind == PickKind::Scrap ? d2 * 2 : d2;
+        if (want < pickD) pickD = want, pick = i;
+    }
+    if (pick >= 0 && crowd < 12) {
+        const Pickup& p = w.pickup(pick);
+        const u16 a = atan2A(p.y - me.y, p.x - me.x);
+        fx += dirX(a, kOne * 3);
+        fy += dirY(a, kOne * 3);
+    }
+    // the middle: drift back toward the arena's centre (the Sweep is won from the middle), wander a little
+    {
+        const i32 tx = reckless ? w.anchorX() : 0, ty = reckless ? w.anchorY() : 0;
+        fx += (tx - me.x) / (novice ? 8 : 6);
+        fy += (ty - me.y) / (novice ? 8 : 6);
+        if (--wanderT_ <= 0) {
+            wanderT_ = rng_.range(60, 180);
+            const u16 a = u16(rng_.next());
+            wanderX_ = dirX(a, kOne * 2);
+            wanderY_ = dirY(a, kOne * 2);
+        }
+        fx += wanderX_;
+        fy += wanderY_;
+    }
+    if (reckless && best >= 0) {
+        const Enemy& e = w.enemy(best);
+        fx += (e.x - me.x) / 2;
+        fy += (e.y - me.y) / 2;
+    }
+    const i32 fl = length(i32(clampv<i64>(fx, -(1 << 28), 1 << 28)), i32(clampv<i64>(fy, -(1 << 28), 1 << 28)));
+    if (fl > kOne / 2) {
+        in.moveX = i16(clampv<i64>(fx * 1024 / fl, -1024, 1024));
+        in.moveY = i16(clampv<i64>(fy * 1024 / fl, -1024, 1024));
+    }
+    // aim and fire; the novice aims late and loose
+    if (--react_ <= 0) {
+        react_ = novice ? rng_.range(8, 18) : rng_.range(3, 8);
+        target_ = best;
+        aimErr_ = u16(novice ? rng_.range(-700, 700) : rng_.range(-300, 300));
+    }
+    if (target_ >= 0 && w.enemy(target_).state != EState::Dead) {
+        const Enemy& e = w.enemy(target_);
+        if (!(in.buttons & kDash)) in.aim = u16(atan2A(e.y - me.y, e.x - me.x) + aimErr_);
+        in.buttons |= kAiming | kFire;
+    }
+    // the heavy for the big ones and the crowds; the gadget into a crowd; Overtime when it pays
+    const bool heavyReady = me.slots[1].def >= 0 && me.slots[1].ammo > 0;
+    const bool wantHeavy = heavyReady && (big >= 0 || crowd >= (novice ? 20 : 14));
+    if (wantHeavy != (me.active == 1) && !(lastButtons_ & kSwap) && (heavyReady || me.active == 1)) in.buttons |= kSwap;
+    if (me.gadgetCd == 0 && crowd >= (novice ? 10 : 6) && target_ >= 0) in.buttons |= kGadget;
+    if (me.overtime >= c.t.otMax && (crowd >= 8 || big >= 0)) in.buttons |= kOvertime;
+    if (novice) in.buttons &= u8(~kDash);
+    // a held button is a press only once
+    const u8 pressOnce = kDash | kGadget | kSwap | kOvertime;
+    const u8 out = u8((in.buttons & ~pressOnce) | (in.buttons & pressOnce & ~lastButtons_));
+    lastButtons_ = in.buttons;
+    in.buttons = out;
+    return in;
+}
+
+}  // namespace sq::sim
