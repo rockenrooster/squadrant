@@ -22,6 +22,7 @@ function Step([string]$Name, [scriptblock]$Body) {
 Step 'content pack: design tables and assets check (tools/content.py)' { python -I -B (Join-Path $SQ_ROOT 'tools\content.py') --check }
 Step 'unit tests (core, content pack, net: wire, clock, beacon)' { & (Join-Path $bin 'squadrant_tests.exe') $out (Join-Path $bin 'squadrant.sqpack') }
 Step 'png opens in PIL' { python -I -B -c "import sys; from PIL import Image; im = Image.open(sys.argv[1]); im.load(); assert im.size == (3, 2) and im.getpixel((2, 1))[0] == 200, im.getpixel((2, 1))" (Join-Path $out 'test_png.png') }
+Step 'co-op soak: a host and three bot clients, 5% loss, 80 ms jitter (squadrant_headless --net soak)' { & (Join-Path $bin 'squadrant_headless.exe') --pack (Join-Path $bin 'squadrant.sqpack') --net soak --minutes 1 --netsim 'loss=0.05,jitter=80,delay=40' | Select-String '"mode"' }
 Step 'the browser co-op room server (tests/coop_server_check.mjs)' { node (Join-Path $SQ_ROOT 'tests\coop_server_check.mjs') }
 if ($failed.Count) { Write-Host "[test] $($failed.Count) failed: $($failed -join ', ')"; exit 1 }
 Write-Host "[test] all passed"

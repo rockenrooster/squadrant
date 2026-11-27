@@ -39,6 +39,8 @@ struct Args {
     float fastForward = 0.0f;      // seconds of play before the first frame (pictures)
     char script[160] = "";         // --script: scripted placements for pictures
     char mute[160] = "";           // --mute: analysis pictures (hall, shaft, wall, floor, cells, lines, debris, bloom, hud)
+    char coop[48] = "";          // host | join:<ip> | join:<code> | join:list (the co-op screens from the command line)
+    int coopStart = 0;             // the host starts once this many are seated
     int setCount = 0;
     char sets[24][64] = {};
 };

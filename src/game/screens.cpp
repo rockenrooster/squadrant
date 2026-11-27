@@ -132,11 +132,12 @@ void Game::finishContract() {
     PayStub s;
     s.won = g_world.phase() == Phase::Done;
     s.rankBefore = rank();
+    const bool keepAll = hostLeft_;  // GAME_DESIGN 8: the host leaves, the contract ends with the pay earned so far
     const float rankPay = playedRank_ == 1 ? tun("economy.hazardPay") : (playedRank_ == 2 ? tun("economy.hellpayPay") : 1.0f);
     s.base = s.won ? (long long)(tun("economy.basePay") * (1.0f + tun("economy.payPerContract") * float(k.index)) * rankPay) : 0;
     s.scrap = me.scrap;
     long long gross = s.base + s.scrap;
-    if (!s.won) gross = (long long)(float(gross) * tun("economy.failedPayShare"));
+    if (!s.won && !keepAll) gross = (long long)(float(gross) * tun("economy.failedPayShare"));
     // one deduction, never more than 3% (CONTENT 11)
     const float share = tun("economy.deductionMaxShare") * rng_.range(0.3f, 1.0f);
     s.deduction = (long long)(float(gross) * share);
@@ -200,8 +201,13 @@ void Game::goBack() {
     mixer_.post(mixer_.eventIndex("ui_back"));
     switch (screen_) {
         case Screen::Board:
+            if (boardForCoop_) boardForCoop_ = false, toScreen(Screen::Lobby);
+            else toScreen(Screen::Title);
+            break;
         case Screen::Locker:
         case Screen::Crew: toScreen(Screen::Title); break;
+        case Screen::Coop: browser_.stop(), toScreen(Screen::Title); break;
+        case Screen::Lobby: coopLeave(nullptr); break;
         case Screen::Briefing: toScreen(Screen::Board); break;
         case Screen::Settings: toScreen(settingsFrom_); break;
         case Screen::Pause: toScreen(Screen::Fight); break;
@@ -264,7 +270,7 @@ void Game::drawTitle() {
     for (int i = 0; i < 4; ++i) {
         if (!ui_.button(row[i], {rx + float(i) * (sw + gap), by + bh + gap, sw, sh})) continue;
         mixer_.post(mixer_.eventIndex("ui_press"));
-        if (i == 0) toScreen(Screen::Coop);
+        if (i == 0) openCoop();
         if (i == 1) crewSel_ = 0, toScreen(Screen::Crew);
         if (i == 2) toScreen(Screen::Locker);
         if (i == 3) settingsFrom_ = Screen::Title, toScreen(Screen::Settings);
@@ -378,9 +384,16 @@ void Game::drawBoard() {
     }
     const bool open = contractOpen(boardWorld_, boardNumber_, boardRank_);
     ui_.opacity = open ? 1.0f : 0.35f;
-    if (ui_.button("BRIEFING", {P.x + L.px(16), P.y + P.h - L.px(68), P.w - L.px(32), L.px(56)}, Ui::kPrimary) && open) {
+    if (ui_.button(boardForCoop_ ? "CHOOSE" : "BRIEFING", {P.x + L.px(16), P.y + P.h - L.px(68), P.w - L.px(32), L.px(56)}, Ui::kPrimary) &&
+        open) {
         mixer_.post(mixer_.eventIndex("ui_confirm"));
-        toScreen(Screen::Briefing);
+        if (boardForCoop_) {
+            coop_.setChoice(contractAt(boardWorld_, boardNumber_), boardRank_);
+            boardForCoop_ = false;
+            toScreen(Screen::Lobby);
+        } else {
+            toScreen(Screen::Briefing);
+        }
     }
     ui_.opacity = 1;
 }
@@ -659,7 +672,7 @@ void Game::drawPause() {
 
 void Game::drawPayStub() {
     const Layout& L = layout_;
-    screenHeader(stub_.won ? "PAY STUB" : "CONTRACT FAILED", false);
+    screenHeader(stub_.won ? "PAY STUB" : (hostLeft_ ? "THE HOST LEFT" : "CONTRACT FAILED"), false);
     stub_.t += 1.0f / 60.0f;
     const float cx = float(L.w) * 0.5f, pw = L.px(440), ph = L.bottom() - L.top() - L.px(90), py = L.top() + L.px(72);
     uiBatch_.rect(cx, py + ph * 0.5f, pw, ph, L.px(8), rgba(kPaper, 250), rgba(kInk, 255), L.px(1));
@@ -678,7 +691,7 @@ void Game::drawPayStub() {
     uiBatch_.text(head, lx, py + L.px(14), L.px(13), rgba(0x6A6460), rgba(kInk, 0), 0, Align::Left);
     row(0, "BASE PAY", stub_.base, kInk);
     row(1, "SCRAP", stub_.scrap, kInk);
-    if (!stub_.won) row(2, "FAILED: 25%", 0, 0xB0141E);
+    if (!stub_.won) row(2, hostLeft_ ? "" : "FAILED: 25%", 0, 0xB0141E);  // the host left: the pay earned so far, whole
     else row(2, stub_.deductionText ? stub_.deductionText : "", -stub_.deduction, 0xB0141E);
     row(3, "TOTAL", stub_.total, kInk);
     if (stub_.t > 1.6f) {
@@ -698,7 +711,7 @@ void Game::drawPayStub() {
     if (stub_.t > 1.8f &&
         ui_.button(stub_.won ? "REQUISITION" : "CONTINUE", {cx - L.px(130), py + ph - L.px(70), L.px(260), L.px(56)}, Ui::kPrimary)) {
         mixer_.post(mixer_.eventIndex("ui_stamp"));
-        toScreen(stub_.won ? Screen::Requisition : Screen::Board);
+        toScreen(stub_.won ? Screen::Requisition : (coop_.role() != CoopSession::Role::None ? Screen::Lobby : Screen::Board));
     }
 }
 
@@ -747,7 +760,8 @@ void Game::drawRequisition() {
         }
         mixer_.post(mixer_.eventIndex("ui_cash"));
         persist();
-        toScreen(Screen::Board);
+        coop_.backToLobby();
+        toScreen(coop_.role() != CoopSession::Role::None ? Screen::Lobby : Screen::Board);
     }
 }
 
@@ -814,8 +828,257 @@ void Game::flowStep(float dt) {
     flowWait_ = 0;
 }
 
+CoopKit Game::myKit() const {
+    CoopKit k;
+    for (int h = 0; h < g_content.heroCount; ++h)
+        if (!std::strcmp(g_content.heroes[h].id, save_.hero)) k.hero = u8(h);
+    static const char* rk[5] = {"issue", "shop", "custom", "prototype", "illegal"};
+    const char* ids[2] = {save_.primary, save_.heavy};
+    for (int s = 0; s < 2; ++s) {
+        const int w = weaponIndex(g_content, ids[s]);
+        if (w < 0) continue;
+        (s == 0 ? k.primary : k.heavy) = u8(w);
+        int slot = -1;
+        for (int i = 0; i < save_.weaponCount; ++i)
+            if (!std::strcmp(save_.weaponId[i], ids[s])) slot = i;
+        if (slot < 0) continue;
+        const float m = std::pow(tun("economy.damagePerLevel"), float(save_.weaponLevel[slot] - 1)) *
+                        tunf(1, "economy.rarityDamage.%s", rk[save_.weaponRarity[slot]]);
+        k.damageQ8[s] = u16(std::lround(m * 256));
+    }
+    k.aimHelp = save_.aimHelp;
+    return k;
+}
+
+void Game::openCoop() {
+    // TECH_SPEC 8.3: the rooms heard on the Wi-Fi (apps) or the site's room list (pages)
+    if (!browser_.open() && !browser_.start(net::WireKind::Udp)) SQ_WARN("coop: cannot listen for rooms (error %d)", browser_.lastError());
+    codeLen_ = 0;
+    codeTyped_[0] = 0;
+    toScreen(Screen::Coop);
+}
+
+void Game::coopLeave(const char* why) {
+    for (auto& h : streamHandle_) mixer_.stop(h[0]), mixer_.stop(h[1]), h[0] = h[1] = 0;
+    coop_.leave();
+    browser_.stop();
+    coopClient_ = false;
+    if (why) std::snprintf(coopMsg_, sizeof coopMsg_, "%s", why);
+    worldActive_ = false;
+    toScreen(why ? Screen::Coop : Screen::Title);
+    if (why) openCoop();
+}
+
+void Game::coopFrame(float dt) {
+    (void)dt;
+    // --coop from the command line: host at once, or join the address, the code or the first room heard
+    if (args_.coop[0] && screen_ == Screen::Title && coop_.role() == CoopSession::Role::None && graphicsReady_) {
+        if (!std::strcmp(args_.coop, "host")) {
+            if (coop_.host(textf("heroes.%d.name", myKit().hero), myKit(), pack_.contentHash())) toScreen(Screen::Lobby);
+            else SQ_WARN("coop: cannot host: %s", coop_.why());
+        } else if (!std::strncmp(args_.coop, "join:", 5)) {
+            const char* t = args_.coop + 5;
+            u16 low = 0;
+            unsigned a = 0, b = 0, c = 0, d = 0;
+            if (std::sscanf(t, "%u.%u.%u.%u", &a, &b, &c, &d) == 4) {
+                if (coop_.join((a << 24) | (b << 16) | (c << 8) | d, net::kGamePort, "P", myKit(), pack_.contentHash())) toScreen(Screen::Lobby);
+            } else if (net::roomCodeDecode(t, low)) {
+                const u32 own = net::preferredLocalIPv4();
+                if (own && coop_.join(net::roomCodeHost(low, own), net::kGamePort, "P", myKit(), pack_.contentHash())) toScreen(Screen::Lobby);
+            } else {
+                openCoop();
+            }
+        }
+        args_.coop[0] = !std::strcmp(args_.coop, "join:list") ? args_.coop[0] : 0;
+    }
+    if (browser_.open()) browser_.poll(net::wireNowUs());
+    if (args_.coop[0] && screen_ == Screen::Coop && browser_.count() > 0 && coop_.role() == CoopSession::Role::None) {
+        const net::BeaconInfo& r = browser_.room(0);
+        if (coop_.join(r.address, r.port, "P", myKit(), pack_.contentHash())) toScreen(Screen::Lobby);
+        args_.coop[0] = 0;
+    }
+#if SQ_WEB
+    if (pageJoining_) {
+        char why[96];
+        const int st = net::pageJoinState(why, sizeof why);
+        if (st == 1) {
+            pageJoining_ = false;
+            if (coop_.join(net::pageRoomAddress(pageJoinCode_), net::kGamePort, "P", myKit(), pack_.contentHash())) toScreen(Screen::Lobby);
+        } else if (st < 0) {
+            pageJoining_ = false;
+            net::pageJoinCancel();
+            std::snprintf(coopMsg_, sizeof coopMsg_, "%s", st == -1 && why[0] ? why : "COULD NOT JOIN THE ROOM");
+        }
+    }
+#endif
+    if (coop_.role() == CoopSession::Role::None) return;
+    if (!coop_.poll(g_world, g_content)) {
+        // a client: the host left, or the room refused us
+        char why[72];
+        std::snprintf(why, sizeof why, "%s", coop_.why()[0] ? coop_.why() : "THE ROOM CLOSED");
+        if (worldActive_ && (screen_ == Screen::Fight || screen_ == Screen::Pause || screen_ == Screen::Settings)) {
+            hostLeft_ = true;
+            finishContract();
+            coop_.leave();
+            coopClient_ = false;
+            screen_ = Screen::PayStub;
+            std::snprintf(coopMsg_, sizeof coopMsg_, "%s", why);
+        } else if (screen_ != Screen::PayStub && screen_ != Screen::Requisition) {
+            coopLeave(why);
+        } else {
+            coop_.leave();
+        }
+        return;
+    }
+    if (coop_.role() == CoopSession::Role::Host) coop_.lobbyBeacon(net::wireNowUs());
+    if (coop_.started()) startWorld(coop_.startConfig(), coop_.seat(), true);
+    if (coopClient_ && worldActive_) {
+        if (screen_ == Screen::Fight || screen_ == Screen::Pause || screen_ == Screen::Settings)
+            coop_.clientSend(botSeat_[localSeat_] ? bots_[localSeat_].think(g_world) : localInput());
+        if (coop_.freshSnapshot()) viewEvents();
+    }
+    // --coop-start N: the host starts once N are seated
+    if (args_.coopStart && coop_.role() == CoopSession::Role::Host && coop_.phase() == CoopSession::Phase::Lobby && screen_ == Screen::Lobby &&
+        coop_.seated() >= args_.coopStart) {
+        sim::WorldConfig cfg;
+        if (coop_.start(cfg, u64(SDL_GetTicksNS() & 0xFFFFFFFF), g_content)) startWorld(cfg, 0, false);
+    }
+}
+
 void Game::drawCoop() {
-    screenHeader("CO-OP", true);  // P3 fills this screen
+    const Layout& L = layout_;
+    const VectorFont& font = renderer_.font();
+    screenHeader("CO-OP", true);
+    const float x0 = L.safe.left + L.px(20), y0 = L.top() + L.px(72);
+    TextStyle st;
+    if (ui_.button("HOST", {x0, y0, L.px(240), L.px(64)}, Ui::kPrimary)) {
+        browser_.stop();
+        const CoopKit k = myKit();
+        if (coop_.host(textf("heroes.%d.name", k.hero), k, pack_.contentHash())) {
+            coopMsg_[0] = 0;
+            toScreen(Screen::Lobby);
+        } else {
+            std::snprintf(coopMsg_, sizeof coopMsg_, "%s", coop_.why());
+            openCoop();
+        }
+    }
+    if (coopMsg_[0]) ui_.text(coopMsg_, x0, y0 + L.px(90), 13, kDangerHex, Align::Left);
+    // the rooms heard
+    ui_.text("ROOMS", x0, y0 + L.px(124), 13, kMuted, Align::Left);
+    const int rooms = int(browser_.count());
+    for (int i = 0; i < minv(rooms, 3); ++i) {
+        const net::BeaconInfo& r = browser_.room(u32(i));
+        char code[5], lab[48];
+        net::roomCodeEncode(r.code, code);
+        std::snprintf(lab, sizeof lab, "%s  %d/4", code, r.players);
+        const bool can = r.compatible && r.state == net::kBeaconLobby && r.players < r.seats;
+        ui_.opacity = can ? 1.0f : 0.4f;
+        if (ui_.button(lab, {x0, y0 + L.px(140) + float(i) * L.px(58), L.px(240), L.px(50)}) && can) {
+            if (coop_.join(r.address, r.port, "P", myKit(), pack_.contentHash())) toScreen(Screen::Lobby);
+            else std::snprintf(coopMsg_, sizeof coopMsg_, "%s", coop_.why());
+        }
+        ui_.opacity = 1;
+    }
+    if (rooms == 0) ui_.text("NONE HEARD YET", x0, y0 + L.px(156), 13, kWhite, Align::Left);
+    // the code pad (TECH_SPEC 8.3: four symbols)
+    const float px0 = x0 + L.px(280), ks = L.px(54), kg = L.px(8);
+    char shown[12];
+    std::snprintf(shown, sizeof shown, "%s%s", codeTyped_, codeLen_ < 4 ? "_" : "");
+    st.cap = L.px(26);
+    st.top = st.bottom = hexLinear(kAccent);
+    font.draw(hudLines_, px0, y0 + L.px(30), st, shown);
+    for (int i = 0; i < 16; ++i) {
+        char key[2] = {net::kRoomAlphabet[i], 0};
+        const Rect r{px0 + float(i % 8) * (ks + kg), y0 + L.px(50) + float(i / 8) * (ks + kg), ks, ks};
+        if (ui_.button(key, r) && codeLen_ < 4) codeTyped_[codeLen_++] = key[0], codeTyped_[codeLen_] = 0;
+    }
+    const float by = y0 + L.px(50) + 2 * (ks + kg);
+    if (ui_.button("DEL", {px0, by, L.px(120), L.px(52)}) && codeLen_ > 0) codeTyped_[--codeLen_] = 0;
+    ui_.opacity = codeLen_ == 4 ? 1.0f : 0.4f;
+    if (ui_.button("JOIN", {px0 + L.px(130), by, L.px(200), L.px(52)}, Ui::kPrimary) && codeLen_ == 4) {
+        u16 low = 0;
+        if (net::roomCodeDecode(codeTyped_, low)) {
+#if SQ_WEB
+            pageJoinCode_ = low;
+            pageJoining_ = true;
+            net::pageJoinStart(low);
+            std::snprintf(coopMsg_, sizeof coopMsg_, "JOINING ROOM %s ...", codeTyped_);
+#else
+            const net::BeaconInfo* heard = browser_.byCode(low);
+            const u32 own = net::preferredLocalIPv4();
+            const u32 ip = heard ? heard->address : (own ? net::roomCodeHost(low, own) : 0);
+            if (ip && coop_.join(ip, net::kGamePort, "P", myKit(), pack_.contentHash())) toScreen(Screen::Lobby);
+            else std::snprintf(coopMsg_, sizeof coopMsg_, "NO ROOM %s ON THIS NETWORK", codeTyped_);
+#endif
+        }
+    }
+    ui_.opacity = 1;
+}
+
+void Game::drawLobby() {
+    const Layout& L = layout_;
+    const VectorFont& font = renderer_.font();
+    char title[24], code[5];
+    net::roomCodeEncode(coop_.roomCode(), code);
+    std::snprintf(title, sizeof title, "ROOM %s", coop_.role() == CoopSession::Role::Host || coop_.phase() != CoopSession::Phase::Joining ? code : "...");
+    screenHeader(title, false);
+    if (ui_.button("LEAVE", {float(L.w) - L.safe.right - L.px(130), L.top() + L.px(16), L.px(116), L.px(48)})) {
+        coopLeave(nullptr);
+        return;
+    }
+    const float x0 = L.safe.left + L.px(20), y0 = L.top() + L.px(72);
+    const float sw = (float(L.w) - L.safe.right - L.px(20) - x0 - 3 * L.px(12)) / 4.0f, sh = L.px(150);
+    TextStyle st;
+    for (int s = 0; s < 4; ++s) {
+        const CoopSeat& seat = coop_.seatInfo(s);
+        const Rect r{x0 + float(s) * (sw + L.px(12)), y0, sw, sh};
+        uiBatch_.rect(r.cx(), r.cy(), r.w, r.h, L.px(12), rgba(kInk, 210));
+        char pn[4];
+        std::snprintf(pn, sizeof pn, "P%d", s + 1);
+        st.cap = L.px(20);
+        st.top = st.bottom = seat_[s] * (seat.taken ? 1.6f : 0.4f);
+        font.draw(hudLines_, r.x + L.px(14), r.y + L.px(34), st, pn);
+        if (!seat.taken) {
+            ui_.text("OPEN", r.x + L.px(14), r.y + L.px(64), 13, kMuted, Align::Left);
+            continue;
+        }
+        char hn[24];
+        upper(textf("heroes.%d.name", seat.kit.hero), hn, sizeof hn);
+        st.cap = L.px(14);
+        st.top = st.bottom = hexLinear(kWhite);
+        font.draw(hudLines_, r.x + L.px(14), r.y + L.px(70), st, hn);
+        ui_.text(s == coop_.seat() ? "YOU" : "", r.x + L.px(14), r.y + L.px(92), 12, kAccent, Align::Left);
+        ui_.text(seat.ready || s == 0 ? "READY" : "NOT READY", r.x + L.px(14), r.y + sh - L.px(22), 13, seat.ready || s == 0 ? 0x5BE36A : kMuted,
+                 Align::Left);
+    }
+    // the contract the host chose
+    const ContractDef& k = g_content.contracts[clampv(coop_.contract(), 0, g_content.contractCount - 1)];
+    char line[64];
+    std::snprintf(line, sizeof line, "%s  %s  %s", k.id, contractWord(k), kRankWord[coop_.rank()]);
+    st.cap = L.px(18);
+    st.top = st.bottom = hexLinear(kAccent);
+    font.draw(hudLines_, x0, y0 + sh + L.px(48), st, line);
+    const float by = L.bottom() - L.px(16) - L.px(60);
+    if (coop_.role() == CoopSession::Role::Host) {
+        if (ui_.button("CONTRACT", {x0, by, L.px(200), L.px(60)})) {
+            boardForCoop_ = true;
+            toScreen(Screen::Board);
+        }
+        bool allReady = coop_.seated() >= 2;
+        for (int s = 1; s < 4; ++s) allReady &= !coop_.seatInfo(s).taken || coop_.seatInfo(s).ready;
+        ui_.opacity = allReady ? 1.0f : 0.4f;
+        if (ui_.button("START", {float(L.w) - L.safe.right - L.px(20) - L.px(260), by, L.px(260), L.px(60)}, Ui::kPrimary) && allReady) {
+            sim::WorldConfig cfg;
+            if (coop_.start(cfg, u64(SDL_GetTicksNS() & 0xFFFFFFFF), g_content)) {
+                mixer_.post(mixer_.eventIndex("ui_stamp"));
+                startWorld(cfg, 0, false);
+            }
+        }
+        ui_.opacity = 1;
+    } else {
+        bool ready = coop_.seatInfo(coop_.seat()).ready;
+        if (ui_.toggle("READY", {float(L.w) - L.safe.right - L.px(20) - L.px(260), by, L.px(260), L.px(60)}, ready)) coop_.setReady(ready);
+    }
 }
 
 }  // namespace sq

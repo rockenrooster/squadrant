@@ -9,6 +9,7 @@
 #include "content/pack.h"
 #include "core/args.h"
 #include "core/rng.h"
+#include "game/coop.h"
 #include "game/fx.h"
 #include "game/save.h"
 #include "game/hud.h"
@@ -69,7 +70,7 @@ private:
         V2 base, knob;  // frame pixels
     };
     enum class Mode { Play, Concept };
-    enum class Screen { Notice, Title, Board, Briefing, Locker, Crew, Settings, Coop, Fight, Pause, PayStub, Requisition };
+    enum class Screen { Notice, Title, Board, Briefing, Locker, Crew, Settings, Coop, Lobby, Fight, Pause, PayStub, Requisition };
     struct PayStub {  // GAME_DESIGN 1.6, 9: what a finished contract paid
         bool won = false;
         long long base = 0, scrap = 0, deduction = 0, total = 0;
@@ -136,6 +137,20 @@ private:
     void applySettings();
     void goBack();
     void drawCoop();
+    void drawLobby();
+    void openCoop();
+    void coopFrame(float dt);
+    void coopLeave(const char* why);
+    CoopKit myKit() const;
+    void startWorld(const sim::WorldConfig& cfg, int localSeat, bool client);
+    CoopSession coop_;
+    net::BeaconBrowser browser_;
+    char codeTyped_[5] = {};
+    int codeLen_ = 0;
+    char coopMsg_[72] = {};
+    bool coopClient_ = false, hostLeft_ = false, boardForCoop_ = false;
+    bool pageJoining_ = false;
+    u16 pageJoinCode_ = 0;
     void flowStep(float dt);
     int flowStep_ = 0;
     float flowWait_ = 0, flowHoldT_ = 0;

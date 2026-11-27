@@ -16,6 +16,8 @@
 #include "core/log.h"
 #include "core/tuning.h"
 #include "game/content_load.h"
+#include "game/coop.h"
+#include "net/wire.h"
 #include "sim/bot.h"
 #include "sim/world.h"
 
@@ -118,6 +120,91 @@ int main(int argc, char** argv) {
     const char* lv = arg(argc, argv, "--level", "1");
     g_level = !std::strcmp(lv, "auto") ? 0 : std::atoi(lv);
 
+    if (!std::strcmp(arg(argc, argv, "--net", ""), "soak")) {
+        // P3: a host and three bot clients on the in-process loopback network, simulated time (TECH_SPEC 8.5)
+        const double minutes = std::atof(arg(argc, argv, "--minutes", "3"));
+        net::NetSim ns;
+        if (!net::parseNetSim(arg(argc, argv, "--netsim", ""), ns) && arg(argc, argv, "--netsim", "")[0]) return 2;
+        net::wireUseSimClock(true);
+        i64 now = 1000000;
+        net::wireSetSimTimeUs(now);
+        static CoopSession host, cl[3];
+        static World hw, cw[3];
+        CoopKit kit;
+        const u64 hash = pack.contentHash();
+        if (!host.host("HOST", kit, hash, net::WireKind::Loopback, ns)) return 1;
+        for (int k = 0; k < 3; ++k)
+            if (!cl[k].join((127u << 24) | 1u, net::kGamePort, "BOT", kit, hash, net::WireKind::Loopback, ns)) return 1;
+        Bot bots[4];
+        for (int s = 0; s < 4; ++s) bots[s].init(s, BotPolicy::Careful, 99 + u64(s));
+        const int total = int(minutes * 3600);
+        int ticks = 0, started = 0;
+        u64 sent0 = 0, worstSecond = 0, secondBytes = 0;
+        double errSum = 0, errWorst = 0;
+        int errN = 0;
+        WorldConfig cfg;
+        for (int guard = 0; guard < total + 3600; ++guard) {
+            now += 1000000 / 60;
+            net::wireSetSimTimeUs(now);
+            host.poll(hw, c);
+            for (int k = 0; k < 3; ++k) {
+                cl[k].poll(cw[k], c);
+                if (cl[k].started()) cw[k].init(cl[k].startConfig());
+            }
+            if (host.phase() == CoopSession::Phase::Lobby && host.seated() == 4 && !started) {
+                host.start(cfg, 4242, c, true);
+                hw.init(cfg);
+                started = 1;
+                sent0 = host.bytesSent();
+            }
+            if (!started) continue;
+            Input in[4];
+            in[0] = bots[0].think(hw);
+            for (int k = 0; k < 3; ++k)
+                if (cw[k].players() > 0) cl[k].clientSend(bots[k + 1].think(cw[k]));
+            host.hostInputs(in, 4);
+            hw.tick(in);
+            host.hostAfterTick(hw);
+            host.hostSend(hw);
+            ++ticks;
+            // the bytes of each second; the enemies' error on client 1 against the host, in metres
+            secondBytes = host.bytesSent() - sent0;
+            if (ticks % 60 == 0) {
+                worstSecond = maxv<u64>(worstSecond, secondBytes);
+                sent0 = host.bytesSent();
+                double e = 0;
+                int n = 0;
+                for (int i = 0; i < kMaxEnemies; ++i) {
+                    const Enemy& a = hw.enemy(i), &b = cw[0].enemy(i);
+                    if (a.state == EState::Dead || b.state == EState::Dead) continue;
+                    e += double(length(a.x - b.x, a.y - b.y)) / kOne;
+                    ++n;
+                }
+                if (n) {
+                    errSum += e / n, ++errN;
+                    errWorst = e / n > errWorst ? e / n : errWorst;
+                }
+            }
+            if (ticks >= total) break;
+        }
+        // the fuzz: random datagrams as snapshots must all be refused, without a crash
+        u32 accepted = 0;
+        static u8 junk[2048];
+        SimRng fr;
+        fr.seed(7, 9);
+        for (int k = 0; k < 20000; ++k) {
+            const u32 n = 1 + fr.next() % sizeof junk;
+            for (u32 b = 0; b < n; ++b) junk[b] = u8(fr.next());
+            junk[0] = 'W';
+            accepted += cl[0].applySnapshot(junk, n, cw[0]);
+        }
+        const double perClientKbit = double(worstSecond) * 8.0 / 1000.0 / 3.0;
+        std::printf("SQNET {\"mode\":\"soak\",\"ticks\":%d,\"started\":%d,\"snapshots\":[%u,%u,%u],\"malformed\":[%u,%u,%u,%u],"
+                    "\"worstSecondKbitPerClient\":%.0f,\"enemyErrorMeanM\":%.2f,\"enemyErrorWorstM\":%.2f,\"fuzzAccepted\":%u,\"alive\":%d}\n",
+                    ticks, started, cl[0].snapshotsIn(), cl[1].snapshotsIn(), cl[2].snapshotsIn(), host.malformed(), cl[0].malformed(),
+                    cl[1].malformed(), cl[2].malformed(), perClientKbit, errN ? errSum / errN : 0.0, errWorst, accepted, hw.aliveCount());
+        return started && accepted == 0 && cl[0].snapshotsIn() > u32(ticks / 6) ? 0 : 1;
+    }
     if (!std::strcmp(mode, "bake")) {
         const int seeds = maxv(1, std::atoi(arg(argc, argv, "--seeds", "10")));
         int done = 0, sweeps = 0, downs = 0, bled = 0, peak = 0;

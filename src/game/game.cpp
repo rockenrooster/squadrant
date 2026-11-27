@@ -14,6 +14,7 @@
 #include "core/png_decode.h"
 #include "core/tuning.h"
 #include "game/content_load.h"
+#include "net/wire.h"
 #include "platform/platform.h"
 
 namespace sq {
@@ -204,6 +205,7 @@ bool Game::init(const Args& args, const GameEnv& env) {
     loadProgress();
     if (save_.tier >= 0 && args_.tier < 0) tier_ = save_.tier;
     screen_ = save_.noticeSeen || args_.frames > 0 ? Screen::Title : Screen::Notice;
+    if (args_.coop[0]) screen_ = Screen::Title;  // --coop: the co-op screens from the command line (coopFrame)
     // --picture screen_<name> shows that screen (the flow test and the layout lint's pictures)
     static const struct {
         const char* name;
@@ -288,7 +290,7 @@ bool Game::initGraphics() {
     } else if (screen_ == Screen::Title && !worldActive_) {
         // a run straight into a contract: a benchmark, or a capture of play from the command line
         const bool bench = !std::strncmp(args_.scenario, "bench_", 6);
-        if (bench || (args_.frames > 0 && !args_.picture[0])) startContract(0);
+        if (bench || (args_.frames > 0 && !args_.picture[0] && !args_.coop[0])) startContract(0);
         else resetView();
     } else {
         resetView();
@@ -308,10 +310,33 @@ void Game::resize(const GameEnv& env) {
 
 // ---------------------------------------------------------------------------------------------------------------- the flow
 
+void Game::startWorld(const sim::WorldConfig& cfg, int localSeat, bool client) {
+    // co-op: the host's world (it ticks with the clients' inputs) or a client's (the host's snapshots write it)
+    contract_ = cfg.contract;
+    players_ = cfg.players;
+    g_world.init(cfg);
+    worldActive_ = true;
+    coopClient_ = client;
+    hostLeft_ = false;
+    localSeat_ = localSeat;
+    playedRank_ = cfg.rank;
+    for (int s = 0; s < 4; ++s) {
+        botSeat_[s] = s == localSeat_ && args_.bot[0];
+        bots_[s].init(s, sim::BotPolicy::Careful, cfg.seed + u64(s));
+    }
+    tickAcc_ = 0;
+    hitStop_ = 0;
+    resultsAt_ = -1;
+    screen_ = Screen::Fight;
+    resetView();
+}
+
 void Game::startContract(int contract) {
     contract_ = clampv(contract, 0, g_content.contractCount - 1);
     const bool bench = !std::strncmp(args_.scenario, "bench_", 6);
     players_ = bench ? 4 : 1;
+    coopClient_ = false;
+    hostLeft_ = false;
     sim::WorldConfig cfg;
     cfg.content = &g_content;
     cfg.contract = contract_;
@@ -423,16 +448,25 @@ sim::Input Game::localInput() {
 
 void Game::tickWorld() {
     sim::Input inputs[4];
-    for (int s = 0; s < players_; ++s) inputs[s] = botSeat_[s] ? bots_[s].think(g_world) : localInput();
+    const bool hosting = coop_.role() == CoopSession::Role::Host;
+    for (int s = 0; s < players_; ++s) {
+        if (hosting && s != localSeat_) continue;
+        inputs[s] = botSeat_[s] ? bots_[s].think(g_world) : localInput();
+    }
+    if (hosting) coop_.hostInputs(inputs, players_);
     const double t0 = double(SDL_GetTicksNS()) * 1e-9;
     g_world.tick(inputs);
     tickSeconds_ = maxv(tickSeconds_, float(double(SDL_GetTicksNS()) * 1e-9 - t0));
+    if (hosting) {
+        coop_.hostAfterTick(g_world);
+        coop_.hostSend(g_world);
+    }
     viewEvents();
 }
 
 void Game::advance(double frameSeconds, bool fixedStep) {
     tickSeconds_ = 0;
-    if (mode_ != Mode::Play || !graphicsReady_ || !worldActive_) return;
+    if (mode_ != Mode::Play || !graphicsReady_ || !worldActive_ || coopClient_) return;
     if (screen_ != Screen::Fight && !(players_ > 1 && (screen_ == Screen::Pause || screen_ == Screen::Settings))) return;
     // hit-stop pauses the rules alone (in co-op only the view: TECH_SPEC 5.8)
     if (hitStop_ > 0 && players_ == 1) {
@@ -546,9 +580,11 @@ void Game::update(float dt, float alpha) {
         fx_.build(fixedLights_, fixedLightCount_);
         return;
     }
+    if (coopClient_) alpha_ = clampv(float(coop_.snapshotAge(double(net::wireNowUs()) * 1e-6) / 0.05), 0.0f, 1.0f);
     viewFrame(dt, alpha_);
     screenTime_ += dt;
     if (args_.flowTest) flowStep(dt);
+    coopFrame(dt);
     if (screen_ == Screen::Fight && worldActive_ && (g_world.phase() == sim::Phase::Done || g_world.phase() == sim::Phase::Failed)) {
         if (resultsAt_ < 0) resultsAt_ = time_ + 2.5f;
         if (time_ >= resultsAt_) {
@@ -621,6 +657,7 @@ void Game::render(unsigned fbo, int w, int h) {
             case Screen::Crew: drawCrew(); break;
             case Screen::Settings: drawSettings(); break;
             case Screen::Coop: drawCoop(); break;
+            case Screen::Lobby: drawLobby(); break;
             case Screen::Fight: drawHud(); break;
             case Screen::Pause: drawPause(); break;
             case Screen::PayStub: drawPayStub(); break;

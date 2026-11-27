@@ -226,6 +226,11 @@ public:
 
     u64 hash() const;
     const WorldConfig& config() const { return cfg_; }
+    // Co-op (src/game/coop.cpp): a client's world is the host's, written by its snapshots; it never ticks.
+    void netHeader(u32 tick, u8 phase, int wave, int mult, int sweeps, i32 fight, i32 drop, const i32* quadTicks, const int* quadSeats,
+                   i32 ax, i32 ay, i32 objectiveQ8, int marksLeft, bool site, bool siteDown, i32 sx, i32 sy);
+    // The host: a seat whose player left goes down where it stood (GAME_DESIGN 8).
+    void forceDown(int seat);
     i32 threatSpent() const { return spent2_; }
 
 private:
@@ -325,6 +330,8 @@ private:
 
     // the mission
     i32 objective_ = 0, objectiveTotal_ = 1;
+    bool netClient_ = false;
+    i32 netObjectiveQ8_ = 0;
     i32 beaconX_ = 0, beaconY_ = 0;
     int marksTotal_ = 0, marksSpawned_ = 0, marksKilled_ = 0;
     i32 markCd_ = 0;

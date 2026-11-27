@@ -20,6 +20,7 @@ void World::startMission() {
 }
 
 i32 World::objectiveQ8() const {
+    if (netClient_) return netObjectiveQ8_;
     switch (k_->type) {
         case Mission::Hold:
         case Mission::LastCall:
@@ -164,6 +165,44 @@ void World::tickAffixes(int i) {
         e.px = e.x, e.py = e.y;
         emit({Ev::Blink, 255, 0, u8(e.kind), ox, oy, e.x, e.y, 0, 0, u16(i)});
     }
+}
+
+void World::netHeader(u32 tick, u8 phase, int wave, int mult, int sweeps, i32 fight, i32 drop, const i32* quadTicks, const int* quadSeats,
+                      i32 ax, i32 ay, i32 objectiveQ8, int marksLeft, bool site, bool siteDown, i32 sx, i32 sy) {
+    netClient_ = true;
+    tick_ = tick;
+    phase_ = Phase(phase <= u8(Phase::Failed) ? phase : u8(Phase::Fight));
+    wave_ = clampv(wave, 0, maxv(0, k_->waveCount - 1));
+    mult_ = clampv(mult, 0, 6);
+    sweeps_ = sweeps;
+    fightTicks_ = fight;
+    dropTicks_ = drop;
+    for (int q = 0; q < 4; ++q) {
+        quad_[q] = maxv(0, quadTicks[q]);
+        quadSeat_[q] = quadSeats[q] >= -1 && quadSeats[q] < cfg_.players ? quadSeats[q] : -1;
+    }
+    ax_ = ax, ay_ = ay;
+    netObjectiveQ8_ = clampv(objectiveQ8, 0, 256);
+    marksTotal_ = maxv(0, marksLeft);
+    marksKilled_ = 0;
+    siteX_ = sx, siteY_ = sy;
+    siteTicks_ = site && !siteDown ? 1 : 0;
+    siteDown_ = siteDown;
+    alive_ = 0;
+    for (const Enemy& e : e_) alive_ += e.state != EState::Dead;
+}
+
+void World::forceDown(int seat) {
+    if (seat < 0 || seat >= cfg_.players) return;
+    Player& p = p_[seat];
+    if (p.state != PState::Standing) return;
+    p.health = 0;
+    p.state = PState::Down;
+    p.bleed = c_->t.bleedTicks;
+    p.claims = 0;
+    p.claimTimer = 0;
+    p.in = Input{};
+    emit({Ev::HeroDown, u8(seat), 0, 0, p.x, p.y});
 }
 
 }  // namespace sq::sim

@@ -17,7 +17,7 @@ constexpr u32 kProtocolVersion = 0x53510001u;
 constexpr u16 kBeaconPort = 47777;  // TECH_SPEC 8.3 (discovery: stage B)
 enum Channel : u8 { kChReliable = 0, kChUnreliable = 1, kChControl = 2, kChannels = 3 };
 constexpr u32 kMaxLinkPeers = 4;
-constexpr u32 kMaxPacket = 4096;  // ENet's maximumPacketSize
+constexpr u32 kMaxPacket = 8192;  // ENet's maximumPacketSize (a co-op snapshot of a full arena)
 // A peer that has sent nothing for longer than this (every live peer sends 30 datagrams a second) is taken as gone or cut
 // off until it is heard again: resends back off and a client holds its poses and claims (docs/PROGRESS_m4_net.md).
 constexpr u32 kLinkSilentMs = 250;

@@ -57,6 +57,11 @@ bool parseArgs(int argc, char** argv, Args& a) {
                 SQ_ERR("args: unknown scenario %s", a.scenario);
                 return false;
             }
+        } else if (!std::strcmp(k, "--coop")) {
+            if (!need() || !copyStr(a.coop, sizeof a.coop, v)) return false;
+        } else if (!std::strcmp(k, "--coop-start")) {
+            if (!need() || !toInt(v, iv) || iv < 2 || iv > 4) return false;
+            a.coopStart = int(iv);
         } else if (!std::strcmp(k, "--pack")) {
             if (!need() || !copyStr(a.pack, sizeof a.pack, v)) return false;
         } else if (!std::strcmp(k, "--seed")) {
