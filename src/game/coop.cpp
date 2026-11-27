@@ -290,6 +290,7 @@ int CoopSession::encodeSnapshot(const World& wc, int clientSeat, u8* out, int ca
     const bool site = w.podSite(sx, sy);
     o.u8v(u8((site ? 1 : 0) | (w.podDown() ? 2 : 0)));
     o.i16v(pos(sx)), o.i16v(pos(sy));
+    o.u32v(w.hazardMask());
     // the heroes
     const Player* ps = WorldAccess::players(w);
     o.u8v(u8(w.players()));
@@ -413,9 +414,11 @@ bool CoopSession::applySnapshot(const u8* d, u32 n, World& w) {
     const int marks = int(r.u8v());
     const u32 siteFlags = r.u8v();
     const i32 sx = unpos(r.i16v()), sy = unpos(r.i16v());
+    const u32 hazards = r.u32v();
     if (!r.ok || h.phase > u8(sim::Phase::Failed)) return false;
     w.netHeader(h.tick, h.phase, h.wave, h.mult, h.sweeps, h.fight, h.drop, qt, qs, ax, ay, obj, marks, (siteFlags & 1) != 0,
                 (siteFlags & 2) != 0, sx, sy);
+    w.netHazards(hazards);
     // the heroes
     Player* ps = WorldAccess::players(w);
     const u32 np = r.u8v();

@@ -47,6 +47,19 @@ struct ArenaView {
 };
 bool parseArena(const PackEntry& e, ArenaView& out, const char* what);
 
+// hazard/<arena> (tools/content.py hazard_entries): the records, then the ground grid
+struct HazardRec {
+    u32 kind, flags;
+    float x, y, a, b, every, warn, lasts, off, damage, value, chain, region;
+};
+struct HazardView {
+    int count = 0, gridW = 0, gridH = 0;
+    const u8* recData = nullptr;
+    const u8* grid = nullptr;
+    HazardRec rec(int i) const;
+};
+bool parseHazards(const PackEntry& e, HazardView& out, const char* what);
+
 struct FxSprite {
     char name[24];
     u16 x, y, w, h, cols, rows, frames;

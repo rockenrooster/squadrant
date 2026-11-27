@@ -68,6 +68,27 @@ bool parseArena(const PackEntry& e, ArenaView& a, const char* what) {
     return true;
 }
 
+HazardRec HazardView::rec(int i) const { return rd<HazardRec>(recData + sizeof(HazardRec) * u32(i)); }
+
+bool parseHazards(const PackEntry& e, HazardView& h, const char* what) {
+    static_assert(sizeof(HazardRec) == 56, "tools/content.py hazard_entries");
+    h = HazardView{};
+    if (!e.data || e.size < 20 || std::memcmp(e.data, "SQHZ", 4) != 0 || rd<u32>(e.data + 4) != 1) {
+        SQ_ERR("hazards %s: not a hazard entry", what);
+        return false;
+    }
+    h.count = int(rd<u32>(e.data + 8));
+    h.gridW = int(rd<u32>(e.data + 12));
+    h.gridH = int(rd<u32>(e.data + 16));
+    if (20 + u64(h.count) * sizeof(HazardRec) + u64(h.gridW) * u64(h.gridH) != e.size) {
+        SQ_ERR("hazards %s: %u bytes, the header asks otherwise", what, e.size);
+        return false;
+    }
+    h.recData = e.data + 20;
+    h.grid = h.recData + sizeof(HazardRec) * u32(h.count);
+    return true;
+}
+
 int parseFx(const PackEntry& e, FxSprite* out, int cap) {
     if (!e.data || e.size < 4) return -1;
     const u32 n = rd<u32>(e.data);

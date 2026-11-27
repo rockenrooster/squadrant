@@ -120,6 +120,11 @@ private:
     void viewFrame(float dt, float alpha);
     void syncActors(float alpha);
     void drawZones();
+    void hazardsFrame();  // the arena's hazards between their events, the storms, the cave's lamps (view.cpp)
+    float storm_ = 0;     // a storm's or blizzard's strength now, 0..1
+    u32 capsSeen_ = 0;    // the spent puff caps already taken out of the props
+    V3 lampColor_{1.0f, 0.81f, 0.53f};  // a cave's lamp on each hero (readLook)
+    float lampCone_ = 14, lampDegrees_ = 70, lampPool_ = 3, lampStrength_ = 1;
     void camera(V3& eye, V3& target, M4& view, M4& proj) const;
     M4 shadowFit(V3 eye, V3 target) const;
     V3 simPos(i32 x, i32 y, float z = 0) const;

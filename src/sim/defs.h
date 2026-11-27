@@ -188,6 +188,19 @@ struct SuitDef {
     i32 health, shield, speedQ8;
 };
 
+// An arena's hazard (CONTENT 2): the kinds are tools/content.py's HAZARD_KINDS; the ones this code runs are named.
+constexpr int kMaxHazards = 24;
+enum class Hz : u8 { None, SlowGround, Cloud, FallingProp, DeepWater, Dark, Slick, Crusher, Magnet, ThinIce, Vent, ChainExplosive, HealPool };
+struct HazardDef {
+    u8 kind, flags;               // flags: 1 lifts enemies, 2 bends bullets, 4 lit by burn, 8 heals enemies
+    i32 x, y, a, b;               // units: a the radius (or width), b the depth
+    i32 every, warn, lasts, off;  // ticks
+    i32 damage;                   // kHp
+    i32 valueQ8;                  // x256: a speed or traction share, a drag in m/s, a heal in hp/s, steps, view metres
+    i32 chain;                    // units: the chain's reach, or a region's bound
+    i8 region;                    // a region (falling props): 1 x, 2 y, negative for "<"
+};
+
 struct ArenaDef {
     char id[24];
     i32 sizeX, sizeY;           // units, centred on 0
@@ -196,6 +209,10 @@ struct ArenaDef {
     int blockerCount;
     struct Spawner { u8 kind; i32 x, y; u8 quadrant; } spawners[kMaxSpawners];  // kind: 0 burrow, 1 edge, 2 nest, 3 pod, 4 door, 5 sky
     int spawnerCount;
+    HazardDef hazards[kMaxHazards];
+    int hazardCount;
+    const u8* ground;           // 0.5 m cells from the arena's -x,-y corner: 0, or 1 + the hazard covering it (in the pack)
+    int groundW, groundH;
 };
 
 // Every loose number the rules use (design/tuning.json), in the simulation's units.

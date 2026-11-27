@@ -367,6 +367,31 @@ void Game::viewEvents() {
             case Ev::ShieldBack:
                 if (e.seat == localSeat_) sound(ev_[sShieldBack], at, 0.7f);
                 break;
+            case Ev::Hazard: {  // PLACEHOLDER: each hazard's look and sound are the planner's; existing ones stand in
+                const float r = float(e.value) / kOne;
+                switch (Hz(e.kind)) {
+                    case Hz::Crusher:
+                        fx_.smoke(at + V3{0, 0, 0.3f}, r * 0.4f, 1.0f, {0, 0, 0.6f});
+                        sound(ev_[sPodSlam], at, 1);
+                        shake(0.5f, at);
+                        break;
+                    case Hz::Vent:
+                        fx_.smoke(at + V3{0, 0, 0.4f}, r * 0.5f, 1.6f, {0, 0, 3.0f});
+                        sound(ev_[sExplSmall], at, 0.5f);
+                        break;
+                    case Hz::FallingProp:
+                        fx_.smoke(at + V3{0, 0, 0.3f}, r * 0.5f, 1.0f, {0, 0, 0.5f});
+                        sound(ev_[sPodSlam], at, 0.7f);
+                        shake(0.3f, at);
+                        break;
+                    case Hz::ThinIce:
+                        if (e.flags == 3) fx_.sparks(at + V3{0, 0, 0.2f}, 10, {0.7f, 0.9f, 1.0f}, 3.0f), sound(ev_[sShieldBreak], at, 0.5f);
+                        if (e.flags == 0) fx_.splash(at + V3{0, 0, 0.2f}, {0.6f, 0.85f, 1.0f}, r), sound(ev_[sShieldBreak], at, 0.9f);
+                        break;
+                    default: break;
+                }
+                break;
+            }
             case Ev::HeroDown:
                 sound(ev_[sDown], at, 1);
                 if (e.seat == localSeat_) haptic(1.0f);
@@ -535,6 +560,79 @@ void Game::syncActors(float alpha) {
         a.pos = simPos(p.x, p.y);
         a.z = spin ? 0.25f + 0.12f * std::sin(time_ * 3.0f + float(i)) : 0;
         if (spin) a.yaw = a.aim = time_ * 1.8f + float(i);
+    }
+}
+
+void Game::hazardsFrame() {
+    // The arena's hazards between their events (sim/hazards.cpp). PLACEHOLDER: their looks are the planner's; the effect
+    // atlas's discs, rings and glows stand in, and point lights for a lamp's cone (the renderer has no spot lights).
+    const ArenaDef& ar = g_world.arena();
+    const u32 mask = g_world.hazardMask();
+    const i32 fight = g_world.contractTicks();
+    storm_ = 0;
+    bool cave = false, capsChanged = false;
+    for (int i = 0; i < ar.hazardCount; ++i) {
+        const HazardDef& h = ar.hazards[i];
+        const V3 p = simPos(h.x, h.y, 0.06f);
+        const float r = float(h.a) / kOne;
+        const bool on = (mask >> i) & 1;
+        switch (Hz(h.kind)) {
+            case Hz::Dark:  // a storm or blizzard on the contract's clock; a dark with no clock is a cave
+                if (h.every <= 0) cave = true;
+                else if (h.lasts > 0 && fight % h.every < h.lasts) storm_ = maxv(storm_, std::sin(kPi * float(fight % h.every) / float(h.lasts)));
+                break;
+            case Hz::Magnet:
+                fx_.decal("ring", 0, p, r * 2, on ? time_ * 2.0f : 0.0f, V3{0.4f, 0.7f, 1.0f} * (on ? 2.5f : 0.6f), on ? 0.5f : 0.2f, true);
+                if (on) fx_.light(simPos(h.x, h.y, 2.0f), 1.5f, 2.0f, r, {0.4f, 0.7f, 1.0f}, 0);
+                break;
+            case Hz::ThinIce:
+                fx_.decal("ring", 0, p, r * 2, 0, V3{0.7f, 0.9f, 1.0f} * (on ? 0.2f : 0.9f), 0.35f, true);
+                if (on) fx_.decal("telegraph_disc", 0, p, r * 2, 0, V3{0.02f, 0.05f, 0.08f}, 0.85f, false);
+                break;
+            case Hz::HealPool:
+                fx_.decal("glow", 0, p, r * 2.2f, 0, V3{0.3f, 1.0f, 0.5f} * 0.8f, 0.3f, true);
+                break;
+            case Hz::ChainExplosive:
+                capsChanged |= on != (((capsSeen_ >> i) & 1) != 0);
+                break;
+            default: break;
+        }
+    }
+    // a spent puff cap leaves the props (the cap's prop stands on the hazard's spot); a new contract brings it back
+    if (capsChanged) {
+        for (int i = 0; i < ar.hazardCount; ++i) {
+            const HazardDef& h = ar.hazards[i];
+            if (h.kind != u8(Hz::ChainExplosive)) continue;
+            const float x = float(h.x) / kOne, y = float(h.y) / kOne;
+            for (int k = 0; k < propCount_; ++k) {
+                StaticInst& s = props_[k];
+                if (std::fabs(s.posScale[0] - x) > 0.25f || std::fabs(s.posScale[1] - y) > 0.25f) continue;
+                if ((mask >> i) & 1) s.posScale[3] = 0;
+                else
+                    for (int j = 0; j < arena_.props; ++j) {  // its scale back from the arena
+                        const ArenaProp ap = arena_.prop(j);
+                        if (std::fabs(ap.x - s.posScale[0]) < 0.01f && std::fabs(ap.y - s.posScale[1]) < 0.01f) s.posScale[3] = ap.scale;
+                    }
+            }
+        }
+        capsSeen_ = mask;
+        renderer_.setStatic(props_, propMesh_, propCount_);
+    }
+    // a cave: each hero's lamp, a pool at the feet and two lights along the aim for the cone
+    if (cave) {
+        const float half = std::tan(lampDegrees_ * 0.5f * kPi / 180.0f);
+        for (int s = 0; s < players_; ++s) {
+            const Player& pl = g_world.player(s);
+            if (pl.state != PState::Standing && pl.state != PState::Down) continue;
+            const V3 at = simPos(pl.x, pl.y);
+            const float a = angleRad(pl.aim);
+            const V3 dir{std::cos(a), std::sin(a), 0};
+            fx_.light(at + V3{0, 0, 1.5f}, lampStrength_, 1.5f, lampPool_, lampColor_, 0);
+            for (float share : {0.3f, 0.7f}) {
+                const float d = lampCone_ * share;
+                fx_.light(at + dir * d + V3{0, 0, 2.5f}, lampStrength_, 2.5f, d * half + 2.5f, lampColor_, 0);
+            }
+        }
     }
 }
 
@@ -716,11 +814,32 @@ void Game::viewFrame(float dt, float alpha) {
     camera(eye, target, view, proj);
     fx_.update(dt, target);
     scene_.update(dt);
-    if (worldActive_) drawZones();
-    // PLACEHOLDER: look.json names each world's weather (spores, dust, snow, rain, embers, glitter, motes, none) but not how it
-    // looks: every kind draws as world 1's motes, in a colour of ours; "none" draws nothing
-    const char* wx = weather_[0] ? weather_ : textf("look.worlds.%d.weather", world_);
-    if (!wx || std::strcmp(wx, "none")) fx_.weather(tier_ == 0 ? 60 : 160, V3{0.85f, 1.0f, 0.6f});
+    if (worldActive_) drawZones(), hazardsFrame();
+    else storm_ = 0;
+    // the weather: a written contract's, else the arena's (its kind, colour and density), else the world's in look.json.
+    // PLACEHOLDER: how a kind moves is ours (snow falls, dust blows, rain pours, embers rise, the rest drift), and its colour
+    // where the arena names none; "none" draws nothing; a storm (storm_) brings three times as much, faster
+    const char* wx = weather_[0] ? weather_ : textf("arenas.%s.weather.kind", stageArena_);
+    if (!wx) wx = textf("look.worlds.%d.weather", world_);
+    if (!wx || std::strcmp(wx, "none")) {
+        struct Kind { const char* id; V3 color, drift; float size; };
+        static const Kind kKinds[] = {
+            {"spores", {0.85f, 1.0f, 0.6f}, {0, 0, 0}, 0.11f},       {"dust", {1.0f, 0.82f, 0.6f}, {3.5f, 0.6f, 0}, 0.09f},
+            {"snow", {1.0f, 1.0f, 1.0f}, {0.6f, 0.2f, -1.1f}, 0.08f}, {"rain", {0.7f, 0.8f, 1.0f}, {0.8f, 0, -9.0f}, 0.04f},
+            {"embers", {1.0f, 0.5f, 0.15f}, {0.2f, 0.1f, 0.9f}, 0.06f}, {"glitter", {1.0f, 0.9f, 0.7f}, {0, 0, -0.2f}, 0.05f},
+            {"motes", {1.0f, 0.6f, 0.7f}, {0, 0, 0.1f}, 0.08f},
+        };
+        const Kind* k = &kKinds[0];
+        for (const Kind& c : kKinds)
+            if (wx && !std::strcmp(wx, c.id)) k = &c;
+        V3 col = k->color;
+        if (tunHasf("arenas.%s.weather.color.r", stageArena_))
+            col = {tunf(1, "arenas.%s.weather.color.r", stageArena_), tunf(1, "arenas.%s.weather.color.g", stageArena_),
+                   tunf(1, "arenas.%s.weather.color.b", stageArena_)};
+        const float density = tunf(1, "arenas.%s.weather.density", stageArena_);
+        const int n = int(float(tier_ == 0 ? 60 : 160) * density * (1.0f + 2.0f * storm_));
+        fx_.weather(n, col, k->drift * (1.0f + storm_), k->size);
+    }
     fx_.build(fixedLights_, fixedLightCount_);
     // the camera follows the local hero, 2.5 m ahead toward the aim; shake decays
     if (worldActive_) {

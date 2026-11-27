@@ -1,0 +1,274 @@
+// An arena's hazards (CONTENT 2; the rows are each arena's `hazards`, packed by tools/content.py as hazard/<arena>).
+// Ground hazards (slow, slick) live in the ground grid and are read by the heroes' and enemies' moves; the clocked ones
+// (crushers, vents, magnets, falling rocks) run on the contract's clock, so a co-op client's view follows contractTicks();
+// the ones with a state of their own (thin ice, puff caps) show in hazardMask(). Deep water is the arena's low blockers;
+// the dark and the storms are the view's; spore pods (`cloud`, named by mesh) wait for shootable props.
+#include "sim/world.h"
+
+namespace sq::sim {
+
+namespace {
+// PLACEHOLDER: numbers the rows leave out (the planner's to set): thin ice cracks for 1 s and stays open 10 s (the note's
+// "a hole for 10 s"); a lit puff cap pops after 0.25 s, the next in the chain 0.25 s later; a falling rock every 6 s on a
+// 1.5 s red disc of 1.6 m, 25 damage, aimed at a hero in the region half the time
+constexpr i32 kCrackTicks = 60, kHoleTicks = 600, kFuseTicks = 15, kCapRadius = kOne * 3 / 4;
+constexpr i32 kRockEvery = 360, kRockWarn = 90, kRockRadius = kOne * 8 / 5, kRockDamage = 25 * kHp;
+
+// moves (x, y) out of the circle (cx, cy, r) to its rim
+void pushOutOf(i32& x, i32& y, i32 cx, i32 cy, i32 r) {
+    if (!within(x, y, cx, cy, r)) return;
+    const i32 d = length(x - cx, y - cy);
+    const u16 a = d > 8 ? atan2A(y - cy, x - cx) : u16(0);
+    x = cx + dirX(a, r + 1);
+    y = cy + dirY(a, r + 1);
+}
+}  // namespace
+
+const HazardDef* World::groundHazard(i32 x, i32 y) const {
+    if (!a_->ground) return nullptr;
+    const i32 ux = x + a_->sizeX / 2, uy = y + a_->sizeY / 2;
+    if (ux < 0 || uy < 0) return nullptr;
+    const i32 cx = ux / kCell, cy = uy / kCell;
+    if (cx >= a_->groundW || cy >= a_->groundH) return nullptr;
+    const int v = a_->ground[cy * a_->groundW + cx];
+    return v > 0 && v <= a_->hazardCount ? &a_->hazards[v - 1] : nullptr;
+}
+
+i32 World::groundSpeedQ8(i32 x, i32 y) const {
+    const HazardDef* g = groundHazard(x, y);
+    return g && g->kind == u8(Hz::SlowGround) ? g->valueQ8 : 256;
+}
+
+void World::initHazards() {
+    hzRng_.seed(cfg_.seed, 4);
+    hzMask_ = 0;
+    int seen[32] = {}, total[32] = {};
+    for (int i = 0; i < a_->hazardCount; ++i) ++total[a_->hazards[i].kind & 31];
+    for (HzState& st : hz_) st = HzState{0, 0, 0, 0, 0, 0, -1};
+    for (int i = 0; i < a_->hazardCount; ++i) {
+        const HazardDef& h = a_->hazards[i];
+        const int k = h.kind & 31;
+        // several of a kind on one clock take turns: vents one after another, magnets in turn (PLACEHOLDER: the rows
+        // name no order beyond the Magnet Field's "the two take turns")
+        const i32 cycle = h.kind == u8(Hz::Magnet) ? h.lasts + h.off : h.kind == u8(Hz::FallingProp) ? kRockEvery : h.every;
+        hz_[i].offset = cycle * seen[k]++ / maxv(1, total[k]);
+    }
+}
+
+void World::lightPuffCap(int i, int seat, i32 fuse) {
+    HzState& st = hz_[i];
+    if ((hzMask_ >> i) & 1 || st.t > 0) return;
+    st.t = fuse;
+    st.seat = i8(seat);
+}
+
+void World::tickHazards() {
+    const Tuning& t = c_->t;
+    auto telegraph = [&](Telegraph tele, i32 x, i32 y, i32 r, i32 ticks) -> Zone* {
+        const int zi = addZone(ZoneKind::Telegraph);
+        if (zi < 0) return nullptr;
+        Zone& z = z_[zi];
+        z.owner = 255, z.source = -3, z.tele = tele;
+        z.x = x, z.y = y, z.radius = r;
+        z.ticks = z.total = maxv(1, ticks);
+        return &z;
+    };
+    for (int i = 0; i < a_->hazardCount; ++i) {
+        const HazardDef& h = a_->hazards[i];
+        HzState& st = hz_[i];
+        const u32 bit = 1u << i;
+        switch (Hz(h.kind)) {
+            case Hz::Crusher:
+            case Hz::Vent: {
+                const i32 every = maxv(1, h.every);
+                const i32 at = (fightTicks_ + st.offset) % every;
+                const bool crusher = h.kind == u8(Hz::Crusher);
+                if (h.warn > 0 && at == every - h.warn) {
+                    if (crusher) {  // its mouth: a box h.a along x by h.b
+                        if (Zone* z = telegraph(Telegraph::Line, h.x - h.a / 2, h.y, 0, h.warn)) z->angle = 0, z->length = h.a, z->width = h.b;
+                    } else {
+                        telegraph(Telegraph::Disc, h.x, h.y, h.a, h.warn);
+                    }
+                }
+                if (at != 0) break;
+                emit({Ev::Hazard, 255, 0, h.kind, h.x, h.y, 0, 0, h.a, 0, u16(i)});
+                for (int s = 0; s < cfg_.players; ++s) {
+                    const Player& p = p_[s];
+                    const i32 dx = p.x - h.x, dy = p.y - h.y;
+                    const bool in = crusher ? (dx < 0 ? -dx : dx) <= h.a / 2 + t.heroRadius && (dy < 0 ? -dy : dy) <= h.b / 2 + t.heroRadius
+                                            : within(p.x, p.y, h.x, h.y, h.a + t.heroRadius);
+                    if (in) hurtPlayer(s, h.damage, h.x, h.y);
+                }
+                for (int e = 0; e < kMaxEnemies; ++e) {
+                    Enemy& en = e_[e];
+                    if (en.state == EState::Dead || en.state == EState::Arriving || en.z > kOne) continue;
+                    const bool large = c_->enemies[en.kind].large;
+                    if (crusher) {
+                        // enemies caught in it die; a large one takes the slam's damage (PLACEHOLDER)
+                        const i32 dx = en.x - h.x, dy = en.y - h.y;
+                        if ((dx < 0 ? -dx : dx) > h.a / 2 || (dy < 0 ? -dy : dy) > h.b / 2) continue;
+                        if (large) damageEnemy(e, h.damage, -1, Status::None, h.x, h.y, 0, false, true);
+                        else killEnemy(e, -1, 0, 0, false);
+                    } else if ((h.flags & 1) && !large && within(en.x, en.y, h.x, h.y, h.a + en.radius)) {
+                        en.state = EState::Stunned;  // lifted: off its feet a second (PLACEHOLDER: no height yet)
+                        en.timer = kTicksPerSecond;
+                    }
+                }
+                break;
+            }
+            case Hz::Magnet: {
+                const i32 cycle = maxv(1, h.lasts + h.off);
+                const bool on = (fightTicks_ + st.offset) % cycle < h.lasts;
+                if (on != ((hzMask_ & bit) != 0)) {
+                    hzMask_ ^= bit;
+                    emit({Ev::Hazard, 255, u8(on ? 1 : 2), h.kind, h.x, h.y, 0, 0, h.a, 0, u16(i)});
+                }
+                if (!on) break;
+                // heroes dragged toward it; bullets bent to it (as the Magnetic affix bends them)
+                const i32 pull = i32(i64(h.valueQ8) * kOne / 256 / kTicksPerSecond);
+                for (int s = 0; s < cfg_.players; ++s) {
+                    Player& p = p_[s];
+                    if (p.state != PState::Standing || !within(p.x, p.y, h.x, h.y, h.a)) continue;
+                    const i32 d = length(h.x - p.x, h.y - p.y);
+                    if (d <= pull) continue;
+                    p.x += i32(i64(h.x - p.x) * pull / d);
+                    p.y += i32(i64(h.y - p.y) * pull / d);
+                    pushOut(p.x, p.y, t.heroRadius);
+                }
+                if (h.flags & 2)
+                    for (Projectile& pr : pr_) {
+                        if (!pr.alive || !within(pr.x, pr.y, h.x, h.y, h.a)) continue;
+                        const u16 a = turnToward(atan2A(pr.vy, pr.vx), atan2A(h.y - pr.y, h.x - pr.x), 900);
+                        pr.vx = dirX(a, pr.speed);
+                        pr.vy = dirY(a, pr.speed);
+                    }
+                break;
+            }
+            case Hz::ThinIce: {
+                if (hzMask_ & bit) {  // open: cold water nobody stands in, until it freezes over
+                    for (int s = 0; s < cfg_.players; ++s)
+                        if (p_[s].state == PState::Standing) pushOutOf(p_[s].x, p_[s].y, h.x, h.y, h.a + t.heroRadius);
+                    for (Enemy& en : e_)
+                        if (en.state != EState::Dead && en.z == 0) pushOutOf(en.x, en.y, h.x, h.y, h.a + en.radius);
+                    if (--st.t <= 0) {
+                        hzMask_ &= ~bit;
+                        st.steps = st.inside = 0;
+                        emit({Ev::Hazard, 255, 2, h.kind, h.x, h.y, 0, 0, h.a, 0, u16(i)});
+                    }
+                    break;
+                }
+                if (st.t > 0) {  // cracking: then it breaks under whoever is on it
+                    if (--st.t > 0) break;
+                    hzMask_ |= bit;
+                    st.t = kHoleTicks;
+                    emit({Ev::Hazard, 255, 0, h.kind, h.x, h.y, 0, 0, h.a, 0, u16(i)});
+                    for (int s = 0; s < cfg_.players; ++s)
+                        if (within(p_[s].x, p_[s].y, h.x, h.y, h.a)) hurtPlayer(s, h.damage, h.x, h.y);
+                    for (int e = 0; e < kMaxEnemies; ++e) {  // the small ones in it go under (PLACEHOLDER)
+                        const Enemy& en = e_[e];
+                        if (en.state != EState::Dead && en.state != EState::Arriving && en.z == 0 && !c_->enemies[en.kind].large &&
+                            within(en.x, en.y, h.x, h.y, h.a))
+                            killEnemy(e, -1, 0, 0, false);
+                    }
+                    break;
+                }
+                // a step: a hero walking onto it
+                u8 in = 0;
+                for (int s = 0; s < cfg_.players; ++s)
+                    if (p_[s].state == PState::Standing && within(p_[s].x, p_[s].y, h.x, h.y, h.a)) in = u8(in | (1 << s));
+                for (int s = 0; s < kMaxPlayers; ++s)
+                    if ((in >> s) & 1 && !((st.inside >> s) & 1)) ++st.steps;
+                st.inside = in;
+                if (st.steps >= maxv(1, h.valueQ8 / 256)) {
+                    st.t = kCrackTicks;
+                    telegraph(Telegraph::Disc, h.x, h.y, h.a, kCrackTicks);
+                    emit({Ev::Hazard, 255, 3, h.kind, h.x, h.y, 0, 0, h.a, 0, u16(i)});
+                }
+                break;
+            }
+            case Hz::ChainExplosive: {
+                if (hzMask_ & bit) break;  // spent
+                if (st.t > 0) {
+                    if (--st.t > 0) break;
+                    hzMask_ |= bit;
+                    const int seat = st.seat;
+                    emit({Ev::Explosion, u8(seat < 0 ? 255 : seat), 3, 0, h.x, h.y, 0, 0, h.a});
+                    emit({Ev::Hazard, 255, 0, h.kind, h.x, h.y, 0, 0, h.a, 0, u16(i)});
+                    blast(h.x, h.y, h.a, h.damage, 128, kOne, seat, true, h.damage);
+                    for (int j = 0; j < a_->hazardCount; ++j)  // the chain
+                        if (j != i && a_->hazards[j].kind == h.kind && within(a_->hazards[j].x, a_->hazards[j].y, h.x, h.y, h.chain))
+                            lightPuffCap(j, seat, kFuseTicks);
+                    break;
+                }
+                if (!(h.flags & 4)) break;
+                // lit by burn: flame over it, a burning shot into it, a burner's stream across it
+                int by = -2;
+                for (int zi = 0; zi < kMaxZones && by == -2; ++zi) {
+                    const Zone& z = z_[zi];
+                    if (z.kind == ZoneKind::Fire && within(z.x, z.y, h.x, h.y, z.radius + kCapRadius)) by = z.owner == 255 ? -1 : z.owner;
+                }
+                for (Projectile& pr : pr_) {
+                    if (by != -2) break;
+                    if (!pr.alive || pr.fromEnemy || pr.weapon < 0 || c_->weapons[pr.weapon].status != Status::Burn ||
+                        !within(pr.x, pr.y, h.x, h.y, kCapRadius))
+                        continue;
+                    pr.alive = false;
+                    by = pr.owner;
+                }
+                for (int s = 0; s < cfg_.players && by == -2; ++s) {
+                    const Player& p = p_[s];
+                    const WeaponState& w = p.slots[p.active];
+                    if (!w.firing || w.def < 0) continue;
+                    const WeaponDef& d = c_->weapons[w.def];
+                    if (d.pattern != Pattern::Spray || d.status != Status::Burn || !within(p.x, p.y, h.x, h.y, d.range + kCapRadius)) continue;
+                    const i32 da = angleDiff(p.aim, atan2A(h.y - p.y, h.x - p.x));
+                    if ((da < 0 ? -da : da) <= d.cone / 2) by = s;
+                }
+                if (by != -2) lightPuffCap(i, by, 1);
+                break;
+            }
+            case Hz::HealPool: {
+                if (!(h.flags & 8) || tick_ % 6 != 0) break;
+                const i32 heal = i32(i64(h.valueQ8) * kHp / 256 / 10);
+                for (Enemy& en : e_)
+                    if (en.state != EState::Dead && en.health < en.maxHealth && within(en.x, en.y, h.x, h.y, h.a + en.radius))
+                        en.health = minv(en.maxHealth, en.health + heal);
+                break;
+            }
+            case Hz::FallingProp: {
+                const i32 every = h.every > 0 ? h.every : kRockEvery, warn = h.warn > 0 ? h.warn : kRockWarn;
+                const i32 r = h.a > 0 ? h.a : kRockRadius, dmg = h.damage > 0 ? h.damage : kRockDamage;
+                if (st.t > 0) {
+                    if (--st.t > 0) break;
+                    emit({Ev::Hazard, 255, 0, h.kind, st.x, st.y, 0, 0, r, 0, u16(i)});
+                    for (int s = 0; s < cfg_.players; ++s)
+                        if (within(p_[s].x, p_[s].y, st.x, st.y, r + t.heroRadius)) hurtPlayer(s, dmg, st.x, st.y);
+                    blast(st.x, st.y, r, dmg, 128, kOne, -1, false, 0);
+                    break;
+                }
+                if ((fightTicks_ + st.offset) % every != 0) break;
+                // the region: "x|y >|< bound"; a spot in it, on a hero standing there half the time
+                const bool alongY = h.region == 2 || h.region == -2;
+                const i32 hx = a_->sizeX / 2 - kOne * 2, hy = a_->sizeY / 2 - kOne * 2;
+                auto inRegion = [&](i32 x, i32 y) {
+                    const i32 v = alongY ? y : x;
+                    return h.region > 0 ? v > h.chain : v < h.chain;
+                };
+                i32 x, y;
+                if (alongY) x = hzRng_.range(-hx, hx), y = h.region > 0 ? hzRng_.range(h.chain, hy) : hzRng_.range(-hy, h.chain);
+                else y = hzRng_.range(-hy, hy), x = h.region > 0 ? hzRng_.range(h.chain, hx) : hzRng_.range(-hx, h.chain);
+                if (hzRng_.chance(1, 2)) {
+                    const int s = hzRng_.range(0, cfg_.players - 1);
+                    if (p_[s].state == PState::Standing && inRegion(p_[s].x, p_[s].y))
+                        x = p_[s].x + hzRng_.range(-kOne, kOne), y = p_[s].y + hzRng_.range(-kOne, kOne);
+                }
+                st.x = x, st.y = y, st.t = warn;
+                telegraph(Telegraph::Disc, x, y, r, warn);
+                break;
+            }
+            default: break;
+        }
+    }
+}
+
+}  // namespace sq::sim

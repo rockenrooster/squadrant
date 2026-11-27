@@ -155,7 +155,8 @@ enum class Ev : u8 {
     HeroDown, Revive, Dash, Gadget, Overtime, OvertimeHit, Wave, Crate, End, ShieldBreak, ShieldBack, Bolt, Vent, Swap, Insurance,
     Drop, Landing, Nuke, Mark, PodWarn, PodLand, Blink,
     Frost,  // a hero's frost stacks changed (value: the stacks; flags 1: frozen, 2: thawed)
-    Last = Frost
+    Hazard,  // an arena hazard went off (kind: Hz; id: its index; flags 0 struck, 1 on, 2 off, 3 cracked; value: a radius)
+    Last = Hazard
 };
 
 struct Event {
@@ -244,6 +245,11 @@ public:
     // The host: a seat whose player left goes down where it stood (GAME_DESIGN 8).
     void forceDown(int seat);
     i32 threatSpent() const { return spent2_; }
+    // The arena's hazards (hazards.cpp): bit i of the mask set while hazard i is on (a magnet), open (thin ice) or spent
+    // (a puff cap); co-op sends the mask, the clocks follow contractTicks()
+    u32 hazardMask() const { return hzMask_; }
+    void netHazards(u32 mask) { hzMask_ = mask; }
+    const HazardDef* groundHazard(i32 x, i32 y) const;
 
 private:
     friend struct WorldAccess;
@@ -298,6 +304,11 @@ private:
     i32 damageScaleQ8() const;
     i32 healthScaleQ8() const;
     i32 seatScaleQ8() const;
+    // hazards.cpp
+    void initHazards();
+    void tickHazards();
+    void lightPuffCap(int i, int seat, i32 fuse);
+    i32 groundSpeedQ8(i32 x, i32 y) const;  // slow ground: the speed's share there, x256
 public:
     // weapons.cpp: the one damage() (TECH_SPEC 3.2 step 5)
     i32 damageEnemy(int i, i32 dmg, int seat, Status st, i32 fromX, i32 fromY, i32 shove, bool crit, bool blastDamage);
@@ -307,7 +318,9 @@ private:
     const Content* c_ = nullptr;
     const ContractDef* k_ = nullptr;
     const ArenaDef* a_ = nullptr;
-    SimRng rng_, dirRng_, dropRng_;
+    SimRng rng_, dirRng_, dropRng_, hzRng_;
+    struct HzState { i32 offset, t, x, y; u8 steps, inside; i8 seat; } hz_[kMaxHazards];
+    u32 hzMask_ = 0;
     u32 tick_ = 0;
     Phase phase_ = Phase::Drop;
     i32 dropTicks_ = 0, fightTicks_ = 0;

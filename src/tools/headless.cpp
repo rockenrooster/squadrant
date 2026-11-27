@@ -40,6 +40,7 @@ bool g_overtime = false;
 struct Run {
     bool finished = false;
     int ticks = 0, downs = 0, bledOut = 0, sweeps = 0, peakAlive = 0, kills = 0, beats = 0;
+    int hazards = 0;  // the arena's hazards that went off (Ev::Hazard)
     int shots = 0, hits = 0;  // the heroes' shots (a shotgun's pellets count once) and their hits on enemies
     i32 damageTaken = 0;
     u64 hash = 0;
@@ -84,6 +85,7 @@ Run play(const Content& c, int contract, int players, BotPolicy policy, u64 seed
             if (e.type == Ev::HeroHurt) r.damageTaken += e.value;
             if (e.type == Ev::Kill) ++r.kills;
             if (e.type == Ev::Shot) ++r.shots;
+            if (e.type == Ev::Hazard) ++r.hazards;
             if (e.type == Ev::Hit && e.seat < 4) ++r.hits;
         }
         if (hashes && hashEvery > 0 && r.ticks % hashEvery == 0) hashes[h++] = w.hash();
@@ -269,8 +271,9 @@ int main(int argc, char** argv) {
             bled += r.bledOut;
             peak = maxv(peak, r.peakAlive);
             secs += r.ticks / 60.0;
-            std::printf("  seed %d: %s in %.0f s, %d kills, %d Sweeps, %d downs, damage taken %d, peak %d alive\n", 1000 + s,
-                        r.finished ? "finished" : "FAILED", r.ticks / 60.0, r.kills, r.sweeps, r.downs, r.damageTaken / kHp, r.peakAlive);
+            std::printf("  seed %d: %s in %.0f s, %d kills, %d Sweeps, %d downs, damage taken %d, peak %d alive, %d hazard events\n", 1000 + s,
+                        r.finished ? "finished" : "FAILED", r.ticks / 60.0, r.kills, r.sweeps, r.downs, r.damageTaken / kHp, r.peakAlive,
+                        r.hazards);
         }
         const double par = c.contracts[contract].parTicks / 60.0;
         std::printf("SQSIM {\"mode\":\"bake\",\"contract\":\"%s\",\"policy\":\"%s\",\"players\":%d,\"seeds\":%d,\"finished\":%d,"

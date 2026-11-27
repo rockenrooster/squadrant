@@ -21,6 +21,7 @@ Entries (P0):
 """
 import hashlib
 import json
+import math
 import os
 import struct
 import sys
@@ -240,6 +241,18 @@ def audio_entries():
     return [('audio', head + bytes(samples) + bytes(ev) + struct.pack('<%dH' % len(files), *files)), ('snd', bytes(snd))], set(events)
 
 
+def arena_weather():
+    """Each arena's `weather` (kind, density, colour) as arenas.<id>.weather.* in the tables."""
+    folder = os.path.join(ROOT, 'assets', 'arena')
+    out = {}
+    for fn in sorted(os.listdir(folder)):
+        if fn.endswith('.json'):
+            a = load_json('assets/arena/' + fn)
+            if a and isinstance(a.get('weather'), dict):
+                out[fn[:-5]] = {'weather': a['weather']}
+    return {'arenas': out}
+
+
 def tuning_entry():
     values = {}
     flatten('', load_json('design/tuning.json'), values, 'design/tuning.json')
@@ -253,6 +266,7 @@ def tuning_entry():
             j = load_json('assets/ui/%s.json' % name)
             flatten('ui.' + name, j.get(name, {}), values, 'assets/ui/%s.json' % name)
             flatten('ui.%sSize' % name, j.get('size', [1, 1]), values, 'assets/ui/%s.json' % name)
+    flatten('', arena_weather(), values, 'assets/arena')
     out = bytearray(struct.pack('<I', len(values)))
     for name in sorted(values):
         b = name.encode('ascii')
@@ -284,6 +298,44 @@ def png_info(path):
     except ImportError:
         pass
     return d, w, h, ch, digest
+
+
+def png_pixels(path):
+    """An 8-bit, non-interlaced PNG decoded with the standard library: (width, height, channels, bytes, row 0 at the top)."""
+    d = open(path, 'rb').read()
+    w, h, _, ctype, _, _, _ = struct.unpack('>IIBBBBB', d[16:29])
+    ch = {0: 1, 2: 3, 6: 4}[ctype]
+    idat = bytearray()
+    at = 8
+    while at < len(d):
+        n, kind = struct.unpack('>I4s', d[at:at + 8])
+        if kind == b'IDAT':
+            idat += d[at + 8:at + 8 + n]
+        at += 12 + n
+    raw = zlib.decompress(bytes(idat))
+    stride = w * ch
+    out = bytearray(stride * h)
+    prev = bytearray(stride)
+    for y in range(h):
+        f = raw[y * (stride + 1)]
+        row = bytearray(raw[y * (stride + 1) + 1:(y + 1) * (stride + 1)])
+        for i in range(stride):
+            a = row[i - ch] if i >= ch else 0
+            b = prev[i]
+            if f == 1:
+                row[i] = (row[i] + a) & 255
+            elif f == 2:
+                row[i] = (row[i] + b) & 255
+            elif f == 3:
+                row[i] = (row[i] + ((a + b) >> 1)) & 255
+            elif f == 4:
+                c = prev[i - ch] if i >= ch else 0
+                p = a + b - c
+                pa, pb, pc = abs(p - a), abs(p - b), abs(p - c)
+                row[i] = (row[i] + (a if pa <= pb and pa <= pc else b if pb <= pc else c)) & 255
+        out[y * stride:(y + 1) * stride] = row
+        prev = row
+    return w, h, ch, bytes(out)
 
 
 def textures():
@@ -366,6 +418,84 @@ def arenas(meshes):
     return out
 
 
+# The hazard vocabulary (CONTENT 2): an arena's `hazards` name these; the number is the code's.
+HAZARD_KINDS = {'slow-ground': 1, 'cloud': 2, 'falling-prop': 3, 'deep-water': 4, 'dark': 5, 'slick': 6, 'crusher': 7, 'magnet': 8,
+                'thin-ice': 9, 'vent': 10, 'chain-explosive': 11, 'heal-pool': 12, 'vent-jet': 10, 'wave-lane': 13, 'lightning': 14,
+                'edge': 15, 'lava': 16, 'conveyor': 17, 'flame-stack': 18, 'reflector': 19, 'gust': 20, 'exploding-prop': 21,
+                'falling-sign': 22, 'flood': 23, 'acid': 24, 'rhythm-door': 25, 'drop-egg': 26, 'laser-grid': 27, 'turret': 28,
+                'low-gravity': 29, 'breakable-wall': 30}
+# a splat map's channels by the names `where` uses (assets/README.md: each world's splat)
+SPLAT_CHANNELS = {'moss': 0, 'mud': 1, 'litter': 2, 'rust': 0, 'oil': 1, 'plate': 2, 'ice': 0, 'concrete': 1, 'grating': 2,
+                  'wet': 3, 'water': 2}  # world 4: red mycelium, green glow moss, blue black water
+
+
+def hazard_entries():
+    """hazard/<arena>, from an arena's `hazards` (TECH_SPEC 9.3): "SQHZ", u32 1, record count, grid width, grid height; records
+    {u32 kind (HAZARD_KINDS), u32 flags (1 lifts enemies, 2 bends bullets, 4 lit by burn, 8 heals enemies), f32 x, y, a (radius
+    or width), b (depth), every, warn, lasts (or on), off, damage, value, chain, region}; then the ground grid, one byte a 0.5 m
+    cell over the arena's rectangle (row 0 at -y): 0, or 1 + the record whose `where` covers it (slow, slick, deep water).
+    `where` is "splat.<channel> > t" (the splat map sampled at the cell) or "x|y >|< v" (a region: falling props)."""
+    import re
+    out = []
+    folder = os.path.join(ROOT, 'assets', 'arena')
+    for fn in sorted(os.listdir(folder)):
+        if not fn.endswith('.json'):
+            continue
+        rel = 'assets/arena/' + fn
+        a = load_json(rel)
+        hz = a.get('hazards', []) if a else []
+        if not hz:
+            continue
+        sx, sy = a['size']
+        gw, gh = min(160, int(math.ceil(sx / 0.5))), min(128, int(math.ceil(sy / 0.5)))
+        grid = bytearray(gw * gh)
+        recs = bytearray()
+        splat = None
+        n = 0
+        for i, h in enumerate(hz):
+            kind = HAZARD_KINDS.get(h.get('kind'))
+            if kind is None:
+                problem(rel, 'hazard %d: kind %r is not in the vocabulary' % (i, h.get('kind')))
+                continue
+            if h['kind'] == 'cloud' and 'x' not in h:
+                continue  # shootable pods named by mesh: not a place (the code has no shootable props yet)
+            flags = (1 if h.get('liftsEnemies') else 0) | (2 if h.get('bendsBullets') else 0) | \
+                (4 if h.get('litBy') == 'burn' else 0) | (8 if h.get('heals') == 'enemies' else 0)
+            value = h.get('speed', h.get('traction', h.get('dragHeroes', h.get('healPerSecond', h.get('steps', h.get('viewMetres', 0))))))
+            region = 0.0
+            where = h.get('where', '')
+            m = re.search(r'splat\.(\w+)\s*>\s*([0-9.]+)', where)
+            r = re.match(r'\s*([xy])\s*([<>])\s*(-?[0-9.]+)', where)
+            if r:  # a region: encoded as axis (1 x, 2 y) times the sign of the test, the bound in `chain`
+                region = (1.0 if r.group(1) == 'x' else 2.0) * (1.0 if r.group(2) == '>' else -1.0)
+            recs += struct.pack('<II12f', kind, flags, float(h.get('x', 0)), float(h.get('y', 0)),
+                                float(h.get('radius', h.get('w', 0))), float(h.get('d', 0)),
+                                float(h.get('everySeconds', 0)), float(h.get('warnSeconds', 0)),
+                                float(h.get('lastsSeconds', h.get('onSeconds', h.get('crossesInSeconds', 0)))),
+                                float(h.get('offSeconds', 0)), float(h.get('damage', 0)), float(value),
+                                float(h.get('chainMetres', float(r.group(3)) if r else 0)), region)
+            if m:
+                ch = SPLAT_CHANNELS.get(m.group(1))
+                if ch is None:
+                    problem(rel, 'hazard %d: no splat channel named %s' % (i, m.group(1)))
+                else:
+                    if splat is None:
+                        splat = png_pixels(os.path.join(folder, a['splat']))
+                    w, hh, pch, px = splat
+                    t = float(m.group(2)) * 255.0
+                    for cy in range(gh):
+                        v = 1.0 - (cy + 0.5) * 0.5 / sy
+                        py = min(hh - 1, max(0, int(v * hh)))
+                        for cx in range(gw):
+                            u = (cx + 0.5) * 0.5 / sx
+                            pxx = min(w - 1, max(0, int(u * w)))
+                            if ch < pch and px[(py * w + pxx) * pch + ch] > t:
+                                grid[cy * gw + cx] = n + 1
+            n += 1
+        out.append(('hazard/' + fn[:-5], b'SQHZ' + struct.pack('<4I', 1, n, gw, gh) + bytes(recs) + bytes(grid)))
+    return out
+
+
 def fx_table():
     """fx: u32 count; per sprite {char name[24], u16 x, y, w, h, cols, rows, frames, u8 blend (0 add, 1 alpha), u8 0,
     f32 fps, pivot x, pivot y} (52 bytes) from assets/fx/fx.json."""
@@ -424,6 +554,7 @@ def build():
         entries.append(('anim/' + fn[:-4], open(p, 'rb').read()))
     entries += textures()
     entries += arenas(meshes)
+    entries += hazard_entries()
     entries += fx_table()
     sound, events = audio_entries()
     entries += sound
@@ -431,6 +562,7 @@ def build():
     check_tables(tables, meshes, events)
     tables['tuning'] = load_json('design/tuning.json')
     tables['look'] = load_json('design/look.json')
+    tables['arenaWeather'] = arena_weather()
     entries.append(('text', text_entry(tables)))
     for name, _ in entries:
         if len(name.encode('ascii')) >= 48:

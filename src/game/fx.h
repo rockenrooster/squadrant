@@ -46,7 +46,7 @@ public:
     void light(V3 pos, float strengthTimesSun, float at, float range, V3 color, float life);
     void stampGoo(V3 pos, float size, V3 color);
     void stampScorch(V3 pos, float size);
-    void weather(int count, V3 color);  // the world's floating motes (spores) round the camera
+    void weather(int count, V3 color, V3 drift = {}, float size = 0.11f);  // the world's motes (spores, snow, dust) round the camera
 
     // Each frame's decals (drawn once, not kept): flat on the ground, blended under the particles.
     void decal(const char* sprite, int frame, V3 pos, float size, float rot, V3 color, float alpha, bool additive);

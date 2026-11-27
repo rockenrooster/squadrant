@@ -280,18 +280,20 @@ void Fx::stamp(int sprite, int frame, V3 pos, float size, float rot, V3 color, f
 void Fx::stampGoo(V3 pos, float size, V3 color) { stamp(sGoo_, rng_.rangei(0, 3), pos, size, rng_.range(0, 6.28f), color, 0.9f); }
 void Fx::stampScorch(V3 pos, float size) { stamp(sScorch_, rng_.rangei(0, 1), pos, size, rng_.range(0, 6.28f), {1, 1, 1}, 0.85f); }
 
-void Fx::weather(int count, V3 color) {
-    // Motes that drift in a box round the camera's target: kept at `count`, each lives a few seconds.
+void Fx::weather(int count, V3 color, V3 drift, float size) {
+    // Motes in a box round the camera's target: kept at `count`, each lives a few seconds, carried by `drift` (m/s); a
+    // falling kind starts higher so it reaches the ground.
     int have = 0;
     for (int i = 0; i < count_; ++i)
         if (parts_[i].sprite == sSpore_) ++have;
+    const float top = drift.z < -0.5f ? 9.0f : 4.5f;
     for (int k = have; k < count; ++k) {
         Particle* p = spawn();
         if (!p) return;
-        p->pos = camTarget_ + V3{rng_.range(-16, 16), rng_.range(-10, 12), rng_.range(0.3f, 4.5f)};
-        p->vel = {rng_.range(-0.25f, 0.25f), rng_.range(-0.25f, 0.25f), rng_.range(0.0f, 0.18f)};
+        p->pos = camTarget_ + V3{rng_.range(-16, 16), rng_.range(-10, 12), rng_.range(0.3f, top)};
+        p->vel = drift + V3{rng_.range(-0.25f, 0.25f), rng_.range(-0.25f, 0.25f), rng_.range(0.0f, 0.18f)};
         p->life = rng_.range(3.0f, 6.0f);
-        p->size = rng_.range(0.05f, 0.11f);
+        p->size = rng_.range(0.5f, 1.0f) * size;
         p->sprite = u8(sSpore_);
         p->kind = u8(FxKind::Billboard);
         p->frame = 0;

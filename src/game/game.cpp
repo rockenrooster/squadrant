@@ -143,6 +143,14 @@ void Game::readLook(int world) {
     ambient_ = tunColor(W("ambient.color")) * (ambientStrength * kPi);
     fogColor_ = tunColor(W("fog.color"));
     fogDensity_ = tun(W("fog.density"));
+    // a cave's lamp on each hero (an arena's `dark` with no clock): look.worlds.N.heroLamp when the planner names it, else
+    // the numbers asked for in docs/FABLE_TODO.md item 0 (a 14 m cone of 70 degrees, #FFE8C0, a 3 m pool at the feet);
+    // PLACEHOLDER: its strength, 1 (times the sun at the light's height)
+    lampColor_ = tunHasf("look.worlds.%d.heroLamp.color.r", world_) ? tunColor(W("heroLamp.color")) : V3{1.0f, 0.81f, 0.53f};
+    lampCone_ = tunf(14, "look.worlds.%d.heroLamp.coneMetres", world_);
+    lampDegrees_ = tunf(70, "look.worlds.%d.heroLamp.coneDegrees", world_);
+    lampPool_ = tunf(3, "look.worlds.%d.heroLamp.poolMetres", world_);
+    lampStrength_ = tunf(1, "look.worlds.%d.heroLamp.strength", world_);
     faction_ = tunColor(W("fauna.glow"));
     goboStrength_ = tun(W("goboStrength"));
     goboTile_ = tun("look.sun.goboTileMetres");
@@ -799,7 +807,7 @@ void Game::render(unsigned fbo, int w, int h) {
     d.fu.sunDir = V4(sunTo_, sunStrength_);
     d.fu.sunColor = V4(sunColor_, 0);
     d.fu.ambient = V4(ambient_, rim_);
-    d.fu.fog = V4(fogColor_, fogDensity_);
+    d.fu.fog = V4(fogColor_, fogDensity_ * (1.0f + 5.0f * storm_));  // PLACEHOLDER: a storm's thickening (the row names view metres)
     d.fu.gobo = V4(goboDrift_.x * time_, goboDrift_.y * time_, 1.0f / goboTile_, goboStrength_);
     d.fu.arena = V4(-arena_.sizeX * 0.5f, -arena_.sizeY * 0.5f, 1.0f / arena_.sizeX, 1.0f / arena_.sizeY);
     d.clear = fogColor_ * 0.3f;
@@ -821,6 +829,7 @@ void Game::render(unsigned fbo, int w, int h) {
     d.faction = faction_;
     d.glowGain = tun("look.hdr.glowMaterialGain");
     d.comp = grade_;
+    d.comp.vignette = grade_.vignette + 0.5f * storm_;
     d.comp.bloomLevels = tier_ == 0 ? 4 : (tier_ == 1 ? 5 : 6);
     d.comp.fxaa = tier_ > 0;
     if (tier_ == 0) d.comp.grain = 0, d.comp.aberrationPx = 0;

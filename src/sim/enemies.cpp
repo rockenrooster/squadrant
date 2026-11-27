@@ -475,6 +475,7 @@ void World::tickEnemy(int i, bool think) {
 
     // movement verbs (Commanding: ordinary ones within 8 m of a commander are faster)
     i32 speed = e.speed;
+    if (e.z == 0) speed = i32(i64(speed) * groundSpeedQ8(e.x, e.y) / 256);  // mud (hazards.cpp)
     if (commanders_ && !(e.affixes & kCommanding))
         for (const Enemy& o : e_)
             if (o.state != EState::Dead && (o.affixes & kCommanding) && within(o.x, o.y, e.x, e.y, c_->t.commandRange)) {

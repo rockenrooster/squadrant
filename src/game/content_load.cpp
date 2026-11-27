@@ -627,6 +627,19 @@ bool loadContent(const Pack& pack, Content& c) {
             const ArenaSpawner sp = v.spawner(s);
             a.spawners[a.spawnerCount++] = {u8(sp.kind), metres(sp.x), metres(sp.y), u8(sp.quadrant)};
         }
+        char hn[48];
+        std::snprintf(hn, sizeof hn, "hazard/%s", a.id);
+        const PackEntry he = pack.find(hn);
+        HazardView hv;
+        if (!he.data) continue;
+        if (!parseHazards(he, hv, hn)) return false;
+        for (int h = 0; h < hv.count && a.hazardCount < kMaxHazards; ++h) {
+            const HazardRec r = hv.rec(h);
+            a.hazards[a.hazardCount++] = {u8(r.kind), u8(r.flags), metres(r.x), metres(r.y), metres(r.a), metres(r.b), ticks(r.every),
+                                          ticks(r.warn), ticks(r.lasts), ticks(r.off), hp(r.damage), q8(r.value), metres(r.chain),
+                                          i8(r.region)};
+        }
+        a.ground = hv.grid, a.groundW = hv.gridW, a.groundH = hv.gridH;
     }
     c.weaponCount = 0;
     while (c.weaponCount < kMaxWeapons && textf("weapons.%d.id", c.weaponCount)) loadWeapon(c.weaponCount, c.weapons[c.weaponCount]), ++c.weaponCount;

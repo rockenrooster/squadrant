@@ -82,6 +82,7 @@ void World::init(const WorldConfig& cfg) {
         }
     for (int f = 0; f < kFields; ++f) buildFlow(f);
     flowNext_ = 0;
+    initHazards();
     emit({Ev::Drop, 255, 0, 0, a_->podX, a_->podY});
 }
 
@@ -127,6 +128,7 @@ void World::tick(const Input* inputs) {
     tickPlayers();
     tickProjectiles();
     tickZones();
+    tickHazards();
     tickPickups();
     tickSweep();
 }
@@ -295,11 +297,15 @@ void World::tickPlayer(int s) {
         }
         speed = p.frozen > 0 ? 0 : i32(i64(speed) * maxv(0, 256 - p.frost * t.frostSlowQ8) / 256);
     }
+    // the ground (hazards.cpp): mud slows, ice and oil take longer to get going and to stop
+    const HazardDef* ground = groundHazard(p.x, p.y);
+    if (ground && ground->kind == u8(Hz::SlowGround)) speed = i32(i64(speed) * ground->valueQ8 / 256);
     i32 mx = p.in.moveX, my = p.in.moveY;
     const i32 ml = length(mx, my);
     if (ml > 1024) mx = mx * 1024 / ml, my = my * 1024 / ml;
     const i32 wantX = i32(i64(mx) * speed / 1024), wantY = i32(i64(my) * speed / 1024);
-    const i32 k = ml > 0 ? t.accelTicks : t.stopTicks;
+    i32 k = ml > 0 ? t.accelTicks : t.stopTicks;
+    if (ground && ground->kind == u8(Hz::Slick) && ground->valueQ8 > 0) k = k * 256 / ground->valueQ8;
     p.vx += (wantX - p.vx) / maxv(1, k);
     p.vy += (wantY - p.vy) / maxv(1, k);
     if (ml > 0 && (wantX == p.vx && wantY == p.vy) == false && length(wantX - p.vx, wantY - p.vy) < 4) p.vx = wantX, p.vy = wantY;
@@ -671,6 +677,8 @@ u64 World::hash() const {
         if (e.state != EState::Dead) mix(e.x), mix(e.y), mix(e.health), mix(i32(e.state));
     for (const Projectile& p : pr_)
         if (p.alive) mix(p.x), mix(p.y);
+    mix(hzMask_);
+    for (int i = 0; i < a_->hazardCount; ++i) mix(hz_[i].t), mix(hz_[i].steps);
     return h;
 }
 
