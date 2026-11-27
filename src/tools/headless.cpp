@@ -40,6 +40,7 @@ bool g_overtime = false;
 struct Run {
     bool finished = false;
     int ticks = 0, downs = 0, bledOut = 0, sweeps = 0, peakAlive = 0, kills = 0, beats = 0;
+    int shots = 0, hits = 0;  // the heroes' shots (a shotgun's pellets count once) and their hits on enemies
     i32 damageTaken = 0;
     u64 hash = 0;
 };
@@ -82,6 +83,8 @@ Run play(const Content& c, int contract, int players, BotPolicy policy, u64 seed
             if (e.type == Ev::HeroDown) ++r.downs;
             if (e.type == Ev::HeroHurt) r.damageTaken += e.value;
             if (e.type == Ev::Kill) ++r.kills;
+            if (e.type == Ev::Shot) ++r.shots;
+            if (e.type == Ev::Hit && e.seat < 4) ++r.hits;
         }
         if (hashes && hashEvery > 0 && r.ticks % hashEvery == 0) hashes[h++] = w.hash();
     }
@@ -255,9 +258,11 @@ int main(int argc, char** argv) {
     if (!std::strcmp(mode, "bake")) {
         const int seeds = maxv(1, std::atoi(arg(argc, argv, "--seeds", "10")));
         int done = 0, sweeps = 0, downs = 0, bled = 0, peak = 0;
+        long long shots = 0, hits = 0;
         double secs = 0;
         for (int s = 0; s < seeds; ++s) {
             const Run r = play(c, contract, players, policy, u64(1000 + s), rank, maxTicks, 2, nullptr, 0);
+            shots += r.shots, hits += r.hits;
             done += r.finished;
             sweeps += r.sweeps;
             downs += r.downs;
@@ -269,9 +274,10 @@ int main(int argc, char** argv) {
         }
         const double par = c.contracts[contract].parTicks / 60.0;
         std::printf("SQSIM {\"mode\":\"bake\",\"contract\":\"%s\",\"policy\":\"%s\",\"players\":%d,\"seeds\":%d,\"finished\":%d,"
-                    "\"meanSeconds\":%.1f,\"par\":%.0f,\"timeVsPar\":%.2f,\"sweeps\":%.1f,\"downs\":%.1f,\"bledOut\":%d,\"peakAlive\":%d}\n",
+                    "\"meanSeconds\":%.1f,\"par\":%.0f,\"timeVsPar\":%.2f,\"sweeps\":%.1f,\"downs\":%.1f,\"bledOut\":%d,\"peakAlive\":%d,"
+                    "\"hitsPerShot\":%.2f}\n",
                     c.contracts[contract].id, pol, players, seeds, done, secs / seeds, par, secs / seeds / par, double(sweeps) / seeds,
-                    double(downs) / seeds, bled, peak);
+                    double(downs) / seeds, bled, peak, shots ? double(hits) / double(shots) : 0.0);
         return 0;
     }
     if (!std::strcmp(mode, "campaign")) {

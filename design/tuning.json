@@ -4,7 +4,7 @@
  "hero": {"runSpeed": 6.0, "accelSeconds": 0.08, "stopSeconds": 0.06, "radius": 0.45, "health": 100, "shield": 50, "shieldRegenPerSecond": 25, "shieldDelay": 4.0,
           "dashMetres": 7.0, "dashSeconds": 0.16, "dashSafeSeconds": 0.22, "dashCharges": 2, "dashRechargeSeconds": 2.4,
           "aimTurnDegreesPerSecond": 900, "fireStickThreshold": 0.35, "stickDeadZone": 0.12, "stickRadiusDp": 56,
-          "aimHelpConeDegrees": 12, "aimHelpBendDegrees": 5, "autoFireRange": 14,
+          "aimHelpConeDegrees": 30, "aimHelpBendDegrees": 15, "shotPaddingMetres": 0.35, "autoFireRange": 14,
           "ventSeconds": 1.2, "gadgetThrowMetres": 9.0, "pickupRadius": 1.6, "scrapMagnetRadius": 3.5},
  "camera": {"groundWidthMetres": 31, "lookAheadMetres": 1.0, "lookAheadSeconds": 0.8, "followSeconds": 0.12},
 

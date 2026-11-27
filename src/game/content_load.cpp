@@ -71,6 +71,7 @@ void loadTuning(Tuning& t) {
     t.aimTurn = rnd(double(tun("hero.aimTurnDegreesPerSecond")) * 65536.0 / 360.0 / kTicksPerSecond);
     t.aimHelpCone = angle(tun("hero.aimHelpConeDegrees"));
     t.aimHelpBend = angle(tun("hero.aimHelpBendDegrees"));
+    t.shotPad = metres(tunf(0, "hero.shotPaddingMetres"));
     t.autoFireRange = metres(tun("hero.autoFireRange"));
     t.ventTicks = ticks(tun("hero.ventSeconds"));
     t.gadgetThrow = metres(tun("hero.gadgetThrowMetres"));

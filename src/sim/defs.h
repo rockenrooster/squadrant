@@ -192,7 +192,7 @@ struct ArenaDef {
 struct Tuning {
     i32 runSpeed, accelTicks, stopTicks, heroRadius, health, shield, shieldRegen, shieldDelay;
     i32 dashDist, dashTicks, dashSafeTicks, dashCharges, dashRecharge;
-    i32 aimTurn, aimHelpCone, aimHelpBend, autoFireRange;
+    i32 aimTurn, aimHelpCone, aimHelpBend, autoFireRange, shotPad;
     i32 ventTicks, gadgetThrow, pickupRadius, magnetRadius;
     i32 sweepWindow, swShockR, swShockDmg, swKnock, sqShockR, sqShockDmg;
     i32 multSteps[7];

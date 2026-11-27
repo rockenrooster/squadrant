@@ -38,6 +38,12 @@ def problem(where, what):
     PROBLEMS.append('%s: %s' % (where, what))
 
 
+# A build (not --check) leaves out an arena prop whose mesh is not there yet, with a warning: the planner's pack may be half
+# written while the game is built. --check (the planner's gate, test.ps1) still refuses it.
+STRICT = '--check' in sys.argv
+SKIPPED = {}
+
+
 def h64(data):
     return struct.unpack('<Q', hashlib.blake2b(data, digest_size=8).digest())[0]
 
@@ -322,6 +328,12 @@ def arenas(meshes):
             b = bytearray(b'SQAR' + struct.pack('<I7f5I', 1, a['size'][0], a['size'][1], a['bounds']['rx'], a['bounds']['ry'],
                                                  a['pod']['x'], a['pod']['y'], a['pod'].get('yaw', 0.0), a['world'],
                                                  len(props), len(blockers), len(spawners), len(lights)))
+            if not STRICT:
+                for p in props:
+                    if p['mesh'] not in meshes:
+                        SKIPPED[rel] = SKIPPED.get(rel, 0) + 1
+                props = [p for p in props if p['mesh'] in meshes]
+                b[40:44] = struct.pack('<I', len(props))  # the header's prop count (after version, 7 floats, world), after the skip
             for i, p in enumerate(props):
                 if p['mesh'] not in meshes:
                     problem(rel, 'prop %d: no mesh %s' % (i, p['mesh']))
@@ -449,6 +461,8 @@ def main(argv):
             print('content: ' + p)
         return 1
     print('content: %d entries, %d tuning values, %.2f MB, hash %016x' % (count, n, len(pack) / 1e6, h))
+    for rel, n in sorted(SKIPPED.items()):
+        print('content: warning: %s: %d props left out (their meshes are not there yet)' % (rel, n))
     if '--check' in argv:
         return 0
     os.makedirs(os.path.dirname(os.path.abspath(out)), exist_ok=True)

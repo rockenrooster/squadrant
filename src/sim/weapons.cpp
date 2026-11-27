@@ -144,7 +144,7 @@ void World::fire(int s, i32) {
     w.cooldownQ8 += d.periodQ8;
     w.firing = true;
     if (d.heavy) --w.ammo;
-    // aim help: a shot bends up to 5 degrees toward the nearest enemy inside a 12 degree cone
+    // aim help: a shot bends up to hero.aimHelpBendDegrees toward the nearest enemy inside hero.aimHelpConeDegrees
     u16 a = p.aim;
     if (d.aimHelp && cfg_.aimHelp[s]) {
         const int tgt = aimTarget(s, p.aim, u16(t.aimHelpCone), d.range);
@@ -336,7 +336,7 @@ void World::tickProjectiles() {
                         Enemy& e = e_[i];
                         if (e.state == EState::Dead || e.state == EState::Arriving || e.z > kOne * 2) continue;
                         if (p.pierce && ((p.hitMask >> (i & 15)) & 1)) continue;
-                        if (segDist2(ox, oy, p.x, p.y, e.x, e.y) > sq64(e.radius + p.radius)) continue;
+                        if (segDist2(ox, oy, p.x, p.y, e.x, e.y) > sq64(e.radius + p.radius + c_->t.shotPad)) continue;
                         if (p.blast > 0) {
                             p.x = e.x, p.y = e.y;
                             done = true;
