@@ -604,7 +604,10 @@ void World::enemyAttack(int i) {
             for (int s = 0; s < cfg_.players; ++s)
                 if (within(p_[s].x, p_[s].y, e.x, e.y, a.range + e.radius + c_->t.heroRadius + kOne / 3)) {
                     const i32 da = angleDiff(e.yaw, atan2A(p_[s].y - e.y, p_[s].x - e.x));
-                    if ((da < 0 ? -da : da) < 12000) hurtPlayer(s, dmg, e.x, e.y);
+                    if ((da < 0 ? -da : da) < 12000) {
+                        hurtPlayer(s, dmg, e.x, e.y);
+                        if (a.status == Status::Frost) frostPlayer(s, a.stacks);
+                    }
                 }
             break;
         case Atk::Lob:

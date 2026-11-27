@@ -70,6 +70,8 @@ struct AttackDef {
     i32 poolRadius = 0, poolTicks = 0, poolDps = 0;
     u8 diesAfter = 0, onLanding = 0;
     i32 hold = 0, dragSpeed = 0;  // pull: how long it holds, how fast it drags (units a tick)
+    Status status = Status::None;  // a bite's status on the hero (frost); `stacks` of it a bite
+    i32 stacks = 0;
 };
 
 struct EnemyDef {
@@ -206,6 +208,7 @@ struct Tuning {
         insuranceTicks, insuranceKnock;
     i32 healthGrowthQ16, damageGrowthQ16;  // per contract index, x65536
     i32 burnDps, burnTicks, shockStun, shockJumpRange, shockJumpQ8;
+    i32 frostSlowQ8, frostMax, frostTicks, freezeTicks;  // frost on a hero: slow a stack, the most, how long they last, the freeze
     i32 healthPack, heavyAmmoQ8, powerupTicks;
     i32 critChanceQ8, critTimesQ8;
     i32 armouredArc, armouredQ8, volatileRadius, volatileDamage, volatileTicks, swiftQ8;

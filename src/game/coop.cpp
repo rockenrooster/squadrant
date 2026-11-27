@@ -299,6 +299,7 @@ int CoopSession::encodeSnapshot(const World& wc, int clientSeat, u8* out, int ca
         o.i16v(pos(p.x)), o.i16v(pos(p.y)), o.i16v(p.vx), o.i16v(p.vy), o.u16v(p.aim), o.u16v(p.body);
         o.i32v(p.health), o.i32v(p.maxHealth), o.i32v(p.shield), o.i32v(p.maxShield);
         o.u8v(u8(p.dashCharges)), o.u8v(u8(p.dashTicks)), o.u8v(u8(minv(p.vent, 255))), o.u8v(u8(minv(p.hurtFlash, 255)));
+        o.u8v(u8(minv(p.frost, 255))), o.u8v(u8(minv(p.frozen, 255)));
         for (const WeaponState& ws : p.slots) o.u8v(u8(ws.def + 1)), o.u16v(u16(ws.ammo)), o.u16v(u16(ws.heat >> 1)), o.u8v(u8(ws.firing)), o.u16v(u16(ws.spin));
         o.u16v(u16(p.gadgetCd)), o.i32v(p.overtime), o.u16v(u16(p.otTicks)), o.u16v(p.otAim), o.i16v(pos(p.otX)), o.i16v(pos(p.otY));
         o.i32v(p.bubble), o.i32v(p.scrap), o.u16v(u16(p.kills)), o.u8v(u8(p.claims)), o.u16v(u16(p.claimTimer)), o.u16v(u16(p.reviveProgress));
@@ -433,6 +434,7 @@ bool CoopSession::applySnapshot(const u8* d, u32 n, World& w) {
         p.aim = u16(r.u16v()), p.body = u16(r.u16v());
         p.health = r.i32v(), p.maxHealth = r.i32v(), p.shield = r.i32v(), p.maxShield = r.i32v();
         p.dashCharges = i32(r.u8v()), p.dashTicks = i32(r.u8v()), p.vent = i32(r.u8v()), p.hurtFlash = i32(r.u8v());
+        p.frost = i32(r.u8v()), p.frozen = i32(r.u8v());
         for (WeaponState& ws : p.slots) {
             const int def = int(r.u8v()) - 1;
             ws.def = def < w.content().weaponCount ? def : -1;
@@ -531,7 +533,7 @@ bool CoopSession::applySnapshot(const u8* d, u32 n, World& w) {
     for (u32 k = 0; k < nev; ++k) {
         Event& e = evs[k];
         const u32 type = r.u8v();
-        if (type > u32(Ev::Blink)) return false;
+        if (type > u32(Ev::Last)) return false;
         e.type = Ev(type);
         e.seat = u8(r.u8v());
         if (e.seat != 255 && e.seat >= u32(w.players())) e.seat = 255;

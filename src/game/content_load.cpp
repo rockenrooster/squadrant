@@ -129,6 +129,10 @@ void loadTuning(Tuning& t) {
     t.shockStun = ticks(tun("statuses.shock.stunSeconds"));
     t.shockJumpRange = metres(tun("statuses.shock.jumpMetres"));
     t.shockJumpQ8 = q8(tun("statuses.shock.jumpDamageShare"));
+    t.frostSlowQ8 = q8(tunf(0, "statuses.frost.slowPerStack"));
+    t.frostMax = rnd(tunf(0, "statuses.frost.maxStacks"));
+    t.frostTicks = ticks(tunf(0, "statuses.frost.stackSeconds"));
+    t.freezeTicks = ticks(tunf(0, "statuses.frost.freezeSeconds"));
     t.healthPack = hp(tun("pickups.healthPack"));
     t.heavyAmmoQ8 = q8(tun("pickups.heavyAmmoShare"));
     t.powerupTicks = ticks(tun("pickups.powerupSeconds"));
@@ -331,6 +335,9 @@ void loadAttack(const char* base, AttackDef& a) {
     a.onLanding = on && !std::strcmp(on, "landing");
     a.hold = ticks(tunf(0, "%s.seconds", base));
     a.dragSpeed = speedU(tunf(0, "%s.dragSpeed", base));
+    const char* st = textf("%s.status", base);
+    a.status = st ? Status(pick(st, kStatuses, countOf(kStatuses), base)) : Status::None;
+    a.stacks = rnd(tunf(st ? 1 : 0, "%s.stacks", base));
 }
 
 void loadEnemy(int i, EnemyDef& e) {

@@ -359,6 +359,11 @@ void Game::viewEvents() {
             case Ev::ShieldBreak:
                 if (e.seat == localSeat_) sound(ev_[sShieldBreak], at, 1);
                 break;
+            case Ev::Frost:  // a stack (ice chips), frozen (a burst of them), thawed (steam); PLACEHOLDER sounds: world 1's
+                if (e.flags & 2) fx_.smoke(simPos(e.x, e.y, 0.8f), 1.2f, 0.8f, V3{0, 0, 1.5f});
+                else fx_.sparks(simPos(e.x, e.y, 0.9f), (e.flags & 1) ? 14 : 4, {0.6f, 0.9f, 1.0f}, (e.flags & 1) ? 7.0f : 4.0f);
+                if ((e.flags & 1) && e.seat == localSeat_) sound(ev_[sShieldBreak], at, 0.6f), haptic(0.7f);
+                break;
             case Ev::ShieldBack:
                 if (e.seat == localSeat_) sound(ev_[sShieldBack], at, 0.7f);
                 break;
@@ -641,6 +646,9 @@ void Game::drawZones() {
         } else {
             fx_.decal("seat_ring", s, at, 2.4f, 0, seat_[s] * 1.6f, 1.0f, false);
         }
+        // frost (world 3): a pale-blue glow under the hero growing with the stacks, bright while frozen
+        if (p.frozen > 0) fx_.decal("glow", 0, at, 2.6f, 0, V3{0.55f, 0.85f, 1.0f} * 2.0f, 0.7f, true);
+        else if (p.frost > 0) fx_.decal("glow", 0, at, 1.6f + 0.15f * float(p.frost), 0, V3{0.55f, 0.85f, 1.0f}, 0.12f * float(p.frost), true);
         const HeroDef& h = g_content.heroes[p.hero];
         if (p.otTicks > 0 && h.overtime == OvertimeKind::Backdraft) {
             const float r = float(p.otAim) / kOne;

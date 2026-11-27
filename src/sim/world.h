@@ -57,6 +57,7 @@ struct Player {
     i32 kills = 0, sinceVolt = 0, scrap = 0, eliteKills = 0;
     i32 quietTicks = 0;
     i32 hurtFlash = 0;
+    i32 frost = 0, frostTicks = 0, frozen = 0;  // frost stacks, ticks till they melt, ticks frozen in place (a full stack)
     u8 buttonsPrev = 0;
     Input in;
 };
@@ -149,7 +150,9 @@ struct Pickup {
 enum class Ev : u8 {
     Shot, StreamOn, StreamOff, Hit, Kill, Spawn, Arrive, TeleStart, Attack, Explosion, Pool, Sweep, Lit, Pickup, Powerup, HeroHurt,
     HeroDown, Revive, Dash, Gadget, Overtime, OvertimeHit, Wave, Crate, End, ShieldBreak, ShieldBack, Bolt, Vent, Swap, Insurance,
-    Drop, Landing, Nuke, Mark, PodWarn, PodLand, Blink
+    Drop, Landing, Nuke, Mark, PodWarn, PodLand, Blink,
+    Frost,  // a hero's frost stacks changed (value: the stacks; flags 1: frozen, 2: thawed)
+    Last = Frost
 };
 
 struct Event {
@@ -254,6 +257,7 @@ private:
     void lightQuadrant(i32 x, i32 y, int seat);
     void doSweep();
     void hurtPlayer(int s, i32 dmg, i32 fromX, i32 fromY);
+    void frostPlayer(int s, i32 stacks);
     void giveScrap(int seat, i32 amount, i32 x, i32 y);
     void dropPickup(PickKind k, i32 x, i32 y, i32 value, int powerup, CrateKind crate, int seat);
     void applyPowerup(int pu, int seat);

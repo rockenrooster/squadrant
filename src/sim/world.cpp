@@ -280,6 +280,21 @@ void World::tickPlayer(int s) {
     const i32 wMove = held.def >= 0 ? c_->weapons[held.def].moveQ8 : 256;
     i32 speed = i32(i64(t.runSpeed) * suit.speedQ8 * wMove >> 16);
     if (p.otTicks > 0 && c_->heroes[p.hero].overtime == OvertimeKind::DeadAir) speed = speed * 333 / 256;
+    // frost (frostPlayer): slower a stack, still while frozen; the stacks melt together; fire thaws at once (standing in
+    // flame, or firing a burning gun: "FIRE THAWS YOU", contract 3.1's hint)
+    if (p.frost > 0 || p.frozen > 0) {
+        bool fire = held.def >= 0 && held.firing && c_->weapons[held.def].status == Status::Burn;
+        for (int zi = 0; zi < kMaxZones && !fire; ++zi)
+            fire = z_[zi].kind == ZoneKind::Fire && z_[zi].ticks > 0 && within(z_[zi].x, z_[zi].y, p.x, p.y, z_[zi].radius + t.heroRadius);
+        if (fire) {
+            p.frost = p.frozen = 0;
+            emit({Ev::Frost, u8(s), 2, 0, p.x, p.y});
+        } else {
+            if (p.frozen > 0) --p.frozen;
+            if (p.frost > 0 && --p.frostTicks <= 0) p.frost = 0;
+        }
+        speed = p.frozen > 0 ? 0 : i32(i64(speed) * maxv(0, 256 - p.frost * t.frostSlowQ8) / 256);
+    }
     i32 mx = p.in.moveX, my = p.in.moveY;
     const i32 ml = length(mx, my);
     if (ml > 1024) mx = mx * 1024 / ml, my = my * 1024 / ml;
@@ -295,7 +310,7 @@ void World::tickPlayer(int s) {
         ++p.dashCharges;
         p.dashRecharge = 0;
     }
-    if (edge(p, kDash) && p.dashCharges > 0 && p.dashTicks == 0) {
+    if (edge(p, kDash) && p.dashCharges > 0 && p.dashTicks == 0 && p.frozen == 0) {
         --p.dashCharges;
         const u16 a = ml > 64 ? atan2A(my, mx) : p.aim;
         p.dashTicks = t.dashTicks;
@@ -365,6 +380,22 @@ void World::tickPlayer(int s) {
     if (edge(p, kOvertime) && p.overtime >= t.otMax && p.otTicks == 0) startOvertime(s);
     if (p.otTicks > 0) tickOvertime(s);
     fire(s, 1);
+}
+
+// Frost (world 3's Rimelings; tuning statuses.frost): each stack slows the hero, the stacks melt together stackSeconds
+// after the last; a full stack freezes the hero in place for freezeSeconds and clears; fire thaws (tickPlayer).
+void World::frostPlayer(int s, i32 stacks) {
+    Player& p = p_[s];
+    const Tuning& t = c_->t;
+    if (p.state != PState::Standing || p.safeTicks > 0 || p.frozen > 0 || stacks <= 0 || t.frostMax <= 0) return;
+    p.frost = minv(t.frostMax, p.frost + stacks);
+    p.frostTicks = t.frostTicks;
+    if (p.frost >= t.frostMax) {
+        p.frozen = t.freezeTicks;
+        p.frost = 0;
+        p.vx = p.vy = 0;
+    }
+    emit({Ev::Frost, u8(s), u8(p.frozen > 0 ? 1 : 0), 0, p.x, p.y, 0, 0, p.frost});
 }
 
 void World::hurtPlayer(int s, i32 dmg, i32 fromX, i32 fromY) {
