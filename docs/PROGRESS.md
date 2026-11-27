@@ -288,6 +288,9 @@ other 58 weapons, 26 power-ups, gadgets, suits, certifications and the 119 contr
 | The browser's address bar | Full screen at the first touch on Android's Chrome; an iPhone gets an Add to Home Screen hint (`docs/WEB.md`). Headless Chrome grants no full screen, so **only a phone can confirm it** |
 | Lowercase UI text | The UI font was baked with capitals only: the notice, the title's tips, clauses and deductions lost their lowercase letters. Re-baked with lowercase |
 | Docs | `README.md`, `docs/RELEASE_PIPELINE.md`, `docs/WEB.md`, `docs/RELEASE_CHECKLIST.md` |
+| The owner's play notes (2026-11-27): "Character orientation while shooting is wrong" | The hero was turned to the aim twice (the whole body, then the torso again by aim minus legs), so shooting across the run turned the torso past the gun. Now the legs face the run, never more than 1.8 rad from the aim, and the torso turns the rest of the way: the gun points out of the chest |
+| "Camera jumps around too much when aiming different directions" | The lead toward the aim was 2.5 m and followed in 0.12 s (an aim flip slid the view 5 m in about 0.4 s). Now 1 m, eased over 0.8 s (`camera.lookAheadMetres`, new `camera.lookAheadSeconds`); the hero is still followed in 0.12 s |
+| "Camera should be moved back farther to see more of map" | Play now reads `tuning.json`'s `camera.groundWidthMetres` (24, unused before; now 31): the camera at 34.4 m instead of the concept's 27.5 m, 31 m of ground across the screen at the hero instead of 24.8. The picture `concept` keeps its camera (its light numbers unchanged: 0.108 / 0.350); the far LOD follows the real distance |
 
 Waiting on the owner: the repository and first push, the release key, Netlify, every phone check (the Moto, the tablet,
 an iPhone), the look, fun and ears checkpoints. Waiting on the planner: packs A3 to A13 and S2 to S13 (above).

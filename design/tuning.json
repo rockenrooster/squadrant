@@ -6,7 +6,7 @@
           "aimTurnDegreesPerSecond": 900, "fireStickThreshold": 0.35, "stickDeadZone": 0.12, "stickRadiusDp": 56,
           "aimHelpConeDegrees": 12, "aimHelpBendDegrees": 5, "autoFireRange": 14,
           "ventSeconds": 1.2, "gadgetThrowMetres": 9.0, "pickupRadius": 1.6, "scrapMagnetRadius": 3.5},
- "camera": {"groundWidthMetres": 24, "lookAheadMetres": 2.5, "followSeconds": 0.12},
+ "camera": {"groundWidthMetres": 31, "lookAheadMetres": 1.0, "lookAheadSeconds": 0.8, "followSeconds": 0.12},
 
  "sweep": {"windowSeconds": 6.0, "shockwaveMetres": 6.0, "shockwaveDamage": 40, "shockwaveKnockback": 4.0, "squaredMetres": 8.0, "squaredDamage": 80,
            "multiplierSteps": [1, 2, 3, 4, 5, 6, 8], "multiplierDecaySeconds": 15, "overtime": 20, "overtimeSquared": 35, "shieldGain": 25,

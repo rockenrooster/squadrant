@@ -236,6 +236,8 @@ private:
 
     // The look (design/look.json through the tuning table), read once.
     float pitch_ = 1.0f, fovX_ = 0.85f, distance_ = 27.5f, lookAhead_ = 2.5f, targetZ_ = 0.4f, followSeconds_ = 0.12f;
+    float lookAheadSeconds_ = 0.8f;
+    V3 camLead_;
     V3 sunTo_, sunColor_, ambient_, fogColor_, seat_[4], faction_;
     float sunStrength_ = 1, fogDensity_ = 0, goboStrength_ = 0, goboTile_ = 24, rim_ = 0.35f;
     V2 goboDrift_;

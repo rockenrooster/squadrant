@@ -122,8 +122,12 @@ void Game::readLook(int world) {
     };
     pitch_ = deg(tun("look.camera.pitchDegrees"));
     fovX_ = deg(tun("look.camera.fovHorizontalDegrees"));
+    // the picture `concept` keeps the concept's camera; play sees tuning.json's ground width across the screen at the
+    // target (camera.groundWidthMetres, wider at the owner's word, 2026-11-27) and its lead
     distance_ = tun("look.camera.distance");
-    lookAhead_ = tun("look.camera.lookAheadMetres");
+    if (mode_ != Mode::Concept) distance_ = tun("camera.groundWidthMetres") * 0.5f / std::tan(fovX_ * 0.5f);
+    lookAhead_ = tun("camera.lookAheadMetres");
+    lookAheadSeconds_ = tun("camera.lookAheadSeconds");
     targetZ_ = tun("look.camera.targetHeight");
     followSeconds_ = tun("camera.followSeconds");
     sunTo_ = normalize(tunVec("look.sun.travelsToward")) * -1.0f;
@@ -198,10 +202,10 @@ bool Game::init(const Args& args, const GameEnv& env) {
     env_ = env;
     layout_ = {env.frameW, env.frameH, env.dpScale, env.safe};
     if (!loadPack()) return false;
+    mode_ = !std::strcmp(args_.picture, "concept") ? Mode::Concept : Mode::Play;
     readLook(0);
     // The tier (TECH_SPEC 5.9): --tier; else High on a computer, Medium on a phone or a touch browser.
     tier_ = args_.tier >= 0 ? args_.tier : (platform::isAndroid() || (platform::isWeb() && !platform::hasKeyboard()) ? 1 : 2);
-    mode_ = !std::strcmp(args_.picture, "concept") ? Mode::Concept : Mode::Play;
     if (args_.seed >= 0) rng_.reseed(u64(args_.seed));
     if (!std::strcmp(args_.scenario, "sim_hash")) {
         // TECH_SPEC 3.5: four careful bots on 1.1 for 3600 ticks from seed 7; the hash must match on every platform
@@ -701,6 +705,7 @@ void Game::render(unsigned fbo, int w, int h) {
     d.clear = fogColor_ * 0.3f;
     d.ground = true;
     d.groundRect = V4(-70, -50, 70, 70);
+    scene_.setViewDistance(distance_);
     skinCount_ = scene_.build(renderer_, skins_, kMaxSkins, eye, seat_, boneRows_);
     d.skins = skins_;
     d.skinCount = skinCount_;

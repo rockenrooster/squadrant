@@ -453,8 +453,13 @@ void Game::syncActors(float alpha) {
         }
         Actor& a = scene_.actor(heroActor_[s]);
         a.pos = lerpPos(p.px, p.py, p.x, p.y, 0);
-        a.yaw = angleRad(p.body);
+        // the legs face the run (the sim's body) but never more than 1.8 rad from the aim, so the torso, which turns the rest
+        // of the way, always faces where the gun points (scene.cpp clamps its turn to the same 1.8)
         a.aim = angleRad(p.aim);
+        float d = angleRad(p.body) - a.aim;
+        while (d > kPi) d -= 2 * kPi;
+        while (d < -kPi) d += 2 * kPi;
+        a.yaw = a.aim + clampv(d, -1.8f, 1.8f);
         a.speed = p.state == PState::Down ? 0 : length(V3{float(p.vx), float(p.vy), 0}) * 60.0f / kOne;
         if (p.dashTicks > 0) a.speed = 12;
         const int def = p.slots[p.active].def;
@@ -710,7 +715,12 @@ void Game::viewFrame(float dt, float alpha) {
     // the camera follows the local hero, 2.5 m ahead toward the aim; shake decays
     if (worldActive_) {
         const Player& me = g_world.player(localSeat_);
-        const V3 want = simPos(me.x, me.y, targetZ_) + V3{std::cos(angleRad(me.aim)), std::sin(angleRad(me.aim)), 0} * lookAhead_;
+        // the hero followed closely; the lead toward the aim eases in over lookAheadSeconds, so turning the aim (or letting
+        // go of the aim stick) slides the view gently instead of jumping (the owner, 2026-11-27)
+        const V3 lead = V3{std::cos(angleRad(me.aim)), std::sin(angleRad(me.aim)), 0} * lookAhead_;
+        if (!camInit_) camLead_ = lead;
+        camLead_ = camLead_ + (lead - camLead_) * (1.0f - std::exp(-dt / maxv(lookAheadSeconds_, 0.01f)));
+        const V3 want = simPos(me.x, me.y, targetZ_) + camLead_;
         if (!camInit_) camTarget_ = want, camInit_ = true;
         const float k = 1.0f - std::exp(-dt / maxv(followSeconds_, 0.01f));
         camTarget_ = camTarget_ + (want - camTarget_) * k;

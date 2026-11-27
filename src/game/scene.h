@@ -57,6 +57,7 @@ public:
     void update(float dt);
     // Poses everything into the renderer's bone rows and the draw list; the camera's position picks LODs. Returns draws.
     int build(Renderer& r, SkinDraw* out, int cap, V3 eye, const V3* seatColor, int& rowsUsed);
+    void setViewDistance(float metres) { viewDist_ = metres; }  // the camera's, for the far LOD
     // Where a hero's weapon's muzzle is, and the way it points (after build or update).
     bool muzzle(const Actor& a, V3& pos, V3& dir) const;
     bool ejectPort(const Actor& a, V3& pos, V3& dir) const;
@@ -76,6 +77,7 @@ private:
     };
     Parts parts_[kMaxActors];
     Rng rng_{91};
+    float viewDist_ = 27.5f;
 };
 
 }  // namespace sq

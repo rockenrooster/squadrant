@@ -110,7 +110,7 @@ void Scene::update(float dt) {
         if (!pt.set) {
             Pose p;
             pose(a, p);
-            poseToWorld(s.mesh, p, a.pos, a.aim, a.scale, pt.xf);
+            poseToWorld(s.mesh, p, a.pos, a.yaw, a.scale, pt.xf);
             for (int b = 0; b < s.mesh.bones; ++b) {
                 pt.vel[b] = a.push * rng_.range(0.6f, 1.3f) + V3{rng_.range(-1.5f, 1.5f), rng_.range(-1.5f, 1.5f), rng_.range(2.0f, 5.0f)};
                 pt.spin[b] = V3{rng_.range(-1, 1), rng_.range(-1, 1), rng_.range(-1, 1)} * rng_.range(4.0f, 12.0f);
@@ -149,7 +149,7 @@ bool Scene::gripFrame(const Actor& a, V3& pos, Quat& q) const {
     if (s.grip < 0) return false;
     Pose p;
     pose(a, p);
-    attachToWorld(s.mesh, p, s.grip, a.pos, a.aim, a.scale, pos, q);
+    attachToWorld(s.mesh, p, s.grip, a.pos, a.yaw, a.scale, pos, q);
     // The grip is on the torso: the hand's frame turns with the aim (the aim turn already applied), not with the bone's tilt.
     q = qaxis({0, 0, 1}, a.aim);
     return true;
@@ -194,7 +194,7 @@ int Scene::build(Renderer& r, SkinDraw* out, int cap, V3 eye, const V3* seatColo
             row[b] = {{bones[b].t.x, bones[b].t.y, bones[b].t.z, bones[b].s}, {bones[b].q.x, bones[b].q.y, bones[b].q.z, bones[b].q.w}};
         }
         const V3 d = at - eye;
-        const float far = s.mesh.lods > 1 && dot(d, d) > 18.0f * 18.0f + 27.5f * 27.5f ? 1.0f : 0.0f;  // beyond 18 m past the usual view
+        const float far = s.mesh.lods > 1 && dot(d, d) > 18.0f * 18.0f + viewDist_ * viewDist_ ? 1.0f : 0.0f;  // beyond 18 m past the view
         out[n++] = {s.gpu, int(far), rows, tint, flash};
         ++rows;
     };
@@ -209,13 +209,14 @@ int Scene::build(Renderer& r, SkinDraw* out, int cap, V3 eye, const V3* seatColo
         Pose p;
         pose(a, p);
         const V3 at = a.pos + V3{0, 0, a.z};
-        poseToWorld(s.mesh, p, at, a.aim, a.scale, xf);
+        // the root turns with the legs (yaw); pose() turns the torso the rest of the way to the aim
+        poseToWorld(s.mesh, p, at, a.yaw, a.scale, xf);
         put(s, xf, at, tint, a.flash);
         if (a.weapon >= 0 && s.grip >= 0) {
             const SceneMesh& w = meshes_[a.weapon];
             V3 gp;
             Quat gq;
-            attachToWorld(s.mesh, p, s.grip, at, a.aim, a.scale, gp, gq);
+            attachToWorld(s.mesh, p, s.grip, at, a.yaw, a.scale, gp, gq);
             gq = qaxis({0, 0, 1}, a.aim);
             Pose wp;
             restPose(w.mesh, wp);
