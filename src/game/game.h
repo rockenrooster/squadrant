@@ -139,6 +139,7 @@ private:
     void drawCoop();
     void drawLobby();
     void openCoop();
+    bool coopJoin(u32 ip);
     void coopFrame(float dt);
     void coopLeave(const char* why);
     CoopKit myKit() const;

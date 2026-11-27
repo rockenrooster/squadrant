@@ -1,6 +1,6 @@
 // Drives a headless, muted Chrome at an iPhone held sideways (844 x 390 CSS px, 3x, touch) against SQUADRANT's web build
 // (scripts\serve-web.ps1 serving it).
-//   node tools\web_check.mjs http://localhost:8095/ captures\web flow|play|reload
+//   node tools\web_check.mjs http://localhost:8095/ captures\web flow|play|reload|boot|hash|horde|coop-host|coop-join
 // flow: the game's own flow test (--flow-test), its FLOW lines. play: the notice, the title, PLAY, a run played by
 // touch (taps, drags, flicks), frames a second, the save in localStorage. boot: the page, the canvas, a picture. reload: that save read back, then an iPhone's notch and
 // home bar (safe-area insets 59 and 34 CSS px) reaching the game. Screenshots in the out folder.
@@ -16,6 +16,8 @@ const port = 9300 + Math.floor(Math.random() * 400);
 const chrome = spawn('C:/Program Files/Google/Chrome/Application/chrome.exe', [
   '--headless=new', '--mute-audio', `--remote-debugging-port=${port}`, `--user-data-dir=${outDir}/profile`,
   '--no-first-run', '--no-default-browser-check', '--autoplay-policy=no-user-gesture-required', '--window-size=844,390',
+  // (co-op: two Chromes on one PC reach each other by their host candidates, not mDNS names)
+  ...(mode.startsWith('coop') ? ['--disable-features=WebRtcHideLocalIpsWithMdns'] : []),
   'about:blank'], { stdio: 'ignore' });
 
 let page;
@@ -98,6 +100,18 @@ if (mode === 'boot') {
   console.log('frames a second (bench_horde):', await fps());
   await shot('horde');
   for (const l of logs) if (/EXCEPTION|error|stopped|renderer:|frame /i.test(l)) console.log(l);
+} else if (mode === 'coop-host' || mode === 'coop-join') {
+  // P3 in the browser: two of these at once (each its own Chrome and profile), served by scripts\serve_web.mjs with the room
+  // server. The host opens a room and starts once two are seated; the joiner takes the first room the server lists (WebRTC).
+  // Both seats are the careful bot. Pictures mid-fight, the SQNET lines.
+  const hosting = mode === 'coop-host';
+  console.log('started:', await load('--silent --bot careful --coop ' + (hosting ? 'host --coop-start 2' : 'join:list')));
+  console.log(hosting ? 'seat 2 joined:' : 'started:', await waitLog(hosting ? /SQNET seat 2/ : /SQNET started/, 120000));
+  await sleep(hosting ? 25000 : 15000);
+  console.log('frames a second:', await fps());
+  await shot(mode);
+  if (hosting) console.log('seat 2 left:', await waitLog(/SQNET seat 2 left/, 60000));
+  for (const l of logs) if (/SQNET|EXCEPTION|error|stopped/i.test(l)) console.log(l);
 } else if (mode === 'flow') {
   console.log('started:', await load('--no-audio --flow-test'));
   const done = await waitLog(/FLOW done/, 8 * 60000);

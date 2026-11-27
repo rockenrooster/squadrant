@@ -850,6 +850,25 @@ CoopKit Game::myKit() const {
     return k;
 }
 
+bool Game::coopJoin(u32 ip) {
+#if SQ_WEB
+    // A room's address on a page is 10.77.x.y with its code in the low 16 bits (net::pageRoomAddress): the page's channel to
+    // that host opens first (the site's room server, then WebRTC); coopFrame joins over it once it is open.
+    pageJoinCode_ = u16(ip & 0xFFFFu);
+    pageJoining_ = true;
+    net::pageJoinStart(pageJoinCode_);
+    char code[5];
+    net::roomCodeEncode(pageJoinCode_, code);
+    std::snprintf(coopMsg_, sizeof coopMsg_, "JOINING ROOM %s ...", code);
+    SQ_TAG("SQNET", "joining room %s through the room server", code);
+    return true;
+#else
+    if (!ip || !coop_.join(ip, net::kGamePort, "P", myKit(), pack_.contentHash())) return false;
+    toScreen(Screen::Lobby);
+    return true;
+#endif
+}
+
 void Game::openCoop() {
     // TECH_SPEC 8.3: the rooms heard on the Wi-Fi (apps) or the site's room list (pages)
     if (!browser_.open() && !browser_.start(net::WireKind::Udp)) SQ_WARN("coop: cannot listen for rooms (error %d)", browser_.lastError());
@@ -881,10 +900,14 @@ void Game::coopFrame(float dt) {
             u16 low = 0;
             unsigned a = 0, b = 0, c = 0, d = 0;
             if (std::sscanf(t, "%u.%u.%u.%u", &a, &b, &c, &d) == 4) {
-                if (coop_.join((a << 24) | (b << 16) | (c << 8) | d, net::kGamePort, "P", myKit(), pack_.contentHash())) toScreen(Screen::Lobby);
+                coopJoin((a << 24) | (b << 16) | (c << 8) | d);
             } else if (net::roomCodeDecode(t, low)) {
+#if SQ_WEB
+                coopJoin(net::pageRoomAddress(low));
+#else
                 const u32 own = net::preferredLocalIPv4();
-                if (own && coop_.join(net::roomCodeHost(low, own), net::kGamePort, "P", myKit(), pack_.contentHash())) toScreen(Screen::Lobby);
+                coopJoin(own ? net::roomCodeHost(low, own) : 0);
+#endif
             } else {
                 openCoop();
             }
@@ -894,7 +917,7 @@ void Game::coopFrame(float dt) {
     if (browser_.open()) browser_.poll(net::wireNowUs());
     if (args_.coop[0] && screen_ == Screen::Coop && browser_.count() > 0 && coop_.role() == CoopSession::Role::None) {
         const net::BeaconInfo& r = browser_.room(0);
-        if (coop_.join(r.address, r.port, "P", myKit(), pack_.contentHash())) toScreen(Screen::Lobby);
+        coopJoin(r.address);
         args_.coop[0] = 0;
     }
 #if SQ_WEB
@@ -974,8 +997,7 @@ void Game::drawCoop() {
         const bool can = r.compatible && r.state == net::kBeaconLobby && r.players < r.seats;
         ui_.opacity = can ? 1.0f : 0.4f;
         if (ui_.button(lab, {x0, y0 + L.px(140) + float(i) * L.px(58), L.px(240), L.px(50)}) && can) {
-            if (coop_.join(r.address, r.port, "P", myKit(), pack_.contentHash())) toScreen(Screen::Lobby);
-            else std::snprintf(coopMsg_, sizeof coopMsg_, "%s", coop_.why());
+            if (!coopJoin(r.address)) std::snprintf(coopMsg_, sizeof coopMsg_, "%s", coop_.why());
         }
         ui_.opacity = 1;
     }
@@ -999,16 +1021,12 @@ void Game::drawCoop() {
         u16 low = 0;
         if (net::roomCodeDecode(codeTyped_, low)) {
 #if SQ_WEB
-            pageJoinCode_ = low;
-            pageJoining_ = true;
-            net::pageJoinStart(low);
-            std::snprintf(coopMsg_, sizeof coopMsg_, "JOINING ROOM %s ...", codeTyped_);
+            coopJoin(net::pageRoomAddress(low));
 #else
             const net::BeaconInfo* heard = browser_.byCode(low);
             const u32 own = net::preferredLocalIPv4();
-            const u32 ip = heard ? heard->address : (own ? net::roomCodeHost(low, own) : 0);
-            if (ip && coop_.join(ip, net::kGamePort, "P", myKit(), pack_.contentHash())) toScreen(Screen::Lobby);
-            else std::snprintf(coopMsg_, sizeof coopMsg_, "NO ROOM %s ON THIS NETWORK", codeTyped_);
+            if (!coopJoin(heard ? heard->address : (own ? net::roomCodeHost(low, own) : 0)))
+                std::snprintf(coopMsg_, sizeof coopMsg_, "NO ROOM %s ON THIS NETWORK", codeTyped_);
 #endif
         }
     }
