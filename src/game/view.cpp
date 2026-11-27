@@ -710,7 +710,7 @@ void Game::viewFrame(float dt, float alpha) {
     if (worldActive_) drawZones();
     // PLACEHOLDER: look.json names each world's weather (spores, dust, snow, rain, embers, glitter, motes, none) but not how it
     // looks: every kind draws as world 1's motes, in a colour of ours; "none" draws nothing
-    const char* wx = textf("look.worlds.%d.weather", world_);
+    const char* wx = weather_[0] ? weather_ : textf("look.worlds.%d.weather", world_);
     if (!wx || std::strcmp(wx, "none")) fx_.weather(tier_ == 0 ? 60 : 160, V3{0.85f, 1.0f, 0.6f});
     fx_.build(fixedLights_, fixedLightCount_);
     // the camera follows the local hero, 2.5 m ahead toward the aim; shake decays

@@ -1000,9 +1000,10 @@ def w01_more():
     out(m, bevel=0.0, ground=False)
 
 
-for name, fn in (('hero', hero), ('weapons', weapons), ('skitter', skitter), ('spitter', spitter), ('burster', burster),
-                 ('hopper', hopper), ('maul', maul), ('props', props), ('pickups', pickups),
-                 ('mauler_prime', lambda: maul('mauler_prime')), ('goremaw', goremaw), ('w01_more', w01_more)):
-    if want(name):
-        fn()
-print('ACTORS done')
+if __name__ == '__main__':          # (make_actors_w02.py imports this file for its helpers)
+    for name, fn in (('hero', hero), ('weapons', weapons), ('skitter', skitter), ('spitter', spitter), ('burster', burster),
+                     ('hopper', hopper), ('maul', maul), ('props', props), ('pickups', pickups),
+                     ('mauler_prime', lambda: maul('mauler_prime')), ('goremaw', goremaw), ('w01_more', w01_more)):
+        if want(name):
+            fn()
+    print('ACTORS done')

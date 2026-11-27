@@ -230,6 +230,11 @@ private:
     int stageWorld_ = 1;
     bool loadStage();
     void setStage(int contract);
+    // a written contract's light (contracts.N.light: the arena's second use at another hour): the sun's colour, the sun,
+    // sky and fixed lights scaled, wetness added, its weather
+    void applyLight(int contract);
+    float wetnessAdd_ = 0;
+    char weather_[16] = "";
     FxSprite sprites_[64];
     int spriteCount_ = 0;
     static constexpr int kMaxMeshes = 48;

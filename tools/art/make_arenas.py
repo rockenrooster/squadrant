@@ -1,4 +1,5 @@
 """Pack A4's arenas: Verdigris Basin's other five (The Clearing is make_ground.py's). Formats: docs/TECH_SPEC.md 9.3.
+Also the library the later worlds' ground and arena scripts import (make_w02.py): fbm, save_material, Arena.
 
     python -I -B tools/art/make_arenas.py [--only w01_root_maze]
 
@@ -53,9 +54,27 @@ def seg_dist(x, y, x0, y0, x1, y1):
     return np.hypot(x - (x0 + t * dx), y - (y0 + t * dy))
 
 
+def save_material(world, k, albedo, height, rough, bump):
+    """One of a world's four ground materials (as make_ground.py's): albedo sRGB float; height, rough 0..1; the normal
+    comes from the height (bump = metres of relief over the 4 m tile). Writes wNN_albedo_K.png and wNN_nrh_K.png."""
+    n = height.shape[0]
+    px = 4.0 / n
+    gx = (np.roll(height, -1, 1) - np.roll(height, 1, 1)) * bump / (2 * px)
+    gy = (np.roll(height, -1, 0) - np.roll(height, 1, 0)) * bump / (2 * px)
+    nz = 1.0 / np.sqrt(gx * gx + gy * gy + 1.0)
+    nrh = np.stack([(-gx * nz) * 0.5 + 0.5, (gy * nz) * 0.5 + 0.5, rough, height], -1)
+    Image.fromarray((np.clip(albedo, 0, 1) * 255 + 0.5).astype(np.uint8)).save(os.path.join(TEX, 'w%02d_albedo_%d.png' % (world, k)), optimize=True)
+    Image.fromarray((np.clip(nrh, 0, 1) * 255 + 0.5).astype(np.uint8), 'RGBA').save(os.path.join(TEX, 'w%02d_nrh_%d.png' % (world, k)), optimize=True)
+
+
 class Arena:
-    def __init__(self, key, name, W, H, rx, ry, seed, field=None):
+    def __init__(self, key, name, W, H, rx, ry, seed, field=None, world=1):
         self.key, self.name, self.W, self.H, self.rx, self.ry = key, name, float(W), float(H), float(rx), float(ry)
+        self.world = world
+        self.tint = {}                                      # mesh name -> (rgb, radius in metres) for the check picture
+        self.base_hazards = [dict(kind='slow-ground', where='splat.mud > 0.5', speed=0.7),
+                             dict(kind='cloud', mesh='w01_shroom_a', note='a spore pod: shot, a slowing cloud for 4 s (CONTENT 1)')] if world == 1 else []
+        self.weather = dict(kind='spores', density=1.0, color='#D8FF9A')
         ys, xs = np.mgrid[0:S, 0:S].astype(np.float32)
         self.x = (xs + 0.5) / S * W - W / 2
         self.y = H / 2 - (ys + 0.5) / S * H                 # row 0 is the far side (+y)
@@ -117,6 +136,8 @@ class Arena:
             s = float(r.uniform(smin, smax))
             if block and any(math.hypot(x - q['x'], y - q['y']) < 2.0 + block * s for q in self.spawners):
                 continue
+            if block and any(q['kind'] == 'edge' and seg_dist(x, y, q['x'], q['y'], 0.0, 0.0) < 4.0 + block * s for q in self.spawners):
+                continue                            # the way in from an edge stays 8 m wide: a Maul (r 1.8) arrives there
             if self.hit(x, y, pad + block * s) or (self.pod and math.hypot(x - self.pod['x'], y - self.pod['y']) < 4.0 + block * s):
                 continue
             self.prop(mesh if isinstance(mesh, str) else mesh[int(r.integers(len(mesh)))], x, y, r.uniform(0, 6.283), s, light=light, lz=lz)
@@ -128,7 +149,8 @@ class Arena:
 
     def rim(self, trunks=8, rocks=10, plants=60, ferns=90, grass=240, bulbs=10, shrooms=16, inner_rocks=0, ok=None):
         """The jungle round the playable ground, as The Clearing's."""
-        self.scatter('w01_trunk', trunks, 1.3, 2.2, 0.8, 1.1, block=1.5, ok=ok)
+        # trunks stand on the far side only: one on the camera's side hides 6 m of the fight behind it (the camera is 34 m back at 57 degrees)
+        self.scatter('w01_trunk', trunks, 1.3, 2.2, 0.8, 1.1, block=1.5, ok=lambda x, y: y > 2.0 and (ok is None or ok(x, y)))
         self.scatter(ROCKS, rocks, 1.04, 2.0, 0.8, 2.0, block=0.85, ok=ok)
         if inner_rocks:
             self.scatter(ROCKS, inner_rocks, 0.2, 0.8, 0.9, 1.4, block=0.85, pad=2.5, ok=ok)
@@ -158,34 +180,66 @@ class Arena:
             assert not self.hit(x, y, 1.0), '%s: burrow %d is inside a blocker' % (self.key, k)
             self.spawn('burrow', x, y)
 
-    def edges(self, top=True):
-        for x, y in ((-self.W / 2 + 2, 0), (self.W / 2 - 2, 0), (0, -self.H / 2 + 2)) + (((0, self.H / 2 - 2),) if top else ()):
+    def edges(self, top=True, sides='lrbt'):
+        spots = dict(l=(-self.W / 2 + 2, 0), r=(self.W / 2 - 2, 0), b=(0, -self.H / 2 + 2), t=(0, self.H / 2 - 2))
+        for x, y in [spots[k] for k in sides if k != 't' or top]:
             self.spawn('edge', x, y, quadrant=False)
 
     # ---- out
-    def save(self, weather=None):
+    def save(self, weather=None, edge_r=1.8):
         assert len(self.blockers) <= 64, '%s: %d blockers' % (self.key, len(self.blockers))
         assert self.pod and not self.hit(self.pod['x'], self.pod['y'], 2.5), self.key + ': the pod is in a blocker'
         quads = {q: sum(1 for s in self.spawners if s.get('quadrant') == q and s['kind'] == 'burrow') for q in ('up', 'right', 'down', 'left')}
         assert min(quads.values()) >= 2, '%s: burrows a quadrant %s' % (self.key, quads)
+        self.reach(edge_r)
         Image.fromarray((self.sp * 255 + 0.5).astype(np.uint8), 'RGBA').save(os.path.join(ARENA, self.key + '_splat.png'))
         arena = dict(
             _schema='TECH_SPEC 9.3: an arena. Metres; x right, y away from the camera; the origin is the middle. A blocker with "low" stops feet, not shots '
                     '(water, a trench lip): the game does not read it yet. sites, hazards and weather are for the mission rules and are not packed yet.',
-            name=self.name, world=1, size=[self.W, self.H], bounds=dict(kind='ellipse', rx=self.rx, ry=self.ry),
-            splat=self.key + '_splat.png', ground=['w01_albedo_%d.png', 'w01_nrh_%d.png'], gobo='w01_gobo.png',
+            name=self.name, world=self.world, size=[self.W, self.H], bounds=dict(kind='ellipse', rx=self.rx, ry=self.ry),
+            splat=self.key + '_splat.png', ground=['w%02d_albedo_%%d.png' % self.world, 'w%02d_nrh_%%d.png' % self.world], gobo='w%02d_gobo.png' % self.world,
             pod=self.pod, sites=self.sites, spawners=self.spawners, props=self.props, blockers=self.blockers, lights=self.lights,
-            hazards=[dict(kind='slow-ground', where='splat.mud > 0.5', speed=0.7),
-                     dict(kind='cloud', mesh='w01_shroom_a', note='a spore pod: shot, a slowing cloud for 4 s (CONTENT 1)')] + self.hazards,
-            weather=weather or dict(kind='spores', density=1.0, color='#D8FF9A'))
+            hazards=self.base_hazards + self.hazards, weather=weather or self.weather)
         json.dump(arena, open(os.path.join(ARENA, self.key + '.json'), 'w'), indent=1)
         print('%s: %d props, %d blockers, %d spawners %s, %d lights' % (self.key, len(self.props), len(self.blockers), len(self.spawners), quads, len(self.lights)))
         self.picture()
 
+    def reach(self, edge_r=1.8):
+        """Every spawner the simulation uses must have a way to the pod: for a small body (r 0.5) from a burrow, for a
+        Maul (r 1.8; a boss arena passes its boss's radius) from an edge. Checked on the simulation's own 0.5 m grid."""
+        n, m = int(self.H * 2), int(self.W * 2)
+        ys, xs = np.mgrid[0:n, 0:m]
+        cx, cy = (xs + 0.5) * 0.5 - self.W / 2, (ys + 0.5) * 0.5 - self.H / 2
+        for kind, r in (('burrow', 0.5), ('edge', edge_r)):
+            free = (np.abs(cx) < self.W / 2 - 1) & (np.abs(cy) < self.H / 2 - 1)
+            for b in self.blockers:
+                if b['kind'] == 'circle':
+                    free &= np.hypot(cx - b['x'], cy - b['y']) > b['r'] + r
+                else:
+                    c, s_ = math.cos(b.get('yaw', 0)), math.sin(b.get('yaw', 0))
+                    lx, ly = (cx - b['x']) * c + (cy - b['y']) * s_, -(cx - b['x']) * s_ + (cy - b['y']) * c
+                    free &= ~((np.abs(lx) < b['w'] / 2 + r) & (np.abs(ly) < b['d'] / 2 + r))
+            lab, _ = ndimage.label(free)
+
+            def at(x, y):
+                j, i = int(np.clip((x + self.W / 2) * 2, 0, m - 1)), int(np.clip((y + self.H / 2) * 2, 0, n - 1))
+                best = 0
+                for di in range(-3, 4):                     # a spawner may sit a cell or two inside the rim: the nearest free cell
+                    for dj in range(-3, 4):
+                        ii, jj = min(max(i + di, 0), n - 1), min(max(j + dj, 0), m - 1)
+                        if lab[ii, jj] and not best:
+                            best = lab[ii, jj]
+                return best
+            home = at(self.pod['x'] + 3.5, self.pod['y'] - 3.5)
+            assert home, self.key + ': the ground by the pod is blocked'
+            for q in self.spawners:
+                if q['kind'] == kind:
+                    assert at(q['x'], q['y']) == home, '%s: no way for a body of r %.1f from the %s spawner at %.1f, %.1f to the pod' % (self.key, r, kind, q['x'], q['y'])
+
     def picture(self, PX=12):
         N = 512
-        alb = [np.asarray(Image.open(os.path.join(TEX, 'w01_albedo_%d.png' % k)).convert('RGB'), np.float32) / 255 for k in range(4)]
-        gobo = np.asarray(Image.open(os.path.join(TEX, 'w01_gobo.png')).convert('L'), np.float32) / 255
+        alb = [np.asarray(Image.open(os.path.join(TEX, 'w%02d_albedo_%d.png' % (self.world, k))).convert('RGB'), np.float32) / 255 for k in range(4)]
+        gobo = np.asarray(Image.open(os.path.join(TEX, 'w%02d_gobo.png' % self.world)).convert('L'), np.float32) / 255
         gw, gh = int(self.W * PX), int(self.H * PX)
         yy, xx = np.mgrid[0:gh, 0:gw]
         u, v = (xx * N // (4 * PX)) % N, (yy * N // (4 * PX)) % N
@@ -217,6 +271,10 @@ class Arena:
             rr = {'w01_trunk': 1.4, 'w01_grass': 0.15, 'w01_fern': 0.4, 'w01_stump': 2.4, 'w01_egg_mound': 1.5}.get(m, 0.9 if 'plant' in m or 'rock' in m else 0.35) * p['scale'] * PX
             if 'root' in m or 'wreck' in m or 'cliff' in m or 'log' in m:
                 continue                                    # drawn by their blockers
+            if m in self.tint:
+                c, rr = self.tint[m][0], self.tint[m][1] * p['scale'] * PX
+                if rr <= 0:
+                    continue
             d.ellipse((cx - rr, cy - rr, cx + rr, cy + rr), fill=c + (230,))
         for b in self.blockers:
             col = (255, 255, 255, 140 if b.get('low') else 255)
@@ -245,7 +303,7 @@ class Arena:
                 d.rectangle((cx - 4, cy - 4, cx + 4, cy + 4), outline=(255, 255, 255, 200))
         d.text((8, 6), '%s  %g x %g m' % (self.name, self.W, self.H), fill=(255, 255, 255, 255))
         os.makedirs(CAP, exist_ok=True)
-        Image.alpha_composite(im, ov).convert('RGB').save(os.path.join(CAP, 'a4_arena_%s.png' % self.key[4:]))
+        Image.alpha_composite(im, ov).convert('RGB').save(os.path.join(CAP, 'a%d_arena_%s.png' % (self.world + 3, self.key[4:])))
 
 
 # ------------------------------------------------------------------ Root Maze: great roots make lanes round a broken giant
@@ -407,9 +465,10 @@ def nursery():
             rx_, ry_ = gx - math.sin(inward) * side * 3.9, gy + math.cos(inward) * side * 3.9
             A.prop(ROCKS[(k + side) % 3], rx_, ry_, k * 1.3 + side, 1.8)
             A.circle(rx_, ry_, 1.53)
-        wa = k * math.pi / 3                                               # the wall between two pockets
-        A.prop(ROCKS[k % 3], 26.0 * math.cos(wa), 22.5 * math.sin(wa), k * 0.9, 2.3)
-        A.circle(26.0 * math.cos(wa), 22.5 * math.sin(wa), 1.95)
+        wa = k * math.pi / 3                                               # the wall between two pockets; none at the left and right, the ways in
+        if k % 3:
+            A.prop(ROCKS[k % 3], 26.0 * math.cos(wa), 22.5 * math.sin(wa), k * 0.9, 2.3)
+            A.circle(26.0 * math.cos(wa), 22.5 * math.sin(wa), 1.95)
         for j in range(3):
             ea = a + (j - 1) * 0.16
             A.prop('w01_egg', mx * 0.9 + 2.6 * math.cos(ea + 1.9 * (j - 1)), my * 0.9 + 2.6 * math.sin(ea + 1.9 * (j - 1)), j * 2.1, 0.9 + 0.2 * j)
@@ -424,7 +483,7 @@ def nursery():
         A.spawn('burrow', 19.5 * math.cos(a + math.pi / 6), 16.5 * math.sin(a + math.pi / 6))
     for mx, my in nests:
         A.spawn('nest', mx, my)
-    A.edges()
+    A.edges(sides='lr')                                                    # (a mound stands in front of the top and bottom edges)
     far = lambda px, py: A.at(near, px, py) > 4.5
     A.rim(trunks=10, rocks=4, plants=60, ferns=90, grass=220, bulbs=6, shrooms=12, ok=far)
     A.scatter('w01_egg', 14, 0.55, 1.05, 0.7, 1.2, ok=lambda px, py: 3.0 < A.at(near, px, py) < 9.0)
@@ -433,9 +492,10 @@ def nursery():
                    haul=[[18, 0], [8, -6], [-2, 0], [-8, 4]], lamps=[[-12, 0], [-6, 10], [6, 10], [12, 0], [6, -10], [-6, -10]],
                    hunt=[[-15, 8], [15, 8], [15, -8], [-15, -8]], podReturn=[[8, 4], [0, -9], [-10, -5]],
                    boss=dict(circles=[[0, 0], [-9, 7], [9, 7], [9, -7], [-9, -7], [0, 12], [0, -12]], lanes=[[-16, 0, 16, 0], [-11, -10, 11, 10], [-11, 10, 11, -10]]))
-    A.save()
+    A.save(edge_r=2.7)                                                     # Goremaw arrives at an edge
 
 
-for key, fn in (('w01_root_maze', root_maze), ('w01_twin_pools', twin_pools), ('w01_crash_site', crash_site), ('w01_overhang', overhang), ('w01_nursery', nursery)):
-    if ONLY is None or key in ONLY:
-        fn()
+if __name__ == '__main__':
+    for key, fn in (('w01_root_maze', root_maze), ('w01_twin_pools', twin_pools), ('w01_crash_site', crash_site), ('w01_overhang', overhang), ('w01_nursery', nursery)):
+        if ONLY is None or key in ONLY:
+            fn()

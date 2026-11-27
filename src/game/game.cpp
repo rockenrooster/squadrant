@@ -354,6 +354,23 @@ bool Game::uiStamp(const char* name, float cx, float cy, float height, u32 tint,
     return uiImage(2, x / W, y / H, (x + w) / W, (y + h) / H, cx, cy, height * w / h, height, tint, false, angle);
 }
 
+void Game::applyLight(int contract) {
+    wetnessAdd_ = 0;
+    weather_[0] = 0;
+    // the contract's own row (written rows come first in the table, in order); generated ones have none
+    const char* id = textf("contracts.%d.id", contract);
+    if (!id || std::strcmp(id, g_content.contracts[contract].id) || !tunHasf("contracts.%d.light.sunTimes", contract)) return;
+    char n[64];
+    std::snprintf(n, sizeof n, "contracts.%d.light.sunColour", contract);
+    if (tunHasf("%s.r", n)) sunColor_ = tunColor(n);
+    sunStrength_ *= tunf(1, "contracts.%d.light.sunTimes", contract);
+    ambient_ = ambient_ * tunf(1, "contracts.%d.light.ambientTimes", contract);
+    const float fl = tunf(1, "contracts.%d.light.fixedLightTimes", contract);
+    for (int i = 0; i < fixedLightCount_; ++i) fixedLights_[i].color = fixedLights_[i].color * fl;
+    wetnessAdd_ = tunf(0, "contracts.%d.light.wetnessAdd", contract);
+    if (const char* w = textf("contracts.%d.light.weather", contract)) std::snprintf(weather_, sizeof weather_, "%s", w);
+}
+
 void Game::setStage(int contract) {
     const sim::ContractDef& k = g_content.contracts[clampv(contract, 0, g_content.contractCount - 1)];
     const char* id = g_content.arenas[clampv(k.arena, 0, g_content.arenaCount - 1)].id;
@@ -433,6 +450,7 @@ void Game::startWorld(const sim::WorldConfig& cfg, int localSeat, bool client) {
     run_ = Run::Contract;
     readLook(g_content.contracts[contract_].world - 1);
     setStage(contract_);
+    applyLight(contract_);
     coopClient_ = client;
     hostLeft_ = false;
     localSeat_ = localSeat;
@@ -467,6 +485,7 @@ void Game::startContract(int contract, Run run) {
     if (run != Run::Contract) playedRank_ = 0;  // both modes are played at Standard
     readLook(g_content.contracts[contract_].world - 1);
     setStage(contract_);
+    applyLight(contract_);
     // the kit (the save): hero, the two guns at their level and rarity, gadget, suit
     if (!bench) {
         for (int h = 0; h < g_content.heroCount; ++h)
@@ -777,7 +796,7 @@ void Game::render(unsigned fbo, int w, int h) {
     d.fu.camRight = V4(r, 0);
     d.fu.camUp = V4(u, 0);
     d.fu.time = V4(std::fmod(time_, 1000.0f), 1, 0, 0);
-    d.fu.hdr = V4(1, float(tier_), args_.reduceFlashing ? 1.0f : 0.0f, 0);
+    d.fu.hdr = V4(1, float(tier_), args_.reduceFlashing ? 1.0f : 0.0f, wetnessAdd_);
     d.fu.sunDir = V4(sunTo_, sunStrength_);
     d.fu.sunColor = V4(sunColor_, 0);
     d.fu.ambient = V4(ambient_, rim_);

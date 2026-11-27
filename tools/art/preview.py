@@ -21,7 +21,7 @@ def arg(n, d):
 OUT = os.path.abspath(arg('--out', 'captures/preview.png'))
 SHEET = arg('--sheet', 'actors')
 SEATS = [(1.0, 0.25, 0.02), (0.03, 0.30, 1.0), (1.0, 0.66, 0.02), (0.36, 1.0, 0.04)]
-FACTION = (1.0, 0.03, 0.25)
+FACTION = (0.035, 0.74, 0.63) if SHEET.startswith('a5') else (1.0, 0.03, 0.25)      # the world's fauna glow, linear: 2 teal, 1 magenta
 bpy.ops.wm.read_factory_settings(use_empty=True)
 scene = bpy.context.scene
 _cache = {}
@@ -173,6 +173,38 @@ elif SHEET == 'a4_props':
         add(n, at=(x, y), yaw=yaw)
     add('hero', 'idle', 0, at=(14.0, -5.0), yaw=0.5, seat=2, weapon='wpn_timecard')
     target, dist = V((0.0, 2.5, 1.0)), 50.0
+elif SHEET == 'a5_fauna':                     # world 2's five kinds and The Repo Man, a hero for size
+    for i, (c, f) in enumerate((('idle', 0), ('run', 3), ('attack', 5), ('hit', 0))):
+        add('scrapback', c, f, at=(-13 + i * 3.4, 7.5), yaw=0.4)
+    for i, (c, f) in enumerate((('idle', 0), ('run', 2), ('attack', 5))):
+        add('dustdevil', c, f, at=(2.5 + i * 3.2, 7.5), yaw=0.4)
+    for i, (c, f) in enumerate((('idle', 0), ('run', 4), ('windup', 11), ('attack', 8))):
+        add('magnetick', c, f, at=(-13 + i * 3.8, 2.5), yaw=0.4)
+    for i, (c, f) in enumerate((('idle', 0), ('windup', 13), ('attack', 4))):
+        add('junkhurler', c, f, at=(3.5 + i * 4.2, 2.5), yaw=0.4)
+    for i, (c, f) in enumerate((('idle', 8), ('run', 3), ('windup', 20), ('windup', 29), ('attack', 6), ('special', 5))):
+        add('sandjaw', c, f, at=(-13 + i * 4.6, -2.5), yaw=0.4)
+    for i, (c, f) in enumerate((('idle', 8), ('run', 3), ('windup', 29))):
+        add('repo_man', c, f, at=(-12 + i * 5.5, -7.0), yaw=0.4)
+    add('hero', 'idle', 0, at=(8.0, -7.0), yaw=0.5, seat=0, weapon='wpn_timecard')
+    target, dist = V((0.0, 0.5, 0.8)), 38.0
+elif SHEET == 'a5_boss':                      # The Hoarder in its container and bare
+    for i, (c, f) in enumerate((('idle', 0), ('run', 5), ('windup', 21), ('attack', 8))):
+        add('hoarder', c, f, at=(-21 + i * 13.5, 8.0), yaw=0.35)
+    add('hoarder', 'special', 5, at=(-21, -6.0), yaw=0.35)
+    add('hoarder', 'idle', 0, at=(-7.5, -6.0), yaw=2.4)
+    add('hoarder_bare', 'idle', 0, at=(6.0, -6.0), yaw=0.35)
+    add('hoarder_bare', 'run', 5, at=(19.5, -6.0), yaw=0.35)
+    add('hero', 'idle', 0, at=(-27.0, -6.0), yaw=0.5, seat=0, weapon='wpn_timecard')
+    target, dist = V((0.0, 1.5, 1.5)), 66.0
+elif SHEET == 'a5_props':
+    for n, x, y, yaw in (('w02_wreck_car', -15, -7, 0.3), ('w02_wreck_truck', -8, -7, 0.2), ('w02_container', 0.5, -7, -0.2), ('w02_pipe', 8, -7, 0.3),
+                         ('w02_junk_pile', 14.5, -6.5, 0), ('w02_tanker', -12, 0.5, 0.1), ('w02_crusher', 0, 1, 0), ('w02_magnet', 8, 0.5, 0),
+                         ('w02_junk_small', 11, 0.5, 0), ('w02_tires', 13.5, 0.5, 0), ('w02_barrel', 15.5, 0.5, 0), ('w02_salt_a', -16, 7, 0), ('w02_salt_b', -13.5, 7, 0),
+                         ('w02_bones', -9.5, 7, 0.4), ('w02_scrub', -6, 7, 0), ('w02_dune', 3, 8.5, 0), ('w02_pylon', 12, 9, 0.3), ('w02_crane', 17.5, 9, 2.6)):
+        add(n, at=(x, y), yaw=yaw)
+    add('hero', 'idle', 0, at=(17.5, -7.0), yaw=0.5, seat=2, weapon='wpn_timecard')
+    target, dist = V((0.0, 1.5, 1.0)), 54.0
 elif SHEET == 'a3_poses':                     # the crew screen's eight stances, and the three pickups of pack A2
     for i, h in enumerate(('brick', 'volt', 'ember', 'boomer', 'patch', 'dozer', 'spook', 'lucky')):
         add('hero', 'pose_' + h, 8, at=(-10.5 + (i % 4) * 4.2, 2.6 - (i // 4) * 5.2), yaw=-0.9, seat=i % 4, weapon='wpn_timecard')
@@ -198,7 +230,7 @@ try:
 except Exception:
     pass
 pb = next(n for n in g.node_tree.nodes if n.bl_idname == 'ShaderNodeBsdfPrincipled')
-pb.inputs['Base Color'].default_value = (0.14, 0.10, 0.07, 1)
+pb.inputs['Base Color'].default_value = (0.42, 0.36, 0.28, 1) if SHEET.startswith('a5') else (0.14, 0.10, 0.07, 1)
 pb.inputs['Roughness'].default_value = 0.8
 gm.materials.append(g)
 scene.collection.objects.link(bpy.data.objects.new('ground', gm))

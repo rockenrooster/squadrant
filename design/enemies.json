@@ -1,6 +1,6 @@
 {
  "_schema": "An enemy kind is one movement verb, up to two attack verbs and a defence verb with numbers (CONTENT 2, 3; TECH_SPEC 3.3). health, damage at contract index 1 for one player. cost is threat points. radius and scale in metres; times in seconds. telegraph: disc (a ground shape of that radius), line (a path of that length and width), ring (follows its target). size: small enemies can be shoved, staggered, pinned; large cannot.",
- "_status": "World 1: its five kinds, its supervisor (mauler_prime) and its boss (goremaw: design/bosses.json has its phases; until burrow is built it chases, and its run clip is it ploughing under the soil). The other 45 rows of CONTENT 3 arrive with their worlds.",
+ "_status": "World 1: its five kinds, its supervisor (mauler_prime) and its boss (goremaw: design/bosses.json has its phases; until burrow is built it chases, and its run clip is it ploughing under the soil). World 2: its five kinds (orbit, pull and rooted have no code yet: a Dustdevil chases, a Magnetick's pull does nothing, a Junkhurler stands and lobs), The Repo Man and The Hoarder. The other 40 rows of CONTENT 3 arrive with their worlds.",
  "enemies": [
   {"id": "skitter", "name": "Skitter", "world": 1, "mesh": "skitter", "scale": 1.0, "scaleJitter": [0.85, 1.3], "size": "small",
    "health": 30, "speed": 4.6, "radius": 0.45, "cost": 1, "arrival": ["burrow", "edge"],
@@ -40,17 +40,65 @@
   {"id": "mauler_prime", "name": "Mauler Prime", "title": "Site Supervisor", "world": 1, "mesh": "mauler_prime", "scale": 1.0, "size": "large", "role": "supervisor",
    "health": 800, "speed": 3.4, "radius": 1.9, "cost": 60, "arrival": ["edge"], "healthBar": true,
    "move": {"verb": "chase", "turnDegreesPerSecond": 110},
-   "attacks": [{"verb": "charge", "damage": 40, "range": 18, "width": 3.6, "speed": 15, "windup": 0.9, "cooldown": 4.5, "telegraph": {"kind": "line", "length": 18, "width": 3.6}, "clip": "windup", "releaseClip": "run", "stunnedAfterSeconds": 1.5},
-               {"verb": "slam", "damage": 30, "radius": 4.5, "windup": 0.7, "cooldown": 2.5, "trigger": 3.4, "telegraph": {"kind": "disc", "radius": 4.5}, "clip": "windup", "releaseClip": "attack"}],
+   "attacks": [{"verb": "charge", "damage": 30, "range": 18, "width": 3.6, "speed": 15, "windup": 1.0, "cooldown": 5.0, "telegraph": {"kind": "line", "length": 18, "width": 3.6}, "clip": "windup", "releaseClip": "run", "stunnedAfterSeconds": 1.5},
+               {"verb": "slam", "damage": 22, "radius": 4.0, "windup": 1.0, "cooldown": 3.5, "trigger": 3.4, "telegraph": {"kind": "disc", "radius": 4.0}, "clip": "windup", "releaseClip": "attack"}],
    "defence": {"verb": "front-armour", "arcDegrees": 140, "damageTimes": 0.5},
    "sound": {"windup": "maul_windup", "attack": "maul_roar", "step": "maul_step", "death": "death_large"}, "hit": "shell", "hitFront": "armour", "gooScale": 4.0, "scrap": 300, "shake": 0.3},
 
   {"id": "goremaw", "name": "Goremaw", "title": "Regional Apex Predator", "world": 1, "mesh": "goremaw", "scale": 1.0, "size": "large", "role": "boss",
    "health": 2200, "speed": 3.6, "radius": 2.6, "cost": 120, "arrival": ["edge"], "healthBar": true,
-   "move": {"verb": "burrow", "turnDegreesPerSecond": 150, "underSeconds": 2.5, "telegraph": {"kind": "disc", "radius": 4.5}},
-   "attacks": [{"verb": "charge", "damage": 40, "range": 12, "width": 4.5, "speed": 16, "windup": 0.8, "cooldown": 5.0, "telegraph": {"kind": "line", "length": 12, "width": 4.5}, "clip": "windup", "releaseClip": "attack", "stunnedAfterSeconds": 3.0, "stunnedClip": "special"},
-               {"verb": "slam", "damage": 30, "radius": 4.5, "windup": 0.9, "cooldown": 4.0, "trigger": 4.0, "telegraph": {"kind": "disc", "radius": 4.5}, "clip": "windup", "releaseClip": "attack"}],
+   "move": {"verb": "burrow", "turnDegreesPerSecond": 150, "underSeconds": 2.5, "cooldown": 8.0, "telegraph": {"kind": "disc", "radius": 4.0}},
+   "attacks": [{"verb": "charge", "damage": 24, "range": 12, "width": 4.5, "speed": 16, "windup": 0.8, "cooldown": 6.0, "telegraph": {"kind": "line", "length": 12, "width": 4.5}, "clip": "windup", "releaseClip": "attack", "stunnedAfterSeconds": 3.0, "stunnedClip": "special"},
+               {"verb": "slam", "damage": 16, "radius": 4.0, "windup": 1.1, "cooldown": 4.5, "trigger": 4.0, "telegraph": {"kind": "disc", "radius": 4.0}, "clip": "windup", "releaseClip": "attack"}],
    "defence": {"verb": "front-armour", "arcDegrees": 150, "damageTimes": 0.5},
-   "sound": {"windup": "maul_windup", "attack": "maul_roar", "step": "maul_step", "death": "death_large"}, "hit": "shell", "hitFront": "armour", "gooScale": 5.0, "scrap": 600, "shake": 0.4}
+   "sound": {"windup": "maul_windup", "attack": "maul_roar", "step": "maul_step", "death": "death_large"}, "hit": "shell", "hitFront": "armour", "gooScale": 5.0, "scrap": 600, "shake": 0.4},
+
+  {"id": "scrapback", "name": "Scrapback", "world": 2, "mesh": "scrapback", "scale": 1.0, "scaleJitter": [0.9, 1.15], "size": "medium",
+   "health": 90, "speed": 3.4, "radius": 0.75, "cost": 4, "arrival": ["burrow", "edge"],
+   "move": {"verb": "chase", "turnDegreesPerSecond": 200},
+   "attacks": [{"verb": "bite", "damage": 12, "range": 1.0, "windup": 0.3, "cooldown": 1.0, "clip": "attack"}],
+   "defence": {"verb": "front-armour", "arcDegrees": 100, "damageTimes": 0.4, "ignoredBy": ["blast", "pierce", "flame", "arc"], "note": "CONTENT 3.2 says its door stops bullets outright; 0.4 until the squad has guns that pierce and a bot that flanks (the bake stalls below that)"},
+   "sound": {"idle": "skitter_idle", "attack": "skitter_attack", "death": "death_medium"}, "hit": "shell", "hitFront": "metal", "gooScale": 1.0, "scrap": 16},
+
+  {"id": "dustdevil", "name": "Dustdevil", "world": 2, "mesh": "dustdevil", "scale": 1.0, "scaleJitter": [0.9, 1.2], "size": "small",
+   "health": 35, "speed": 6.4, "radius": 0.45, "cost": 2, "arrival": ["burrow", "edge"],
+   "move": {"verb": "orbit", "range": 6, "band": 1.5, "turnDegreesPerSecond": 400, "dartEverySeconds": 2.5, "dartSpeed": 11, "note": "CONTENT 3.2: 7.0 and a dart for 10 once orbit exists; while it only chases it is 6.4 and bites for 7"},
+   "attacks": [{"verb": "bite", "damage": 7, "range": 0.9, "windup": 0.25, "cooldown": 1.6, "clip": "attack"}],
+   "sound": {"attack": "skitter_attack", "death": "death_small"}, "hit": "shell", "gooScale": 0.6, "scrap": 8},
+
+  {"id": "magnetick", "name": "Magnetick", "world": 2, "mesh": "magnetick", "scale": 1.0, "size": "medium",
+   "health": 150, "speed": 2.6, "radius": 0.9, "cost": 5, "arrival": ["burrow", "edge"],
+   "move": {"verb": "keep-range", "range": 9, "band": 2.0},
+   "attacks": [{"verb": "pull", "range": 12, "windup": 0.4, "cooldown": 5.0, "seconds": 2.5, "dragSpeed": 3.0, "bendsBulletsMetres": 6.0, "ignoredBy": ["beam", "flame", "arc", "blast"],
+                "telegraph": {"kind": "ring", "radius": 1.2}, "clip": "windup", "holdClip": "attack"}],
+   "sound": {"windup": "spitter_windup", "attack": "telegraph_ring", "death": "death_medium"}, "hit": "shell", "gooScale": 1.4, "scrap": 20},
+
+  {"id": "sandjaw", "name": "Sandjaw", "world": 2, "mesh": "sandjaw", "scale": 1.0, "scaleJitter": [0.9, 1.1], "size": "medium",
+   "health": 110, "speed": 5.0, "radius": 0.8, "cost": 5, "arrival": ["burrow"],
+   "move": {"verb": "burrow", "underSeconds": 1.0, "cooldown": 5.0, "turnDegreesPerSecond": 240, "telegraph": {"kind": "ring", "radius": 1.6}, "stuckSeconds": 2.0, "stuckClip": "special"},
+   "attacks": [{"verb": "slam", "damage": 20, "radius": 1.6, "on": "landing", "clip": "attack"},
+               {"verb": "bite", "damage": 14, "range": 1.1, "windup": 0.35, "cooldown": 1.4, "clip": "attack"}],
+   "sound": {"windup": "telegraph_ground", "attack": "skitter_attack", "death": "death_medium"}, "hit": "shell", "gooScale": 1.2, "scrap": 20},
+
+  {"id": "junkhurler", "name": "Junkhurler", "world": 2, "mesh": "junkhurler", "scale": 1.0, "size": "medium",
+   "health": 140, "speed": 0, "radius": 1.1, "cost": 6, "arrival": ["edge", "burrow"], "spawnBeyondMetres": 18,
+   "move": {"verb": "rooted"},
+   "attacks": [{"verb": "lob", "damage": 24, "range": 28, "windup": 0.9, "cooldown": 5.0, "flightSeconds": 1.4, "telegraph": {"kind": "disc", "radius": 3.0}, "shotDown": false,
+                "clip": "windup", "releaseClip": "attack"}],
+   "sound": {"windup": "maul_windup", "attack": "spitter_spit", "death": "explosion_small"}, "hit": "metal", "gooScale": 1.4, "scrap": 24},
+
+  {"id": "repo_man", "name": "The Repo Man", "title": "Site Supervisor", "world": 2, "mesh": "repo_man", "scale": 1.0, "size": "large", "role": "supervisor",
+   "health": 700, "speed": 3.6, "radius": 0.9, "cost": 60, "arrival": ["edge"], "healthBar": true,
+   "move": {"verb": "burrow", "underSeconds": 1.5, "cooldown": 8.0, "turnDegreesPerSecond": 240, "telegraph": {"kind": "ring", "radius": 2.6}, "stuckSeconds": 2.0, "stuckClip": "special"},
+   "attacks": [{"verb": "slam", "damage": 12, "radius": 2.6, "on": "landing", "clip": "attack"}],
+   "sound": {"windup": "telegraph_ground", "attack": "maul_roar", "death": "death_large"}, "hit": "shell", "hitFront": "metal", "gooScale": 3.0, "scrap": 300, "shake": 0.3},
+
+  {"id": "hoarder", "name": "The Hoarder", "title": "Senior Asset Manager", "world": 2, "mesh": "hoarder", "bareMesh": "hoarder_bare", "scale": 1.0, "size": "large", "role": "boss",
+   "health": 1800, "speed": 2.8, "radius": 3.0, "cost": 120, "arrival": ["edge"], "healthBar": true,
+   "move": {"verb": "chase", "turnDegreesPerSecond": 90},
+   "attacks": [{"verb": "slam", "damage": 22, "radius": 4.5, "windup": 1.1, "cooldown": 4.0, "trigger": 5.0, "telegraph": {"kind": "disc", "radius": 4.5}, "clip": "windup", "releaseClip": "attack"},
+               {"verb": "lob", "damage": 18, "range": 24, "windup": 0.9, "cooldown": 6.0, "flightSeconds": 1.2, "telegraph": {"kind": "disc", "radius": 3.5}, "clip": "windup", "releaseClip": "attack"}],
+   "defence": {"verb": "front-armour", "arcDegrees": 220, "damageTimes": 0.6, "note": "the container: only its rusted-through back is soft until it breaks"},
+   "sound": {"windup": "maul_windup", "attack": "maul_roar", "step": "maul_step", "death": "explosion_large"}, "hit": "metal", "hitFront": "metal", "gooScale": 5.0, "scrap": 700, "shake": 0.4}
  ]
 }

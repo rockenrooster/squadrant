@@ -1,12 +1,17 @@
 {
  "_schema": "Supervisors and bosses (CONTENT 3.11; GAME_DESIGN 7: phases at 70% and 35%, an arena rule). enemy is the row of enemies.json the simulation spawns (health, size, the attacks it has today); a contract names it in its boss field. A phase: belowHealthShare (1.0 is the start), then what changes, in CONTENT 2's verbs. Places (circles, lanes) are the arena's sites.boss. Numbers are for contract index 1 and one player, as everywhere.",
- "_status": "World 1 (2026-11-27). Not in the pack yet: tools/content.py does not read this file, and the simulation has no phases, no burrow, no spawn verb (docs/FABLE_TODO.md, For the coder). Until then Goremaw chases, lunges and slams as its enemies.json row says. The other nine worlds' rows come with their packs.",
+ "_status": "Worlds 1 and 2 (2026-11-27). The loader reads the weak point, each phase's threshold and burrow seconds and the adds (kind, count, everyHealthShare); lanes, churned ground, shells, piles and per-phase attacks have no code yet (docs/FABLE_TODO.md, For the coder): until then a boss fights with its enemies.json row. The other eight worlds' rows come with their packs.",
  "supervisors": [
   {"id": "mauler_prime", "name": "Mauler Prime", "title": "Site Supervisor", "world": 1, "contract": "1.11", "enemy": "mauler_prime", "is": "maul",
    "affixes": ["giant", "commanding"], "arena": "w01_overhang",
    "retinue": "the contract's waves: Skitters, Bursters and Hoppers, one plain Maul in the second",
    "rule": {"note": "a charge that ends in the cliff stuns it twice as long and brings a rock down on a red disc (the arena's falling-prop hazard)", "wallStunTimes": 2.0},
-   "bar": {"name": "MAULER PRIME", "sub": "SITE SUPERVISOR"}, "pay": {"parts": 1, "scrapTimes": 1.0}}
+   "bar": {"name": "MAULER PRIME", "sub": "SITE SUPERVISOR"}, "pay": {"parts": 1, "scrapTimes": 1.0}},
+  {"id": "repo_man", "name": "The Repo Man", "title": "Site Supervisor", "world": 2, "contract": "2.11", "enemy": "repo_man", "is": "sandjaw",
+   "affixes": ["giant", "swift"], "arena": "w02_magnet_field",
+   "retinue": "the contract's waves: Skitters, Dustdevils and Sandjaws, then every kind of the Flats",
+   "rule": {"note": "it tows: a hero it comes up under is dragged 6 m back the way it came, toward a lit magnet when one is on", "towMetres": 6.0},
+   "bar": {"name": "THE REPO MAN", "sub": "SITE SUPERVISOR"}, "pay": {"parts": 1, "scrapTimes": 1.0}}
  ],
  "bosses": [
   {"id": "goremaw", "name": "Goremaw", "title": "Regional Apex Predator", "world": 1, "contract": "1.12", "enemy": "goremaw", "arena": "w01_nursery",
@@ -28,7 +33,7 @@
        "clip": "attack", "afterLast": {"stuckSeconds": 3.0, "clip": "special"}},
       {"verb": "slam", "under": "two heroes, or one hero and the pod", "count": 2, "telegraph": {"kind": "disc", "radius": 4.5, "seconds": 1.0}, "damage": 30, "clip": "windup"}]},
     {"name": "Wounded", "belowHealthShare": 0.35,
-     "adds": {"verb": "spawn", "every": "each 5% of its health lost", "kind": "skitter", "count": 6, "from": "its wound sacs", "note": "its wounds drop Skitters"},
+     "adds": {"verb": "spawn", "every": "each 5% of its health lost", "everyHealthShare": 0.05, "kind": "skitter", "count": 6, "from": "its wound sacs", "note": "its wounds drop Skitters"},
      "loop": [
       {"verb": "burrow", "seconds": 1.5, "clip": "run", "untouchable": true},
       {"verb": "slam", "under": "every hero", "telegraph": {"kind": "disc", "radius": 4.5, "seconds": 0.9}, "damage": 30, "clip": "windup"},
@@ -36,6 +41,33 @@
        "afterLast": {"stuckSeconds": 3.0, "clip": "special"}}]}
    ],
    "sweep": {"note": "GAME_DESIGN 3: a boss lights quadrants by health lost (tuning sweep.bossLightsPerHealthFraction); nothing special here"},
-   "bar": {"name": "GOREMAW", "sub": "REGIONAL APEX PREDATOR"}, "pay": {"parts": 3, "scrapTimes": 2.0}, "opens": "Hazard rank on world 1; world 2"}
+   "bar": {"name": "GOREMAW", "sub": "REGIONAL APEX PREDATOR"}, "pay": {"parts": 3, "scrapTimes": 2.0}, "opens": "Hazard rank on world 1; world 2"},
+  {"id": "hoarder", "name": "The Hoarder", "title": "Senior Asset Manager", "world": 2, "contract": "2.12", "enemy": "hoarder", "arena": "w02_crusher_yard",
+   "what": "A hermit thing in a shipping container.",
+   "arenaRule": {"junkPiles": "sites.boss.piles", "pileHealth": 600, "crusherDamage": 300,
+                 "note": "four junk piles round the yard, each a spare shell; a pile can be shot apart, and the crusher takes whatever is in its mouth, the Hoarder too"},
+   "weakPoint": {"when": "bare", "what": "its soft coiled body (mesh hoarder_bare)", "damageTimes": 2.0, "note": "in the container only the rusted-through back is soft (the enemies.json row's front-armour)"},
+   "phases": [
+    {"name": "Boxed", "belowHealthShare": 1.0,
+     "loop": [
+      {"verb": "chase", "seconds": 4.0, "clip": "run"},
+      {"verb": "slam", "telegraph": {"kind": "disc", "radius": 4.5, "seconds": 1.1}, "damage": 22, "clip": "windup"},
+      {"verb": "lob", "count": 3, "gapSeconds": 0.5, "telegraph": {"kind": "disc", "radius": 3.5, "seconds": 1.2}, "damage": 18, "clip": "windup", "note": "junk from its hoard"}]},
+    {"name": "Evicted", "belowHealthShare": 0.7,
+     "onEnter": {"verb": "split", "note": "the container bursts (a red disc first); the mesh becomes hoarder_bare", "blast": {"radius": 6.0, "damage": 60, "seconds": 0.8}},
+     "adds": {"verb": "spawn", "every": "each 10% of its health lost", "everyHealthShare": 0.1, "kind": "dustdevil", "count": 4, "from": "the nearest junk pile"},
+     "loop": [
+      {"verb": "flee", "to": "the nearest standing junk pile", "speed": 7.0, "clip": "run", "damageTakenTimes": 2.0},
+      {"verb": "shield", "seconds": 2.5, "healShare": 0.08, "clip": "special", "note": "it digs a new shell out of the pile (the pile is gone): boxed again, and it heals 8% of its health"},
+      {"verb": "slam", "telegraph": {"kind": "disc", "radius": 4.5, "seconds": 1.0}, "damage": 22, "clip": "windup"}]},
+    {"name": "Nothing left to lose", "belowHealthShare": 0.35,
+     "onEnter": {"verb": "split", "note": "the shell bursts again", "blast": {"radius": 6.0, "damage": 60, "seconds": 0.8}},
+     "loop": [
+      {"verb": "flee", "to": "a standing junk pile, if any is left", "speed": 8.0, "clip": "run", "damageTakenTimes": 2.0},
+      {"verb": "charge", "at": "nearest", "telegraph": {"kind": "line", "length": 14, "width": 4.0, "seconds": 0.7}, "damage": 40, "speed": 16, "clip": "attack",
+       "note": "with no pile left it stays bare and fights"},
+      {"verb": "slam", "count": 2, "gapSeconds": 0.6, "telegraph": {"kind": "disc", "radius": 4.5, "seconds": 0.9}, "damage": 22, "clip": "windup"}]}
+   ],
+   "bar": {"name": "THE HOARDER", "sub": "SENIOR ASSET MANAGER"}, "pay": {"parts": 3, "scrapTimes": 2.0}, "opens": "Hazard rank on world 2; world 3"}
  ]
 }

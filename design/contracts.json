@@ -1,6 +1,6 @@
 {
- "_schema": "A contract is a mission type on an arena with beats (GAME_DESIGN 6, 7; CONTENT 9). A beat: shape (trickle, build, peak, ambush, siege), seconds, budget in threat points for one player (the director scales it by players, rank and the contract's index), mix (enemy id: weight), elites (count: each replaces 5 times its kind's cost), from (quadrants allowed; all when absent). par is seconds for three stars' time line; sweepsForStar is GAME_DESIGN 9's third star. objectiveSeconds: HOLD's upload, LAST CALL's clock, PAYDAY's length. marks: HUNT's marked elites. boss: the kind a BOSS contract brings (design/bosses.json has the rest), its fixed affixes, when it arrives. nest, salvage, haul: those missions' numbers; their places are the arena's sites. light: how the arena's second use differs from its first (CONTENT 9): multipliers on the world's row of look.json and a weather kind. spike: GAME_DESIGN 9's one in eight (its budgets already hold the +15% and the extra elite).",
- "_status": "World 1's twelve (2026-11-27). 1.1 is P2's and unchanged: it shows all five kinds once; 1.2, 1.3 and 1.4 then teach the Burster, the Hopper and the Maul. Baked by the planner with the build of that day: see docs/FABLE_TODO.md for the table and for what could not be baked (NEST, SALVAGE, HAUL have no rule yet; the loader does not read boss). Worlds 2 to 10 come with their packs.",
+ "_schema": "A contract is a mission type on an arena with beats (GAME_DESIGN 6, 7; CONTENT 9). A beat: shape (trickle, build, peak, ambush, siege), seconds, budget in threat points for one player (the director scales it by players, rank and the contract's index), mix (enemy id: weight), elites (count: each replaces 5 times its kind's cost), from (quadrants allowed; all when absent). par is seconds for three stars' time line; sweepsForStar is GAME_DESIGN 9's third star. objectiveSeconds: HOLD's upload, LAST CALL's clock, PAYDAY's length. marks: HUNT's marked elites. boss: the kind a BOSS contract brings (design/bosses.json has the rest), its fixed affixes, when it arrives. nest, salvage, haul, rush: those missions' numbers; their places are the arena's sites (a RUSH has objectiveSeconds too, for the LAST CALL it runs as until its rule exists). light: how the arena's second use differs from its first (CONTENT 9): multipliers on the world's row of look.json and a weather kind. spike: GAME_DESIGN 9's one in eight (its budgets already hold the +15% and the extra elite).",
+ "_status": "Worlds 1 and 2 (2026-11-27). 1.1 is P2's and unchanged: it shows all five kinds once; 1.2, 1.3 and 1.4 then teach the Burster, the Hopper and the Maul. World 2's budgets are about 0.45 to 0.8 of world 1's: its kinds are tougher and health grows faster by contract than the guns do by level. The planner's bake of both worlds is in docs/FABLE_TODO.md (NEST, SALVAGE, HAUL and RUSH run as their nearest type until they have rules, so their pars are estimates). Worlds 3 to 10 come with their packs.",
  "contracts": [
   {"id": "1.1", "world": 1, "number": 1, "index": 1, "type": "sweep", "arena": "w01_clearing", "name": "Site Survey",
    "clause": "Clause 3: fauna is the contractor's problem.", "par": 210, "sweepsForStar": 2, "mutators": [],
@@ -28,7 +28,7 @@
    "firstTime": {"guideLines": true, "hints": ["LEFT THUMB MOVES. RIGHT THUMB SHOOTS.", "CLEAR ALL FOUR SIDES FOR A SWEEP.", "SWAP FOR THE BIG GUN."]}},
 
   {"id": "1.2", "world": 1, "number": 2, "index": 2, "type": "hold", "arena": "w01_twin_pools", "name": "Signal Check",
-   "clause": "Clause 9: the client is not liable for the client.", "par": 170, "objectiveSeconds": 90, "sweepsForStar": 2, "mutators": [],
+   "clause": "Clause 9: the client is not liable for the client.", "par": 165, "objectiveSeconds": 90, "sweepsForStar": 2, "mutators": [],
    "waves": [
     {"name": "Uplink 1", "beats": [
       {"shape": "siege", "seconds": 20, "budget": 50, "mix": {"skitter": 6, "burster": 1}},
@@ -215,46 +215,294 @@
    "firstTime": {"guideLines": false, "hints": ["THE POD LANDS WHERE THE RING IS. BE IN IT."]}},
 
   {"id": "1.11", "world": 1, "number": 11, "index": 11, "type": "boss", "arena": "w01_overhang", "name": "Meet the Supervisor",
-   "clause": "Clause 27: supervisors are fauna. Fauna are not supervisors. Usually.", "par": 125, "sweepsForStar": 2, "mutators": [],
+   "clause": "Clause 27: supervisors are fauna. Fauna are not supervisors. Usually.", "par": 100, "sweepsForStar": 2, "mutators": [],
    "boss": {"kind": "mauler_prime", "supervisor": true, "affixes": ["giant", "commanding"], "arriveSeconds": 6},
    "light": {"name": "storm light", "sunColour": "#D8E0FF", "sunTimes": 0.5, "ambientTimes": 1.0, "wetnessAdd": 0.25, "weather": "rain"},
    "waves": [
     {"name": "Retinue 1", "beats": [
-      {"shape": "trickle", "seconds": 10, "budget": 16, "mix": {"skitter": 1}},
-      {"shape": "build", "seconds": 26, "budget": 70, "mix": {"skitter": 6, "burster": 2, "hopper": 2}},
-      {"shape": "peak", "seconds": 14, "budget": 60, "mix": {"skitter": 6, "burster": 2, "hopper": 2}}]},
+      {"shape": "trickle", "seconds": 10, "budget": 13, "mix": {"skitter": 1}},
+      {"shape": "build", "seconds": 26, "budget": 56, "mix": {"skitter": 6, "burster": 2, "hopper": 2}},
+      {"shape": "peak", "seconds": 14, "budget": 48, "mix": {"skitter": 6, "burster": 2, "hopper": 2}}]},
     {"name": "Retinue 2", "beats": [
-      {"shape": "build", "seconds": 26, "budget": 85, "mix": {"skitter": 5, "spitter": 2, "burster": 2, "hopper": 2}},
-      {"shape": "peak", "seconds": 14, "budget": 75, "mix": {"skitter": 5, "burster": 2, "hopper": 2, "maul": 20}, "exactly": {"maul": 1}}],
+      {"shape": "build", "seconds": 26, "budget": 68, "mix": {"skitter": 5, "spitter": 2, "burster": 2, "hopper": 2}},
+      {"shape": "peak", "seconds": 14, "budget": 60, "mix": {"skitter": 5, "burster": 2, "hopper": 2, "maul": 20}, "exactly": {"maul": 1}}],
      "crate": "heavy_ammo"},
     {"name": "Retinue 3", "beats": [
-      {"shape": "build", "seconds": 26, "budget": 95, "mix": {"skitter": 5, "spitter": 2, "burster": 2, "hopper": 2}},
-      {"shape": "peak", "seconds": 14, "budget": 85, "mix": {"skitter": 5, "spitter": 2, "burster": 2, "hopper": 2}}],
+      {"shape": "build", "seconds": 26, "budget": 76, "mix": {"skitter": 5, "spitter": 2, "burster": 2, "hopper": 2}},
+      {"shape": "peak", "seconds": 14, "budget": 68, "mix": {"skitter": 5, "spitter": 2, "burster": 2, "hopper": 2}}],
      "crate": "health"}
    ],
    "ends": "boss-dead", "extract": false,
    "firstTime": {"guideLines": false, "hints": ["KILL IT FIRST: THE REST ARE FASTER WHILE IT STANDS."]}},
 
   {"id": "1.12", "world": 1, "number": 12, "index": 12, "type": "boss", "arena": "w01_nursery", "name": "Regional Review",
-   "clause": "Clause 50: thank you for choosing to have been chosen.", "par": 155, "sweepsForStar": 2, "mutators": [],
+   "clause": "Clause 50: thank you for choosing to have been chosen.", "par": 125, "sweepsForStar": 2, "mutators": [],
    "boss": {"kind": "goremaw", "supervisor": false, "affixes": [], "arriveSeconds": 6},
    "light": {"name": "red dusk", "sunColour": "#FF7A5A", "sunTimes": 0.5, "ambientTimes": 0.8, "fixedLightTimes": 1.5, "weather": "spores"},
    "waves": [
     {"name": "Phase 1", "beats": [
-      {"shape": "trickle", "seconds": 14, "budget": 14, "mix": {"skitter": 1}},
-      {"shape": "build", "seconds": 26, "budget": 55, "mix": {"skitter": 6, "burster": 2}},
-      {"shape": "peak", "seconds": 12, "budget": 45, "mix": {"skitter": 6, "burster": 2}}],
+      {"shape": "trickle", "seconds": 14, "budget": 12, "mix": {"skitter": 1}},
+      {"shape": "build", "seconds": 26, "budget": 47, "mix": {"skitter": 6, "burster": 2}},
+      {"shape": "peak", "seconds": 12, "budget": 38, "mix": {"skitter": 6, "burster": 2}}],
      "crate": "heavy_ammo"},
     {"name": "Phase 2", "beats": [
-      {"shape": "build", "seconds": 26, "budget": 65, "mix": {"skitter": 6, "burster": 2, "hopper": 2}},
-      {"shape": "peak", "seconds": 14, "budget": 60, "mix": {"skitter": 6, "burster": 2, "hopper": 2}}],
+      {"shape": "build", "seconds": 26, "budget": 55, "mix": {"skitter": 6, "burster": 2, "hopper": 2}},
+      {"shape": "peak", "seconds": 14, "budget": 51, "mix": {"skitter": 6, "burster": 2, "hopper": 2}}],
      "crate": "health"},
     {"name": "Phase 3", "beats": [
-      {"shape": "build", "seconds": 26, "budget": 75, "mix": {"skitter": 6, "spitter": 1, "burster": 2, "hopper": 2}},
-      {"shape": "peak", "seconds": 14, "budget": 70, "mix": {"skitter": 6, "spitter": 1, "burster": 2, "hopper": 2}}],
+      {"shape": "build", "seconds": 26, "budget": 64, "mix": {"skitter": 6, "spitter": 1, "burster": 2, "hopper": 2}},
+      {"shape": "peak", "seconds": 14, "budget": 60, "mix": {"skitter": 6, "spitter": 1, "burster": 2, "hopper": 2}}],
      "crate": "powerup"}
    ],
    "ends": "boss-dead", "extract": false,
-   "firstTime": {"guideLines": false, "hints": ["STEP OFF THE RED CIRCLE.", "WHEN IT MISSES, ITS MOUTH IS OPEN. UNLOAD."]}}
+   "firstTime": {"guideLines": false, "hints": ["STEP OFF THE RED CIRCLE.", "WHEN IT MISSES, ITS MOUTH IS OPEN. UNLOAD."]}},
+
+  {"id": "2.1", "world": 2, "number": 1, "index": 13, "type": "sweep", "arena": "w02_salt_pan", "name": "Salvage Rights",
+   "clause": "Clause 16: the site is as described. The description may vary.", "par": 215, "sweepsForStar": 2,
+   "mutators": [],
+   "waves": [
+    {"name": "Wave 1", "beats": [
+      {"shape": "trickle", "seconds": 10, "budget": 10, "mix": {"skitter": 3, "scrapback": 1}, "from": ["left"]},
+      {"shape": "build", "seconds": 22, "budget": 39, "mix": {"skitter": 5, "scrapback": 2}},
+      {"shape": "peak", "seconds": 10, "budget": 29, "mix": {"skitter": 4, "scrapback": 2}}]},
+    {"name": "Wave 2", "beats": [
+      {"shape": "trickle", "seconds": 8, "budget": 9, "mix": {"dustdevil": 1}},
+      {"shape": "build", "seconds": 26, "budget": 55, "mix": {"skitter": 4, "scrapback": 2, "dustdevil": 3}},
+      {"shape": "peak", "seconds": 12, "budget": 42, "mix": {"scrapback": 2, "dustdevil": 3, "burster": 2}}],
+     "crate": "heavy_ammo"},
+    {"name": "Wave 3", "beats": [
+      {"shape": "ambush", "seconds": 6, "budget": 23, "mix": {"dustdevil": 1}, "from": ["up", "down"]},
+      {"shape": "build", "seconds": 28, "budget": 65, "mix": {"skitter": 4, "scrapback": 3, "dustdevil": 3, "spitter": 1}},
+      {"shape": "peak", "seconds": 14, "budget": 55, "mix": {"skitter": 4, "scrapback": 3, "dustdevil": 3, "spitter": 1}, "elites": {"scrapback": 1}, "eliteAffixes": ["regenerating"]}],
+     "crate": "powerup"},
+    {"name": "Wave 4", "beats": [
+      {"shape": "build", "seconds": 24, "budget": 72, "mix": {"skitter": 5, "scrapback": 3, "dustdevil": 3, "spitter": 1}},
+      {"shape": "peak", "seconds": 24, "budget": 68, "mix": {"skitter": 5, "scrapback": 3, "dustdevil": 3, "maul": 20}, "exactly": {"maul": 1}}]}
+   ],
+   "ends": "last-enemy-dead", "extract": false,
+   "firstTime": {"guideLines": false, "hints": ["THE DOOR STOPS BULLETS. GO ROUND IT."]}},
+
+  {"id": "2.2", "world": 2, "number": 2, "index": 14, "type": "rush", "arena": "w02_tanker_graveyard", "name": "Critical Path",
+   "clause": "Clause 19: remains found on site become site property.", "par": 155, "sweepsForStar": 2,
+   "mutators": [],
+   "objectiveSeconds": 140,
+   "rush": {"gates": 3, "killsToOpen": [25, 35, 45], "hordeEverySeconds": 6},
+   "waves": [
+    {"name": "The run", "beats": [
+      {"shape": "siege", "seconds": 30, "budget": 36, "mix": {"skitter": 5, "dustdevil": 4}},
+      {"shape": "siege", "seconds": 30, "budget": 45, "mix": {"skitter": 4, "dustdevil": 4, "scrapback": 2}},
+      {"shape": "siege", "seconds": 30, "budget": 54, "mix": {"skitter": 4, "dustdevil": 4, "scrapback": 2, "burster": 2}},
+      {"shape": "siege", "seconds": 30, "budget": 63, "mix": {"skitter": 4, "dustdevil": 4, "scrapback": 2, "burster": 2}, "elites": {"dustdevil": 1}, "eliteAffixes": ["swift"]},
+      {"shape": "peak", "seconds": 25, "budget": 58, "mix": {"skitter": 5, "dustdevil": 4, "scrapback": 3}}],
+     "crate": "heavy_ammo"}
+   ],
+   "ends": "everyone-in-the-pod", "extract": true,
+   "firstTime": {"guideLines": false, "hints": ["A GATE OPENS ON KILLS. WHAT IS BEHIND YOU DOES NOT STOP."]}},
+
+  {"id": "2.3", "world": 2, "number": 3, "index": 15, "type": "hold", "arena": "w02_crusher_yard", "name": "Hold Music",
+   "clause": "Clause 21: do not read clause 22.", "par": 180, "sweepsForStar": 2,
+   "mutators": [],
+   "objectiveSeconds": 95,
+   "waves": [
+    {"name": "Uplink 1", "beats": [
+      {"shape": "siege", "seconds": 20, "budget": 30, "mix": {"skitter": 6, "scrapback": 1}},
+      {"shape": "build", "seconds": 20, "budget": 42, "mix": {"skitter": 5, "scrapback": 2, "magnetick": 1}},
+      {"shape": "peak", "seconds": 12, "budget": 36, "mix": {"skitter": 4, "dustdevil": 3, "magnetick": 1}}]},
+    {"name": "Uplink 2", "beats": [
+      {"shape": "siege", "seconds": 22, "budget": 48, "mix": {"skitter": 5, "scrapback": 2, "dustdevil": 2, "magnetick": 1}},
+      {"shape": "build", "seconds": 24, "budget": 60, "mix": {"skitter": 5, "scrapback": 2, "dustdevil": 2, "magnetick": 1}},
+      {"shape": "peak", "seconds": 14, "budget": 48, "mix": {"skitter": 5, "scrapback": 2, "dustdevil": 3, "magnetick": 1}, "elites": {"scrapback": 1}, "eliteAffixes": ["armoured"]}],
+     "crate": "heavy_ammo"},
+    {"name": "Uplink 3", "beats": [
+      {"shape": "ambush", "seconds": 6, "budget": 24, "mix": {"dustdevil": 1}, "from": ["left", "right"]},
+      {"shape": "siege", "seconds": 26, "budget": 72, "mix": {"skitter": 5, "scrapback": 2, "dustdevil": 3, "magnetick": 2}},
+      {"shape": "peak", "seconds": 14, "budget": 60, "mix": {"skitter": 5, "scrapback": 2, "dustdevil": 3, "magnetick": 2, "burster": 2}}],
+     "crate": "powerup"}
+   ],
+   "ends": "upload-complete", "extract": false,
+   "firstTime": {"guideLines": false, "hints": ["THE ONE WITH THE MAGNET EATS YOUR BULLETS. KILL IT FIRST."]}},
+
+  {"id": "2.4", "world": 2, "number": 4, "index": 16, "type": "hunt", "arena": "w02_dune_bowl", "name": "Headcount",
+   "clause": "Clause 27: supervisors are fauna. Fauna are not supervisors. Usually.", "par": 110, "sweepsForStar": 2,
+   "mutators": [],
+   "marks": 4,
+   "waves": [
+    {"name": "Wave 1", "beats": [
+      {"shape": "trickle", "seconds": 12, "budget": 11, "mix": {"skitter": 3, "sandjaw": 1}},
+      {"shape": "build", "seconds": 26, "budget": 43, "mix": {"skitter": 5, "dustdevil": 2, "sandjaw": 1}},
+      {"shape": "peak", "seconds": 12, "budget": 34, "mix": {"skitter": 5, "dustdevil": 2, "sandjaw": 1, "junkhurler": 1}}]},
+    {"name": "Wave 2", "beats": [
+      {"shape": "build", "seconds": 26, "budget": 59, "mix": {"skitter": 4, "scrapback": 2, "dustdevil": 2, "sandjaw": 2, "junkhurler": 1}},
+      {"shape": "peak", "seconds": 14, "budget": 50, "mix": {"skitter": 4, "scrapback": 2, "dustdevil": 2, "sandjaw": 2, "junkhurler": 1}}],
+     "crate": "heavy_ammo"},
+    {"name": "Wave 3", "beats": [
+      {"shape": "build", "seconds": 26, "budget": 68, "mix": {"skitter": 4, "scrapback": 2, "dustdevil": 3, "sandjaw": 3, "junkhurler": 1}},
+      {"shape": "peak", "seconds": 14, "budget": 62, "mix": {"skitter": 4, "scrapback": 2, "dustdevil": 3, "sandjaw": 3, "junkhurler": 1}}],
+     "crate": "powerup"}
+   ],
+   "ends": "last-mark-dead", "extract": false,
+   "firstTime": {"guideLines": false, "hints": ["A RING ON THE SAND: SOMETHING IS COMING UP UNDER IT."]}},
+
+  {"id": "2.5", "world": 2, "number": 5, "index": 17, "type": "salvage", "arena": "w02_wreck_row", "name": "Write-Off",
+   "clause": "Clause 30: overtime is mandatory and unpaid, except where it is neither.", "par": 235, "sweepsForStar": 2,
+   "mutators": [],
+   "spike": true,
+   "salvage": {"quota": 5, "crates": 6, "carrySpeedTimes": 0.8, "throwMetres": 5},
+   "waves": [
+    {"name": "Wave 1", "beats": [
+      {"shape": "trickle", "seconds": 10, "budget": 10, "mix": {"skitter": 1}},
+      {"shape": "build", "seconds": 24, "budget": 49, "mix": {"skitter": 4, "scrapback": 2, "dustdevil": 3, "magnetick": 1, "sandjaw": 2}},
+      {"shape": "peak", "seconds": 12, "budget": 39, "mix": {"skitter": 4, "scrapback": 2, "dustdevil": 3, "magnetick": 1, "sandjaw": 2}}]},
+    {"name": "Wave 2", "beats": [
+      {"shape": "ambush", "seconds": 6, "budget": 29, "mix": {"dustdevil": 1}, "from": ["right"]},
+      {"shape": "build", "seconds": 26, "budget": 65, "mix": {"skitter": 4, "scrapback": 2, "dustdevil": 3, "magnetick": 1, "sandjaw": 2, "junkhurler": 1}},
+      {"shape": "peak", "seconds": 14, "budget": 55, "mix": {"skitter": 4, "scrapback": 2, "dustdevil": 3, "magnetick": 1, "sandjaw": 2}, "elites": {"dustdevil": 1}, "eliteAffixes": ["swift"]}],
+     "crate": "heavy_ammo"},
+    {"name": "Wave 3", "beats": [
+      {"shape": "build", "seconds": 26, "budget": 75, "mix": {"skitter": 4, "scrapback": 2, "dustdevil": 3, "magnetick": 1, "sandjaw": 2, "junkhurler": 1}},
+      {"shape": "peak", "seconds": 14, "budget": 68, "mix": {"skitter": 4, "scrapback": 2, "dustdevil": 3, "magnetick": 1, "sandjaw": 2}, "elites": {"scrapback": 1, "sandjaw": 1}, "eliteAffixes": ["volatile", "armoured"]}],
+     "crate": "powerup"},
+    {"name": "Wave 4", "beats": [
+      {"shape": "ambush", "seconds": 6, "budget": 32, "mix": {"skitter": 3, "dustdevil": 2}, "from": ["up", "left"]},
+      {"shape": "build", "seconds": 24, "budget": 84, "mix": {"skitter": 4, "scrapback": 2, "dustdevil": 3, "magnetick": 1, "sandjaw": 2, "junkhurler": 1}},
+      {"shape": "peak", "seconds": 22, "budget": 81, "mix": {"skitter": 4, "scrapback": 2, "dustdevil": 3, "magnetick": 1, "sandjaw": 2, "maul": 20}, "exactly": {"maul": 1}}]}
+   ],
+   "ends": "quota-in", "extract": false},
+
+  {"id": "2.6", "world": 2, "number": 6, "index": 18, "type": "payday", "arena": "w02_salt_pan", "name": "Loose Change",
+   "clause": "Clause 41: the pod leaves on time. You may not.", "par": 80, "sweepsForStar": 1,
+   "mutators": [],
+   "objectiveSeconds": 75,
+   "light": {"name": "dust front", "sunColour": "#FFE2B0", "sunTimes": 0.7, "ambientTimes": 1.1, "fogTimes": 2.5, "weather": "dust"},
+   "waves": [
+    {"name": "Payday", "beats": [
+      {"shape": "trickle", "seconds": 75, "budget": 60, "mix": {"skitter": 5, "dustdevil": 2}}]}
+   ],
+   "ends": "clock", "extract": false},
+
+  {"id": "2.7", "world": 2, "number": 7, "index": 19, "type": "nest", "arena": "w02_dune_bowl", "name": "Pest Control, Phase Two",
+   "clause": "Clause 50: thank you for choosing to have been chosen.", "par": 205, "sweepsForStar": 2,
+   "mutators": [],
+   "nest": {"count": 4, "health": 650, "spawnEverySeconds": 5, "spawn": {"skitter": 3, "sandjaw": 1}, "armourTimes": 0.25, "glowArcDegrees": 120, "glowTurnDegreesPerSecond": 45},
+   "light": {"name": "dusk", "sunColour": "#FFB07A", "sunTimes": 0.6, "ambientTimes": 0.85, "weather": "dust"},
+   "waves": [
+    {"name": "Wave 1", "beats": [
+      {"shape": "trickle", "seconds": 12, "budget": 10, "mix": {"skitter": 1}},
+      {"shape": "build", "seconds": 24, "budget": 39, "mix": {"skitter": 5, "sandjaw": 2, "dustdevil": 2}},
+      {"shape": "peak", "seconds": 12, "budget": 32, "mix": {"skitter": 5, "sandjaw": 2, "scrapback": 2}}]},
+    {"name": "Wave 2", "beats": [
+      {"shape": "build", "seconds": 26, "budget": 55, "mix": {"skitter": 4, "scrapback": 2, "dustdevil": 3, "magnetick": 1, "sandjaw": 2}},
+      {"shape": "peak", "seconds": 14, "budget": 49, "mix": {"skitter": 4, "scrapback": 2, "dustdevil": 3, "magnetick": 1, "sandjaw": 2, "junkhurler": 1}}],
+     "crate": "heavy_ammo"},
+    {"name": "Wave 3", "beats": [
+      {"shape": "ambush", "seconds": 6, "budget": 26, "mix": {"sandjaw": 1}, "from": ["up", "down"]},
+      {"shape": "build", "seconds": 26, "budget": 68, "mix": {"skitter": 4, "scrapback": 2, "dustdevil": 3, "magnetick": 1, "sandjaw": 2, "junkhurler": 1}},
+      {"shape": "peak", "seconds": 14, "budget": 62, "mix": {"skitter": 4, "scrapback": 2, "dustdevil": 3, "magnetick": 1, "sandjaw": 2}, "elites": {"sandjaw": 1}, "eliteAffixes": ["frenzied"]}],
+     "crate": "powerup"}
+   ],
+   "ends": "last-nest-bursts", "extract": false},
+
+  {"id": "2.8", "world": 2, "number": 8, "index": 20, "type": "haul", "arena": "w02_wreck_row", "name": "Goods in Transit",
+   "clause": "Clause 3: fauna is the contractor's problem.", "par": 220, "sweepsForStar": 2,
+   "mutators": [],
+   "haul": {"speed": 1.5, "withinMetres": 5, "stops": 3, "stopSeconds": 14},
+   "light": {"name": "storm front", "sunColour": "#E8D8C0", "sunTimes": 0.55, "ambientTimes": 1.15, "fogTimes": 2.0, "weather": "dust"},
+   "waves": [
+    {"name": "Leg 1", "beats": [
+      {"shape": "trickle", "seconds": 10, "budget": 12, "mix": {"skitter": 1}},
+      {"shape": "build", "seconds": 24, "budget": 52, "mix": {"skitter": 4, "scrapback": 2, "dustdevil": 3, "magnetick": 1, "sandjaw": 2}},
+      {"shape": "peak", "seconds": 12, "budget": 42, "mix": {"skitter": 4, "scrapback": 2, "dustdevil": 3, "magnetick": 1, "sandjaw": 2}}]},
+    {"name": "Leg 2", "beats": [
+      {"shape": "ambush", "seconds": 6, "budget": 20, "mix": {"dustdevil": 1, "skitter": 3}, "from": ["up"]},
+      {"shape": "build", "seconds": 26, "budget": 68, "mix": {"skitter": 4, "scrapback": 2, "dustdevil": 3, "magnetick": 1, "sandjaw": 2, "junkhurler": 1}},
+      {"shape": "peak", "seconds": 14, "budget": 58, "mix": {"skitter": 4, "scrapback": 2, "dustdevil": 3, "magnetick": 1, "sandjaw": 2}, "elites": {"magnetick": 1}, "eliteAffixes": ["shielded"]}],
+     "crate": "heavy_ammo"},
+    {"name": "Leg 3", "beats": [
+      {"shape": "ambush", "seconds": 6, "budget": 23, "mix": {"sandjaw": 1, "skitter": 4}, "from": ["down", "right"]},
+      {"shape": "build", "seconds": 26, "budget": 78, "mix": {"skitter": 4, "scrapback": 2, "dustdevil": 3, "magnetick": 1, "sandjaw": 2, "junkhurler": 1}},
+      {"shape": "peak", "seconds": 16, "budget": 72, "mix": {"skitter": 4, "scrapback": 2, "dustdevil": 3, "magnetick": 1, "sandjaw": 2, "maul": 20}, "exactly": {"maul": 1}}],
+     "crate": "powerup"}
+   ],
+   "ends": "hauler-arrives", "extract": false},
+
+  {"id": "2.9", "world": 2, "number": 9, "index": 21, "type": "rush", "arena": "w02_magnet_field", "name": "Fast Track",
+   "clause": "Clause 7: hazard pay is void if the hazard is survived.", "par": 165, "sweepsForStar": 2,
+   "mutators": [],
+   "spike": true,
+   "objectiveSeconds": 150,
+   "rush": {"gates": 3, "killsToOpen": [30, 40, 55], "hordeEverySeconds": 5},
+   "waves": [
+    {"name": "The run", "beats": [
+      {"shape": "siege", "seconds": 30, "budget": 50, "mix": {"skitter": 5, "dustdevil": 3, "magnetick": 1}},
+      {"shape": "siege", "seconds": 30, "budget": 63, "mix": {"skitter": 4, "dustdevil": 3, "scrapback": 2, "magnetick": 1}},
+      {"shape": "siege", "seconds": 30, "budget": 77, "mix": {"skitter": 4, "scrapback": 2, "dustdevil": 3, "magnetick": 1, "sandjaw": 2}},
+      {"shape": "siege", "seconds": 30, "budget": 88, "mix": {"skitter": 4, "scrapback": 2, "dustdevil": 3, "magnetick": 1, "sandjaw": 2}, "elites": {"magnetick": 1}, "eliteAffixes": ["magnetic"]},
+      {"shape": "peak", "seconds": 30, "budget": 82, "mix": {"skitter": 4, "scrapback": 2, "dustdevil": 3, "magnetick": 1, "sandjaw": 2, "maul": 20}, "exactly": {"maul": 1}}],
+     "crate": "heavy_ammo"}
+   ],
+   "ends": "everyone-in-the-pod", "extract": true},
+
+  {"id": "2.10", "world": 2, "number": 10, "index": 22, "type": "last-call", "arena": "w02_tanker_graveyard", "name": "Close of Business",
+   "clause": "Clause 9: the client is not liable for the client.", "par": 185, "sweepsForStar": 2,
+   "mutators": [],
+   "objectiveSeconds": 170,
+   "light": {"name": "sunset", "sunColour": "#FF9A5A", "sunTimes": 0.65, "ambientTimes": 0.8, "weather": "dust"},
+   "waves": [
+    {"name": "The long wait", "beats": [
+      {"shape": "siege", "seconds": 30, "budget": 34, "mix": {"skitter": 6, "dustdevil": 3, "scrapback": 1}},
+      {"shape": "siege", "seconds": 30, "budget": 44, "mix": {"skitter": 4, "scrapback": 2, "dustdevil": 3, "magnetick": 1, "sandjaw": 2}},
+      {"shape": "siege", "seconds": 30, "budget": 55, "mix": {"skitter": 4, "scrapback": 2, "dustdevil": 3, "magnetick": 1, "sandjaw": 2}, "elites": {"dustdevil": 1}, "eliteAffixes": ["volatile"]},
+      {"shape": "siege", "seconds": 30, "budget": 59, "mix": {"skitter": 4, "scrapback": 2, "dustdevil": 3, "magnetick": 1, "sandjaw": 2, "junkhurler": 1}},
+      {"shape": "siege", "seconds": 30, "budget": 63, "mix": {"skitter": 4, "scrapback": 2, "dustdevil": 3, "magnetick": 1, "sandjaw": 2}, "elites": {"scrapback": 1}, "eliteAffixes": ["regenerating"]},
+      {"shape": "peak", "seconds": 20, "budget": 52, "mix": {"skitter": 4, "scrapback": 2, "dustdevil": 3, "magnetick": 1, "sandjaw": 2}, "elites": {"dustdevil": 2}, "eliteAffixes": ["swift"]}],
+     "crate": "heavy_ammo"}
+   ],
+   "ends": "clock-then-pod", "extract": true,
+   "firstTime": {"guideLines": false, "hints": ["THE POD LANDS WHERE THE RING IS. BE IN IT."]}},
+
+  {"id": "2.11", "world": 2, "number": 11, "index": 23, "type": "boss", "arena": "w02_magnet_field", "name": "Repossession",
+   "clause": "Clause 12: ammunition is billed at cost. Our cost.", "par": 110, "sweepsForStar": 2,
+   "mutators": [],
+   "boss": {"kind": "repo_man", "supervisor": true, "affixes": ["giant", "swift"], "arriveSeconds": 6},
+   "light": {"name": "haze", "sunColour": "#FFF0D0", "sunTimes": 0.8, "ambientTimes": 1.2, "fogTimes": 1.8, "weather": "dust"},
+   "waves": [
+    {"name": "Retinue 1", "beats": [
+      {"shape": "trickle", "seconds": 10, "budget": 8, "mix": {"skitter": 1}},
+      {"shape": "build", "seconds": 26, "budget": 35, "mix": {"skitter": 5, "dustdevil": 3, "scrapback": 1}},
+      {"shape": "peak", "seconds": 14, "budget": 30, "mix": {"skitter": 5, "dustdevil": 3, "scrapback": 1}}]},
+    {"name": "Retinue 2", "beats": [
+      {"shape": "build", "seconds": 26, "budget": 42, "mix": {"skitter": 5, "dustdevil": 3, "scrapback": 2, "sandjaw": 1}},
+      {"shape": "peak", "seconds": 14, "budget": 38, "mix": {"skitter": 5, "dustdevil": 3, "scrapback": 2, "sandjaw": 1}}],
+     "crate": "heavy_ammo"},
+    {"name": "Retinue 3", "beats": [
+      {"shape": "build", "seconds": 26, "budget": 48, "mix": {"skitter": 5, "dustdevil": 3, "scrapback": 2, "sandjaw": 1}},
+      {"shape": "peak", "seconds": 14, "budget": 42, "mix": {"skitter": 5, "dustdevil": 3, "scrapback": 2, "sandjaw": 1}}],
+     "crate": "health"}
+   ],
+   "ends": "boss-dead", "extract": false,
+   "firstTime": {"guideLines": false, "hints": ["IT COMES UP UNDER WHOEVER STANDS APART. STAND TOGETHER."]}},
+
+  {"id": "2.12", "world": 2, "number": 12, "index": 24, "type": "boss", "arena": "w02_crusher_yard", "name": "Asset Management",
+   "clause": "Clause 14: 'cleared' means cleared.", "par": 185, "sweepsForStar": 2,
+   "mutators": [],
+   "boss": {"kind": "hoarder", "supervisor": false, "affixes": [], "arriveSeconds": 6},
+   "light": {"name": "floodlights", "sunColour": "#8AA4D8", "sunTimes": 0.3, "ambientTimes": 0.7, "fixedLightTimes": 2.0, "weather": "dust"},
+   "waves": [
+    {"name": "Phase 1", "beats": [
+      {"shape": "trickle", "seconds": 14, "budget": 7, "mix": {"skitter": 1}},
+      {"shape": "build", "seconds": 26, "budget": 28, "mix": {"skitter": 5, "dustdevil": 3}},
+      {"shape": "peak", "seconds": 12, "budget": 22, "mix": {"skitter": 5, "dustdevil": 3}}],
+     "crate": "heavy_ammo"},
+    {"name": "Phase 2", "beats": [
+      {"shape": "build", "seconds": 26, "budget": 32, "mix": {"skitter": 5, "dustdevil": 3, "scrapback": 2}},
+      {"shape": "peak", "seconds": 14, "budget": 30, "mix": {"skitter": 5, "dustdevil": 3, "scrapback": 2}}],
+     "crate": "health"},
+    {"name": "Phase 3", "beats": [
+      {"shape": "build", "seconds": 26, "budget": 38, "mix": {"skitter": 5, "dustdevil": 3, "scrapback": 2, "sandjaw": 1}},
+      {"shape": "peak", "seconds": 14, "budget": 35, "mix": {"skitter": 5, "dustdevil": 3, "scrapback": 2, "sandjaw": 1}}],
+     "crate": "powerup"}
+   ],
+   "ends": "boss-dead", "extract": false,
+   "firstTime": {"guideLines": false, "hints": ["BREAK THE BOX. THEN BREAK THE PILES BEFORE IT FINDS ANOTHER."]}}
  ]
 }

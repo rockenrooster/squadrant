@@ -68,8 +68,8 @@ Columns: health · speed in m/s · threat cost · how it moves and attacks · wh
 
 | Enemy | Health | Speed | Cost | Moves, attacks | Different because | Answer |
 |---|---|---|---|---|---|---|
-| **Scrapback** | 90 | 3.4 | 4 | chase, bite 12, front-armour | Its junk shield stops bullets outright | Flank it, explosives, anything that pierces |
-| **Dustdevil** | 35 | 7.0 | 2 | orbit at 6 m, then darts in for 10 | Never where you aimed | Wide guns, or wait for the dart |
+| **Scrapback** | 90 | 3.4 | 4 | chase, bite 12, front-armour | Its junk shield stops bullets outright (the table says 0.4 of a bullet for now: `enemies.json`) | Flank it, explosives, anything that pierces |
+| **Dustdevil** | 35 | 7.0 | 2 | orbit at 6 m, then darts in for 10 | Never where you aimed (6.4 and 7 in the table while it can only chase) | Wide guns, or wait for the dart |
 | **Magnetick** | 150 | 2.6 | 5 | keep-range, pull: drags a hero 3 m/s and bends bullets to itself | A living bullet sponge that ruins your aim at others | Kill it first; beams and flame ignore it |
 | **Sandjaw** | 110 | 5.0 | 5 | burrow, surfaces under a hero after a 1 s ring, bite 25 | Untouchable below; stuck above for 2 s | Move off the ring, punish the 2 s |
 | **Junkhurler** | 140 | 0 | 6 | rooted beyond 18 m, lobs wreckage: 30 in a 3 m red circle | Artillery from off screen | Go and get it |

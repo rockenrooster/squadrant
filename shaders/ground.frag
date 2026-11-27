@@ -26,7 +26,7 @@ void main() {
     vec3 N = normalize(vec3(nxy.x, -nxy.y, sqrt(max(1.0 - dot(nxy, nxy), 0.05))));
     float rough = nrh.b;
     // wetness: darker, smooth, the normal flattened
-    float wet = s.a;
+    float wet = clamp(s.a + uHdr.w, 0.0, 1.0);
     albedo *= 1.0 - 0.5 * wet;
     rough = mix(rough, 0.05, wet);
     N = normalize(mix(N, vec3(0.0, 0.0, 1.0), wet));

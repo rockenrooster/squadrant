@@ -8,7 +8,7 @@ layout(std140) uniform Frame {
     highp vec4 uCamUp;       // xyz the camera's up in the world
     highp vec4 uTime;        // x seconds (wrapped to 1000), y tick interpolation alpha, zw unused
     highp vec4 uScreen;      // w, h, 1/w, 1/h of the target drawn into
-    highp vec4 uHdr;         // x scene output scale (1, or 1/8 on an 8-bit target), y tier (0 low, 1 medium, 2 high), z reduce flashing, w unused
+    highp vec4 uHdr;         // x scene output scale (1, or 1/8 on an 8-bit target), y tier (0 low, 1 medium, 2 high), z reduce flashing, w the ground's added wetness (a contract's rain)
     highp vec4 uSunDir;      // xyz toward the sun (unit), w its strength
     highp vec4 uSunColor;    // rgb linear, w shadow map texel size
     highp vec4 uAmbient;     // rgb linear times strength, w rim strength
