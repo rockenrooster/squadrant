@@ -138,6 +138,109 @@ void loadTuning(Tuning& t) {
     t.volatileDamage = hp(tun("affixes.1.onDeath.damage", 30));
     t.volatileTicks = ticks(tun("affixes.1.onDeath.telegraphSeconds", 0.5f));
     t.swiftQ8 = q8(tun("affixes.2.speedTimes", 1.5f));
+    t.regenQ16PerTick = rnd(double(tun("affixes.3.healSharePerSecond", 0.03f)) * 65536 / kTicksPerSecond);
+    t.regenAfterTicks = ticks(tun("affixes.3.afterUnhurtSeconds", 3));
+    t.shieldedQ8 = q8(tun("affixes.5.bubbleHealthShare", 0.3f));
+    t.shieldedReturnTicks = ticks(tun("affixes.5.returnsAfterSeconds", 6));
+    t.magneticRange = metres(tun("affixes.6.bendsBulletsMetres", 4));
+    t.frenziedBelowQ8 = q8(tun("affixes.7.belowHealthShare", 0.5f));
+    t.vampNeighbourRange = metres(tun("affixes.8.healsNeighboursMetres", 5));
+    t.giantScaleQ8 = q8(tun("affixes.9.scaleTimes", 1.6f));
+    t.phaseDist = metres(tun("affixes.10.blinkMetres", 5));
+    t.phaseTicks = ticks(tun("affixes.10.everySeconds", 4));
+    t.commandRange = metres(tun("affixes.11.auraMetres", 8));
+    t.commandQ8 = q8(tun("affixes.11.othersSpeedTimes", 1.3f));
+    t.bossLightsQ8 = q8(tun("sweep.bossLightsPerHealthFraction"));
+}
+
+// PLACEHOLDER (docs/PROGRESS.md, "Waiting on the planner"): the campaign's contracts the planner has not written yet are
+// made here from CONTENT 9's mission table and contract 1.1's shape, so the board can be played end to end. Every row the
+// planner adds to design/contracts.json replaces its generated twin. The same generator makes the Daily Contract (P8).
+void generateContract(const Content& c, int world, int number, ContractDef& k) {
+    // CONTENT 9: the twelve contracts of each world by mission type
+    static const char* kTable[10][12] = {
+        {"SW", "HO", "SW", "NE", "SA", "PD", "HA", "HU", "SW", "LC", "SV", "BO"}, {"SW", "RU", "HO", "HU", "SA", "PD", "NE", "HA", "RU", "LC", "SV", "BO"},
+        {"HA", "SW", "HO", "RU", "NE", "PD", "SA", "HU", "HO", "LC", "SV", "BO"}, {"BL", "SW", "NE", "BL", "HO", "PD", "HU", "SA", "BL", "LC", "SV", "BO"},
+        {"HO", "SW", "SA", "RU", "HU", "PD", "HA", "NE", "LC", "HO", "SV", "BO"}, {"RU", "HO", "SA", "SW", "HA", "PD", "NE", "HU", "RU", "LC", "SV", "BO"},
+        {"HU", "SW", "BL", "HO", "RU", "PD", "SA", "NE", "HA", "LC", "SV", "BO"}, {"SW", "HA", "HU", "BL", "SA", "PD", "RU", "HO", "NE", "LC", "SV", "BO"},
+        {"NE", "SW", "HO", "NE", "BL", "PD", "HU", "RU", "SA", "LC", "SV", "BO"}, {"SW", "HO", "RU", "SA", "HU", "PD", "BL", "HA", "NE", "LC", "SV", "BO"}};
+    const char* code = kTable[clampv(world, 1, 10) - 1][clampv(number, 1, 12) - 1];
+    k = ContractDef{};
+    std::snprintf(k.id, sizeof k.id, "%d.%d", world, number);
+    k.world = world;
+    k.number = number;
+    k.index = (world - 1) * 12 + number;
+    k.generated = 1;
+    // PLACEHOLDER: with six weapons (at most x2.77 by level, x1.35 by rarity) the planner's curve (health x26.7 at 120) cannot
+    // be met; generated contracts read the curve at 0.4 of their index until the planner's weapons and rows arrive.
+    k.scaleIndex = 1 + ((world - 1) * 12 + number - 1) * 3 / 10;
+    k.arena = 0;
+    k.kitPrimary = k.kitHeavy = -1;
+    k.kitGadget = k.kitSuit = 0;
+    // the rules this build has; the rest run as their nearest (NE as HUNT, SA and HA as HOLD, RU as LAST CALL, BL as SWEEP)
+    struct Map {
+        const char* code;
+        Mission m;
+    };
+    static const Map kMap[] = {{"SW", Mission::Sweep}, {"HO", Mission::Hold}, {"HU", Mission::Hunt}, {"LC", Mission::LastCall},
+                               {"PD", Mission::Payday}, {"SV", Mission::Boss}, {"BO", Mission::Boss}, {"NE", Mission::Hunt},
+                               {"SA", Mission::Hold}, {"HA", Mission::Hold}, {"RU", Mission::LastCall}, {"BL", Mission::Sweep}};
+    k.type = Mission::Sweep;
+    for (const Map& m : kMap)
+        if (!std::strcmp(m.code, code)) k.type = m.m;
+    const double grow = 1.0 + 0.008 * (k.index - 1);
+    k.parTicks = ticks(float(180 + 8 * number + 12 * (world - 1)));
+    k.sweepsForStar = 2 + (world - 1) * 4 / 9;
+    k.objectiveTicks = ticks(k.type == Mission::Payday ? 75.0f : (k.type == Mission::LastCall ? 150.0f + 6 * world : 110.0f + 5 * world));
+    k.marks = 3 + world / 3;
+    // par by the mission's own clock (the bake's window is 0.8 to 1.3 of it)
+    if (k.type == Mission::Hunt) k.parTicks = ticks(float(25 * k.marks + 5));
+    if (k.type == Mission::Payday) k.parTicks = ticks(80.0f);
+    if (k.type == Mission::LastCall) k.parTicks = k.objectiveTicks + ticks(15.0f);
+    if (k.type == Mission::Hold) k.parTicks = rnd(double(k.objectiveTicks) * 2.0);
+    if (k.type == Mission::Boss) k.parTicks = ticks(float(95 + 5 * world));
+    // the world's fauna: this build has world 1's five; a world's first four contracts bring them in one or two at a time
+    const int skitter = enemyIndex(c, "skitter"), spitter = enemyIndex(c, "spitter"), burster = enemyIndex(c, "burster"),
+              hopper = enemyIndex(c, "hopper"), maul = enemyIndex(c, "maul");
+    const int kinds = world == 1 ? minv(number + 1, 5) : 5;
+    k.bossKind = (k.type == Mission::Boss) ? maul : -1;
+    k.bossAffixes = number == 11 ? u16(kGiant | kCommanding) : u16(kGiant | kArmoured);  // the supervisor of CONTENT 3.11; the boss a stand-in
+    const int waves = k.type == Mission::Payday ? 1 : (3 + (world >= 4) + (number >= 7));
+    k.waveCount = waves;
+    for (int w = 0; w < waves; ++w) {
+        WaveDef& wd = k.waves[w];
+        wd = WaveDef{};
+        wd.crate = w == 1 ? CrateKind::HeavyAmmo : (w == 2 ? CrateKind::Powerup : CrateKind::None);
+        const bool siege = k.type == Mission::LastCall || k.type == Mission::Hold;
+        const Shape shapes[3] = {siege ? Shape::Siege : Shape::Trickle, siege ? Shape::Siege : Shape::Build, Shape::Peak};
+        const i32 secs[3] = {10, 26, 14};
+        const double budgets[3] = {14, 70, 60};
+        wd.beatCount = k.type == Mission::Payday ? 1 : 3;
+        for (int b = 0; b < wd.beatCount; ++b) {
+            BeatDef& bd = wd.beats[b];
+            bd = BeatDef{};
+            bd.shape = k.type == Mission::Payday ? Shape::Trickle : shapes[b];
+            bd.ticks = ticks(float(k.type == Mission::Payday ? 75 : secs[b] + 2 * w));
+            bd.budget2 = rnd(2.0 * budgets[b] * (1.0 + 0.25 * w) * grow * (k.type == Mission::Payday ? 0.4 : 1.0));
+            bd.fromMask = (b == 0 && w == 2 && k.type == Mission::Sweep) ? u8(1 | 4) : u8(15);
+            if (b == 0 && w == 2 && k.type == Mission::Sweep) bd.shape = Shape::Ambush;
+            auto add = [&](int kind, i32 weight) {
+                if (kind >= 0 && bd.mixCount < kMaxMix) bd.mix[bd.mixCount++] = {kind, weight};
+            };
+            add(skitter, 6);
+            if (kinds >= 2) add(spitter, 2);
+            if (kinds >= 3) add(burster, 2);
+            if (kinds >= 4) add(hopper, 2);
+            if (bd.shape == Shape::Peak && k.index >= 3) {
+                bd.elites[bd.eliteCount++] = {skitter, 1 + (k.index >= 30) + (k.index >= 70)};
+                bd.eliteAffixes = u16(1 << (k.index % 12));
+            }
+            if (bd.shape == Shape::Peak && w == waves - 1 && kinds >= 5 && maul >= 0 && k.type != Mission::Boss) {
+                add(maul, 3);
+                bd.exactly[bd.exactCount++] = {maul, 1 + (k.index >= 40)};
+            }
+        }
+    }
 }
 
 Telegraph tele(const char* base) {
@@ -295,6 +398,12 @@ void loadContract(const Content& c, int i, ContractDef& k) {
     for (int a = 0; a < c.arenaCount; ++a)
         if (arena && !std::strcmp(c.arenas[a].id, arena)) k.arena = a;
     k.parTicks = ticks(tunf(240, "contracts.%d.par", i));
+    k.bossKind = -1;
+    k.bossAffixes = 0;
+    k.marks = rnd(tunf(3, "contracts.%d.marks", i));
+    k.objectiveTicks = ticks(tunf(120, "contracts.%d.objectiveSeconds", i));
+    k.generated = 0;
+    k.scaleIndex = k.index;
     k.sweepsForStar = rnd(tunf(2, "contracts.%d.sweepsForStar", i));
     k.kitPrimary = weaponIndex(c, textf("contracts.%d.kit.primary", i));
     k.kitHeavy = weaponIndex(c, textf("contracts.%d.kit.heavy", i));
@@ -478,6 +587,16 @@ bool loadContent(const Pack& pack, Content& c) {
     c.contractCount = 0;
     while (c.contractCount < kMaxContracts && textf("contracts.%d.id", c.contractCount))
         loadContract(c, c.contractCount, c.contracts[c.contractCount]), ++c.contractCount;
+    // the planner's rows first; the rest of the 120 generated (PLACEHOLDER, see generateContract)
+    const int written = c.contractCount;
+    for (int w = 1; w <= 10; ++w)
+        for (int n = 1; n <= 12 && c.contractCount < kMaxContracts; ++n) {
+            char id[8];
+            std::snprintf(id, sizeof id, "%d.%d", w, n);
+            bool have = false;
+            for (int i = 0; i < written; ++i) have |= !std::strcmp(c.contracts[i].id, id);
+            if (!have) generateContract(c, w, n, c.contracts[c.contractCount++]);
+        }
     if (!c.weaponCount || !c.enemyCount || !c.heroCount || !c.contractCount || !c.arenaCount || !c.suitCount || !c.gadgetCount) {
         SQ_ERR("content: a table is empty");
         g_ok = false;

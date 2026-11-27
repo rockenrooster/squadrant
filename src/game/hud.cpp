@@ -47,11 +47,13 @@ Rect Game::buttonRect(int i) const {
     const V2 c{float(L.w) - L.safe.right - L.px(70), L.bottom() - L.px(70)};
     const float r = L.px(150);
     const float a = (100.0f + 32.0f * float(i)) * kPi / 180.0f;
-    return {c.x + std::cos(a) * r - s * 0.5f, c.y - std::sin(a) * r - s * 0.5f, s, s};
+    Rect out{c.x + std::cos(a) * r - s * 0.5f, c.y - std::sin(a) * r - s * 0.5f, s, s};
+    if (save_.leftHanded) out.x = float(L.w) - out.x - s;  // the left-handed layout mirrors it
+    return out;
 }
 
 void Game::drawSticks() {
-    const float radius = layout_.px(stickRadiusDp_);
+    const float radius = layout_.px(stickRadiusDp_ * float(save_.stickPct) / 100.0f);
     const Stick* sticks[2] = {&move_, &aim_};
     for (int i = 0; i < 2; ++i) {
         const Stick& s = *sticks[i];
@@ -151,7 +153,7 @@ void Game::drawHud() {
     st.top = st.bottom = hexLinear(step > 0 ? kAccent : kMuted);
     font.draw(hudLines_, rx, L.top() + L.px(58), st, line, TextAlign::Right);
     ui_.note({rx - L.px(130), L.top() + L.px(8), L.px(130), L.px(56)}, "#pay");
-    if (ui_.button("II", hudPauseRect(L), Ui::kRound)) toScreen(Screen::Title);
+    if (ui_.button("II", hudPauseRect(L), Ui::kRound)) toScreen(Screen::Pause);
     // ---- bottom centre: the weapon, its level, heat or ammunition
     const WeaponState& ws = me.slots[me.active];
     if (ws.def >= 0) {
@@ -263,67 +265,6 @@ void Game::drawHud() {
         st.top = st.bottom = hexLinear(kPaper);
         font.draw(hudLines_, L.safe.left + L.px(12), L.top() + L.px(78), st, line);
     }
-}
-
-void Game::drawTitle() {
-    const Layout& L = layout_;
-    const VectorFont& font = renderer_.font();
-    TextStyle st;
-    st.cap = L.px(54);
-    st.top = hexLinear(kAccent) * 1.4f;
-    st.bottom = hexLinear(kAccent);
-    const float cx = float(L.w) * 0.5f;
-    font.draw(hudLines_, cx, L.top() + float(L.h) * 0.30f, st, "SQUADRANT", TextAlign::Center);
-    // the quadrant mark (ART_DIRECTION 8.4): a ring cut in four, a quarter in each seat colour
-    const V2 c{cx, L.top() + float(L.h) * 0.30f + L.px(60)};
-    for (int q = 0; q < 4; ++q) {
-        const float mid = kPi * 0.5f - float(q) * kPi * 0.5f;
-        arc(hudLines_, c, L.px(26), mid - kPi * 0.25f + 0.1f, mid + kPi * 0.25f - 0.1f, L.px(4), seat_[q] * 1.6f);
-    }
-    const float bw = L.px(240), bh = L.px(64);
-    const float by = float(L.h) * 0.66f;
-    if (ui_.button("PLAY", {cx - bw * 0.5f, by, bw, bh}, Ui::kPrimary)) {
-        mixer_.post(mixer_.eventIndex("ui_confirm"));
-        startContract(0);
-    }
-    if (!platform::isWeb() && ui_.button("QUIT", {cx - bw * 0.5f, by + bh + L.px(16), bw, L.px(52)})) quit_ = true;
-    ui_.text(SQ_VERSION, float(L.w) - L.safe.right - L.px(12), L.bottom() - L.px(14), 12, kMuted, Align::Right);
-}
-
-void Game::drawResults() {
-    const Layout& L = layout_;
-    const Player& me = g_world.player(localSeat_);
-    const bool won = g_world.phase() == Phase::Done;
-    const float cx = float(L.w) * 0.5f;
-    const float pw = L.px(420), ph = L.px(300), py = float(L.h) * 0.5f;
-    uiBatch_.rect(cx, py, pw, ph, L.px(10), rgba(kPaper, 245), rgba(won ? kAccent : kDangerHex, 255), L.px(3));
-    uiBatch_.text(g_world.contract().id, cx, py - ph * 0.5f + L.px(40), L.px(34), rgba(won ? kInk : 0xB0141E), rgba(kInk, 0), 0, Align::Center);
-    // the pay (GAME_DESIGN 9): the contract's base pay, the scrap picked up; a failed contract pays 25%
-    const float basePay = tun("economy.basePay") * (1.0f + tun("economy.payPerContract") * float(g_world.contract().index));
-    const long long pay = (long long)((won ? basePay : 0) + float(me.scrap)) * (won ? 1 : 1);
-    const long long paid = won ? pay : (long long)(float(pay) * tun("economy.failedPayShare"));
-    int stars = 0;
-    bool bled = false;
-    for (int s = 0; s < players_; ++s) bled |= g_world.player(s).state == PState::BledOut;
-    stars += won;
-    stars += won && !bled;
-    stars += won && g_world.sweeps() >= g_world.contract().sweepsForStar;
-    char line[64];
-    const float lx = cx - pw * 0.5f + L.px(30);
-    std::snprintf(line, sizeof line, "SWEEPS %d", g_world.sweeps());
-    uiBatch_.text(line, lx, py - L.px(48), L.px(20), rgba(kInk), rgba(kInk, 0), 0, Align::Left);
-    std::snprintf(line, sizeof line, "KILLS %d", me.kills);
-    uiBatch_.text(line, lx, py - L.px(16), L.px(20), rgba(kInk), rgba(kInk, 0), 0, Align::Left);
-    char money[24];
-    formatThousands(paid, money, sizeof money);
-    std::snprintf(line, sizeof line, "PAY %s", money);
-    uiBatch_.text(line, lx, py + L.px(26), L.px(28), rgba(kInk), rgba(kInk, 0), 0, Align::Left);
-    for (int k = 0; k < 3; ++k)
-        uiBatch_.star(cx + pw * 0.5f - L.px(110) + L.px(36) * float(k), py - L.px(30), L.px(14), rgba(k < stars ? kGoldHex : 0xC8C2B0, 255),
-                      rgba(kInk, 255), L.px(1.5f));
-    const float bw = L.px(200), bh = L.px(56);
-    if (ui_.button("AGAIN", {cx - bw - L.px(8), py + ph * 0.5f - bh - L.px(18), bw, bh}, Ui::kPrimary)) startContract(contract_);
-    if (ui_.button("TITLE", {cx + L.px(8), py + ph * 0.5f - bh - L.px(18), bw, bh})) toScreen(Screen::Title);
 }
 
 }  // namespace sq

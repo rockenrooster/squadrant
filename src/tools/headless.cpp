@@ -30,6 +30,8 @@ const char* arg(int argc, char** argv, const char* name, const char* fallback) {
     return fallback;
 }
 
+int g_level = 1;  // --level N, or 0 for auto
+
 struct Run {
     bool finished = false;
     int ticks = 0, downs = 0, bledOut = 0, sweeps = 0, peakAlive = 0, kills = 0;
@@ -48,6 +50,14 @@ Run play(const Content& c, int contract, int players, BotPolicy policy, u64 seed
     cfg.rank = rank;
     cfg.tier = tier;
     for (int s = 0; s < 4; ++s) cfg.hero[s] = s % c.heroCount;
+    // --level: the two guns' level (auto: what spending the pay on them buys by this contract, GAME_DESIGN 9)
+    if (g_level != 1) {
+        const int idx = c.contracts[contract].index;
+        const int L = g_level > 0 ? g_level : clampv(1 + (idx - 1) * 9 / 100, 1, 10);
+        double q = 256;
+        for (int k = 1; k < L; ++k) q *= 1.12;
+        for (int s = 0; s < 4; ++s) cfg.weaponDamageQ8[s][0] = cfg.weaponDamageQ8[s][1] = i32(q);
+    }
     w.init(cfg);
     Bot bots[4];
     for (int s = 0; s < players; ++s) bots[s].init(s, policy, seed);
@@ -105,6 +115,8 @@ int main(int argc, char** argv) {
     const int players = clampv(std::atoi(arg(argc, argv, "--players", "1")), 1, 4);
     const int rank = std::atoi(arg(argc, argv, "--rank", "0"));
     const int maxTicks = 60 * 60 * 15;
+    const char* lv = arg(argc, argv, "--level", "1");
+    g_level = !std::strcmp(lv, "auto") ? 0 : std::atoi(lv);
 
     if (!std::strcmp(mode, "bake")) {
         const int seeds = maxv(1, std::atoi(arg(argc, argv, "--seeds", "10")));
@@ -126,6 +138,35 @@ int main(int argc, char** argv) {
                     "\"meanSeconds\":%.1f,\"par\":%.0f,\"timeVsPar\":%.2f,\"sweeps\":%.1f,\"downs\":%.1f,\"bledOut\":%d,\"peakAlive\":%d}\n",
                     c.contracts[contract].id, pol, players, seeds, done, secs / seeds, par, secs / seeds / par, double(sweeps) / seeds,
                     double(downs) / seeds, bled, peak);
+        return 0;
+    }
+    if (!std::strcmp(mode, "campaign")) {
+        // every contract with the policy over a few seeds: one line each, then the totals (P7, P8's bake table)
+        const int seeds = maxv(1, std::atoi(arg(argc, argv, "--seeds", "2")));
+        const char* only = arg(argc, argv, "--world", "");
+        int done = 0, runs = 0, outside = 0;
+        static const char* kTypes[] = {"SW", "HO", "HA", "HU", "NE", "SA", "BL", "RU", "LC", "BO", "PD"};
+        for (int k = 0; k < c.contractCount; ++k) {
+            const ContractDef& cd = c.contracts[k];
+            if (only[0] && cd.world != std::atoi(only)) continue;
+            int fin = 0;
+            double secs = 0;
+            int downs = 0;
+            for (int s = 0; s < seeds; ++s) {
+                const Run r = play(c, k, players, policy, u64(2000 + s), rank, maxTicks, 2, nullptr, 0);
+                fin += r.finished;
+                secs += r.ticks / 60.0;
+                downs += r.downs;
+            }
+            const double ratio = secs / seeds / (cd.parTicks / 60.0);
+            const bool in = fin == seeds && ratio >= 0.8 && ratio <= 1.3;
+            outside += !in;
+            done += fin;
+            runs += seeds;
+            std::printf("  %-5s %s %d/%d  %.0f s (par %.0f, x%.2f)  downs %.1f%s\n", cd.id, kTypes[int(cd.type)], fin, seeds, secs / seeds,
+                        cd.parTicks / 60.0, ratio, double(downs) / seeds, in ? "" : "  OUTSIDE");
+        }
+        std::printf("SQSIM {\"mode\":\"campaign\",\"policy\":\"%s\",\"runs\":%d,\"finished\":%d,\"outsideWindow\":%d}\n", pol, runs, done, outside);
         return 0;
     }
     if (!std::strcmp(mode, "determinism") || !std::strcmp(mode, "hash")) {

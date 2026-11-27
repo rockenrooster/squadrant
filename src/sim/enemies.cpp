@@ -18,9 +18,9 @@ i32 growthQ8(i32 factorQ16, int steps) {
 
 i32 World::healthScaleQ8() const {
     const i32 rankQ8 = cfg_.rank == 1 ? 346 : (cfg_.rank == 2 ? 461 : 256);  // Hazard +35%, Hellpay +80%
-    return i32(i64(growthQ8(c_->t.healthGrowthQ16, k_->index - 1)) * rankQ8 / 256);
+    return i32(i64(growthQ8(c_->t.healthGrowthQ16, k_->scaleIndex - 1)) * rankQ8 / 256);
 }
-i32 World::damageScaleQ8() const { return growthQ8(c_->t.damageGrowthQ16, k_->index - 1); }
+i32 World::damageScaleQ8() const { return growthQ8(c_->t.damageGrowthQ16, k_->scaleIndex - 1); }
 i32 World::seatScaleQ8() const { return c_->t.threatScaleQ8[clampv(cfg_.players, 1, 4) - 1]; }
 
 // ---------------------------------------------------------------------------------------------------------------- flow fields
@@ -32,6 +32,7 @@ void World::buildFlow(int field) {
     const Player& p = p_[field < cfg_.players ? field : 0];
     i32 tx = p.x, ty = p.y;
     if (field >= cfg_.players || p.state == PState::Out) tx = ax_, ty = ay_;
+    if (field == kMaxPlayers && hasBeacon()) tx = beaconX_, ty = beaconY_;
     const int cx = clampv(int((tx - flowX0_) / kCell), 0, kFlowW - 1), cy = clampv(int((ty - flowY0_) / kCell), 0, kFlowH - 1);
     int head = 0, tail = 0;
     f[cy * kFlowW + cx] = 0;
@@ -150,7 +151,7 @@ int World::spawnEnemy(int kind, i32 x, i32 y, u16 affixes, bool elite, u8 arriva
         e.affixes = affixes;
         e.elite = elite;
         e.scaleQ8 = d.scaleLoQ8 + (d.scaleHiQ8 > d.scaleLoQ8 ? e.rng.range(0, d.scaleHiQ8 - d.scaleLoQ8) : 0);
-        if (affixes & kGiant) e.scaleQ8 = e.scaleQ8 * 410 / 256;
+        if (affixes & kGiant) e.scaleQ8 = e.scaleQ8 * c_->t.giantScaleQ8 / 256;
         i32 hp = i32(i64(d.health) * healthScaleQ8() / 256);
         if (d.healthBar || elite) hp = i32(i64(hp) * c_->t.bossHealthQ8[clampv(cfg_.players, 1, 4) - 1] / 256);
         if (elite) hp = i32(i64(hp) * c_->t.eliteHealthQ8 / 256);
@@ -160,6 +161,10 @@ int World::spawnEnemy(int kind, i32 x, i32 y, u16 affixes, bool elite, u8 arriva
         if (affixes & kSwift) e.speed = e.speed * c_->t.swiftQ8 / 256;
         e.radius = i32(i64(d.radius) * e.scaleQ8 / 256);
         e.damageQ8 = damageScaleQ8();
+        e.bubble = (affixes & kShielded) ? e.maxHealth * c_->t.shieldedQ8 / 256 : 0;
+        e.hurtTick = tick_;
+        e.blinkCd = c_->t.phaseTicks;
+        e.lastTenth = 10;
         e.target = nearestPlayer(x, y);
         if (e.target < 0) e.target = 0;
         e.yaw = atan2A(p_[e.target].y - y, p_[e.target].x - x);
@@ -183,6 +188,14 @@ void World::killEnemy(int i, int seat, i32 pushX, i32 pushY, bool lights) {
     emit({Ev::Kill, u8(seat < 0 ? 255 : seat), u8((e.elite ? 1 : 0) | (swelled ? 2 : 0)), u8(e.kind), x, y, pushX, pushY, e.scaleQ8,
           e.yaw, u16(i)});
     if (lights) lightQuadrant(x, y, seat);
+    if (e.mark == 1) ++marksKilled_;
+    if (e.mark == 2) bossDead_ = true;
+    if (e.affixes & kSplitting)  // dies into three ordinary ones
+        for (int k = 0; k < 3; ++k) {
+            const u16 a = u16(k * 21845 + i32(e.yaw));
+            const int j = spawnEnemy(e.kind, x + dirX(a, kOne), y + dirY(a, kOne), 0, false, 1);
+            if (j >= 0) e_[j].timer = 1;
+        }
     if (seat >= 0 && seat < cfg_.players) {
         Player& p = p_[seat];
         ++p.kills;
@@ -242,6 +255,8 @@ void World::tickEnemies() {
         spawnEnemy(pd.kind, pd.x, pd.y, pd.affixes, pd.elite, pd.arrival);
         pend_[k] = pend_[--pendCount_];
     }
+    commanders_ = false;
+    for (const Enemy& e : e_) commanders_ |= e.state != EState::Dead && (e.affixes & kCommanding);
     for (int i = 0; i < kMaxEnemies; ++i) {
         Enemy& e = e_[i];
         if (e.state == EState::Dead) continue;
@@ -294,8 +309,10 @@ void World::tickEnemy(int i, bool think) {
         pushOut(e.x, e.y, e.radius);
         return;
     }
+    tickAffixes(i);
+    const bool frenzied = (e.affixes & kFrenzied) && e.health * 256LL < i64(e.maxHealth) * c_->t.frenziedBelowQ8;
     for (i32& cd : e.cooldown)
-        if (cd > 0) --cd;
+        if (cd > 0) cd -= frenzied ? 2 : 1;
     if (e.moveCd > 0) --e.moveCd;
     if (think || e.target >= cfg_.players || p_[e.target].state != PState::Standing) {
         const int t = nearestPlayer(e.x, e.y);
@@ -303,6 +320,8 @@ void World::tickEnemy(int i, bool think) {
     }
     const Player& tp = p_[e.target];
     const bool hasTarget = tp.state == PState::Standing && !(tp.otTicks > 0 && c_->heroes[tp.hero].overtime == OvertimeKind::DeadAir);
+    const bool forBeacon = hasBeacon() && (i % 3) == 0;  // HOLD: some go for the beacon, not for you
+    const int field = forBeacon ? kMaxPlayers : e.target;
     const i32 dx = tp.x - e.x, dy = tp.y - e.y;
     const i32 dist = length(dx, dy);
     const u16 toTarget = atan2A(dy, dx);
@@ -400,15 +419,21 @@ void World::tickEnemy(int i, bool think) {
         }
     }
 
-    // movement verbs
+    // movement verbs (Commanding: ordinary ones within 8 m of a commander are faster)
     i32 speed = e.speed;
+    if (commanders_ && !(e.affixes & kCommanding))
+        for (const Enemy& o : e_)
+            if (o.state != EState::Dead && (o.affixes & kCommanding) && within(o.x, o.y, e.x, e.y, c_->t.commandRange)) {
+                speed = speed * c_->t.commandQ8 / 256;
+                break;
+            }
     u16 dir = toTarget;
     bool move = true;
     switch (d.move) {
         case Move::KeepRange: {
             if (dist > d.keepRange + d.keepBand) {
                 bool ok = false;
-                const u16 f = flowDir(e.target, e.x, e.y, ok);
+                const u16 f = flowDir(field, e.x, e.y, ok);
                 if (ok) dir = f;
             } else if (dist < d.keepRange - d.keepBand) {
                 dir = u16(toTarget + 32768);
@@ -445,7 +470,16 @@ void World::tickEnemy(int i, bool think) {
             [[fallthrough]];
         }
         default: {
-            // chase: the target's flow field, straight at it when close
+            // chase: the target's flow field, straight at it when close; the beacon's for those that go for it
+            if (forBeacon) {
+                const i32 bd = length(beaconX_ - e.x, beaconY_ - e.y);
+                bool ok = false;
+                const u16 f = flowDir(field, e.x, e.y, ok);
+                dir = bd > kOne * 3 && ok ? f : atan2A(beaconY_ - e.y, beaconX_ - e.x);
+                if (bd <= kOne * 2) move = false;
+                if (dist < kOne * 4) dir = toTarget, move = dist > e.radius + c_->t.heroRadius + kOne / 8;
+                break;
+            }
             if (dist > kOne * 3) {
                 bool ok = false;
                 const u16 f = flowDir(e.target, e.x, e.y, ok);
@@ -469,7 +503,19 @@ void World::enemyAttack(int i) {
     Enemy& e = e_[i];
     const EnemyDef& d = c_->enemies[e.kind];
     const AttackDef& a = d.attacks[e.attack];
-    const i32 dmg = i32(i64(a.damage) * e.damageQ8 / 256);
+    i32 dmg = i32(i64(a.damage) * e.damageQ8 / 256);
+    if (commanders_ && !(e.affixes & kCommanding))
+        for (const Enemy& o : e_)
+            if (o.state != EState::Dead && (o.affixes & kCommanding) && within(o.x, o.y, e.x, e.y, c_->t.commandRange)) {
+                dmg = dmg * c_->t.commandQ8 / 256;
+                break;
+            }
+    if (e.affixes & kVampiric) {  // heals by the damage it does, and its neighbours by half
+        e.health = minv(e.maxHealth, e.health + dmg);
+        for (Enemy& o : e_)
+            if (&o != &e && o.state != EState::Dead && within(o.x, o.y, e.x, e.y, c_->t.vampNeighbourRange))
+                o.health = minv(o.maxHealth, o.health + dmg / 2);
+    }
     e.cooldown[e.attack] = a.cooldown;
     e.state = EState::Attacking;
     e.timer = 12;

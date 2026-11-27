@@ -57,12 +57,17 @@ void World::init(const WorldConfig& cfg) {
         p.aim = p.body = 16384;  // up the screen
         p.dashCharges = t.dashCharges;
         p.claims = cfg.players == 1 ? t.insuranceClaims : 0;
-        const int prim = cfg.primary[s] >= 0 ? cfg.primary[s] : k_->kitPrimary;
-        const int heavy = cfg.heavy[s] >= 0 ? cfg.heavy[s] : k_->kitHeavy;
+        int prim = cfg.primary[s] >= 0 ? cfg.primary[s] : k_->kitPrimary;
+        int heavy = cfg.heavy[s] >= 0 ? cfg.heavy[s] : k_->kitHeavy;
+        for (int w = 0; w < c_->weaponCount && (prim < 0 || heavy < 0); ++w) {  // no kit named: the first of each slot
+            if (prim < 0 && !c_->weapons[w].heavy) prim = w;
+            if (heavy < 0 && c_->weapons[w].heavy) heavy = w;
+        }
         p.slots[0].def = prim;
         p.slots[1].def = heavy;
         if (heavy >= 0) p.slots[1].ammo = c_->weapons[heavy].ammo;
     }
+    startMission();
     anchor();
     // the flow fields' grid: the arena's rectangle in 0.5 m cells, blockers marked solid
     flowX0_ = -a_->sizeX / 2;
@@ -73,7 +78,7 @@ void World::init(const WorldConfig& cfg) {
             const bool out = x > a_->sizeX / 2 - kOne || y > a_->sizeY / 2 - kOne || x < -a_->sizeX / 2 + kOne || y < -a_->sizeY / 2 + kOne;
             solid_[cy * kFlowW + cx] = out || blocked(x, y, kOne / 4) ? 1 : 0;
         }
-    for (int f = 0; f < kMaxPlayers; ++f) buildFlow(f);
+    for (int f = 0; f < kFields; ++f) buildFlow(f);
     flowNext_ = 0;
     emit({Ev::Drop, 255, 0, 0, a_->podX, a_->podY});
 }
@@ -110,8 +115,12 @@ void World::tick(const Input* inputs) {
     ++fightTicks_;
     tickContract();
     // the flow field of one seat a tick, in rotation (TECH_SPEC 3.3)
-    buildFlow(flowNext_);
-    flowNext_ = (flowNext_ + 1) % maxv(1, cfg_.players);
+    {
+        const int nf = cfg_.players + (hasBeacon() ? 1 : 0);
+        const int f = flowNext_ % maxv(1, nf);
+        buildFlow(f < cfg_.players ? f : kMaxPlayers);
+        flowNext_ = (flowNext_ + 1) % maxv(1, nf);
+    }
     tickEnemies();
     tickPlayers();
     tickProjectiles();
@@ -121,6 +130,10 @@ void World::tick(const Input* inputs) {
 }
 
 void World::anchor() {
+    if (hasBeacon()) {  // HOLD: the quadrants are the beacon's
+        ax_ = beaconX_, ay_ = beaconY_;
+        return;
+    }
     i64 sx = 0, sy = 0;
     int n = 0;
     for (int s = 0; s < cfg_.players; ++s)
@@ -491,7 +504,9 @@ void World::tickPickups() {
                     const i32 cx = p.x, cy = p.y;
                     const CrateKind ck = p.crate;
                     p.kind = PickKind::None;
-                    if (ck == CrateKind::Powerup && c_->powerupCount > 0) {
+                    if (ck == CrateKind::Scrap) {
+                        giveScrap(-1, 20 + 4 * k_->index, cx, cy);
+                    } else if (ck == CrateKind::Powerup && c_->powerupCount > 0) {
                         dropPickup(PickKind::Powerup, cx, cy, 0, dropRng_.range(0, c_->powerupCount - 1), CrateKind::None, 255);
                     } else {
                         for (int o = 0; o < cfg_.players; ++o)
@@ -562,11 +577,13 @@ void World::tickSweep() {
 void World::tickContract() {
     tickDirector();
     if (phase_ == Phase::Breather && --breather_ <= 0) phase_ = Phase::Fight;
+    tickMission();
+    if (phase_ == Phase::Done) return;
     // SWEEP: the last enemy of the last wave dies
     if (waveDone_ && alive_ == 0 && pendCount_ == 0) {
         const WaveDef& w = k_->waves[wave_];
         if (w.crate != CrateKind::None) dropPickup(PickKind::Crate, ax_ + kOne * 3, ay_ + kOne * 2, 0, -1, w.crate, 255);
-        if (wave_ + 1 >= k_->waveCount && !cfg_.endless) {
+        if (wave_ + 1 >= k_->waveCount && !cfg_.endless && k_->type == Mission::Sweep) {
             phase_ = Phase::Done;
             emit({Ev::End, 255, 1, 0});
             return;

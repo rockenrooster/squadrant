@@ -85,6 +85,12 @@ if (mode === 'boot') {
   console.log('frames a second:', await fps());
   await shot('boot');
   for (const l of logs) if (/EXCEPTION|error|stopped|renderer:|GL:|frame /i.test(l)) console.log(l);
+} else if (mode === 'hash') {
+  // TECH_SPEC 3.5: the simulation's hash after 3600 ticks must match the desktop's (squadrant_headless --sim hash)
+  logs.length = 0;
+  await send('Page.navigate', { url: base + '?args=' + encodeURIComponent('--silent --scenario sim_hash') });
+  await waitLog(/sim_hash [0-9a-f]{16}/, 60000);
+  for (const l of logs) if (/sim_hash|EXCEPTION|error/i.test(l)) console.log(l);
 } else if (mode === 'horde') {
   // P1's scripted bench_horde in the browser at the phone size: frames a second after a warm-up, a picture, no error.
   console.log('started:', await load('--silent --scenario bench_horde --warmup 600 --seconds 600' + (process.argv[5] ? ' ' + process.argv[5] : '')));

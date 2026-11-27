@@ -36,7 +36,6 @@ struct EnemyView {
 };
 WeaponView g_wv[kMaxWeapons];
 EnemyView g_evw[kMaxEnemyKinds];
-int g_powerupMesh = -1;
 
 enum SoundId {
     sHitFlesh, sHitShell, sHitArmour, sHitShield, sDeathSmall, sDeathMedium, sDeathLarge, sDeathCrowd, sExplSmall, sExplMedium,
@@ -87,7 +86,7 @@ void Game::shake(float amount, V3 at) {
 }
 
 void Game::haptic(float strength) {
-    if (strength <= 0.01f) return;
+    if (strength <= 0.01f || !save_.haptics) return;
     platform::haptic(strength < 0.35f ? 0 : (strength < 0.75f ? 1 : 2));
     ++hapticsSent_;
 }
@@ -130,7 +129,6 @@ void Game::resetView() {
         v.goo = tunf(1, "enemies.%d.gooScale", i);
         v.shake = tunf(0, "enemies.%d.shake", i);
     }
-    g_powerupMesh = scene_.meshIndex("powerup");
     for (int s = 0; s < sCount; ++s) ev_[s] = mixer_.eventIndex(kSoundNames[s]);
 }
 
@@ -635,7 +633,7 @@ void Game::drawZones() {
 void Game::viewFrame(float dt, float alpha) {
     V3 eye, target;
     M4 view, proj;
-    if (screen_ == Screen::Fight || screen_ == Screen::Results) {
+    if (worldActive_) {
         syncActors(alpha);
         // the fire streams: a burner's puffs and light each frame it fires
         for (int s = 0; s < players_; ++s) {
@@ -654,11 +652,11 @@ void Game::viewFrame(float dt, float alpha) {
     camera(eye, target, view, proj);
     fx_.update(dt, target);
     scene_.update(dt);
-    if (screen_ == Screen::Fight || screen_ == Screen::Results) drawZones();
+    if (worldActive_) drawZones();
     fx_.weather(tier_ == 0 ? 60 : 160, V3{0.85f, 1.0f, 0.6f});  // PLACEHOLDER: the spores' colour (look.json has none)
     fx_.build(fixedLights_, fixedLightCount_);
     // the camera follows the local hero, 2.5 m ahead toward the aim; shake decays
-    if (screen_ == Screen::Fight || screen_ == Screen::Results) {
+    if (worldActive_) {
         const Player& me = g_world.player(localSeat_);
         const V3 want = simPos(me.x, me.y, targetZ_) + V3{std::cos(angleRad(me.aim)), std::sin(angleRad(me.aim)), 0} * lookAhead_;
         if (!camInit_) camTarget_ = want, camInit_ = true;
@@ -668,7 +666,7 @@ void Game::viewFrame(float dt, float alpha) {
         camTarget_ = {0.0f, 0.9f, targetZ_};
     }
     shakeAmt_ = maxv(0.0f, shakeAmt_ - dt * 2.5f);
-    const float m = shakeAmt_ * 0.35f;
+    const float m = shakeAmt_ * 0.35f * float(save_.shakePct) / 100.0f;
     shake_ = {rng_.range(-m, m), rng_.range(-m, m), 0};
     for (auto& s : shock_) {
         if (s[3] <= 0) continue;

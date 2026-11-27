@@ -87,6 +87,11 @@ struct Enemy {
     int lastHitBy = -1;
     u8 swelled = 0;
     u8 chargeHits = 0;
+    u8 mark = 0;                  // HUNT's mark, the boss
+    i32 bubble = 0, bubbleWait = 0;  // Shielded
+    u32 hurtTick = 0;             // Regenerating waits for quiet
+    i32 blinkCd = 0;              // Phasing
+    i32 lastTenth = 10;           // a boss lights its quadrant each tenth it loses
     SimRng rng;
 };
 
@@ -140,7 +145,7 @@ struct Pickup {
 enum class Ev : u8 {
     Shot, StreamOn, StreamOff, Hit, Kill, Spawn, Arrive, TeleStart, Attack, Explosion, Pool, Sweep, Lit, Pickup, Powerup, HeroHurt,
     HeroDown, Revive, Dash, Gadget, Overtime, OvertimeHit, Wave, Crate, End, ShieldBreak, ShieldBack, Bolt, Vent, Swap, Insurance,
-    Drop, Landing, Nuke
+    Drop, Landing, Nuke, Mark, PodWarn, PodLand, Blink
 };
 
 struct Event {
@@ -164,6 +169,7 @@ struct WorldConfig {
     int hero[4] = {0, 1, 2, 3};
     int primary[4] = {-1, -1, -1, -1}, heavy[4] = {-1, -1, -1, -1}, gadget[4] = {-1, -1, -1, -1}, suit[4] = {-1, -1, -1, -1};
     i32 weaponDamageQ8[4][2] = {{256, 256}, {256, 256}, {256, 256}, {256, 256}};  // level and rarity, from the kit
+    u8 aimHelp[4] = {1, 1, 1, 1};  // a setting (GAME_DESIGN 2)
     u64 seed = 1;
     int tier = 2;                 // the director's cap
     int rank = 0;                 // 0 standard, 1 hazard, 2 hellpay
@@ -206,6 +212,17 @@ public:
     i32 contractTicks() const { return fightTicks_; }
     i32 bossHealthShare() const;     // the biggest health bar on screen, x256 (-1 none)
     int bossKind() const;
+    // the mission (GAME_DESIGN 7): its progress 0..256, the beacon, the marks left, LAST CALL's pod
+    i32 objectiveQ8() const;
+    i32 beaconX() const { return beaconX_; }
+    i32 beaconY() const { return beaconY_; }
+    bool hasBeacon() const { return k_->type == Mission::Hold; }
+    int marksLeft() const { return marksTotal_ - marksKilled_; }
+    bool podSite(i32& x, i32& y) const {
+        x = siteX_, y = siteY_;
+        return siteTicks_ > 0 || siteDown_;
+    }
+    bool podDown() const { return siteDown_; }
 
     u64 hash() const;
     const WorldConfig& config() const { return cfg_; }
@@ -220,6 +237,9 @@ private:
     void tickPickups();
     void tickSweep();
     void tickContract();
+    void tickMission();
+    void startMission();
+    void tickAffixes(int i);
     void lightQuadrant(i32 x, i32 y, int seat);
     void doSweep();
     void hurtPlayer(int s, i32 dmg, i32 fromX, i32 fromY);
@@ -303,8 +323,20 @@ private:
     int pendCount_ = 0;
     bool waveDone_ = false;
 
-    // flow fields: one a seat; rebuilt one a tick
-    u16 flow_[kMaxPlayers][kFlowW * kFlowH];
+    // the mission
+    i32 objective_ = 0, objectiveTotal_ = 1;
+    i32 beaconX_ = 0, beaconY_ = 0;
+    int marksTotal_ = 0, marksSpawned_ = 0, marksKilled_ = 0;
+    i32 markCd_ = 0;
+    i32 siteX_ = 0, siteY_ = 0, siteTicks_ = 0;
+    bool siteDown_ = false;
+    bool bossSpawned_ = false, bossDead_ = false;
+    i32 crateCd_ = 0;
+    bool commanders_ = false;
+
+    // flow fields: one a seat and one the objective's (index 4); rebuilt one a tick
+    static constexpr int kFields = kMaxPlayers + 1;
+    u16 flow_[kFields][kFlowW * kFlowH];
     u8 solid_[kFlowW * kFlowH];
     int flowNext_ = 0;
     i32 flowX0_ = 0, flowY0_ = 0;

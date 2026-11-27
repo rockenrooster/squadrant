@@ -182,8 +182,37 @@ bool Game::init(const Args& args, const GameEnv& env) {
     tier_ = args_.tier >= 0 ? args_.tier : (platform::isAndroid() || (platform::isWeb() && !platform::hasKeyboard()) ? 1 : 2);
     mode_ = !std::strcmp(args_.picture, "concept") ? Mode::Concept : Mode::Play;
     if (args_.seed >= 0) rng_.reseed(u64(args_.seed));
+    if (!std::strcmp(args_.scenario, "sim_hash")) {
+        // TECH_SPEC 3.5: four careful bots on 1.1 for 3600 ticks from seed 7; the hash must match on every platform
+        sim::WorldConfig cfg;
+        cfg.content = &g_content;
+        cfg.players = 4;
+        cfg.seed = 7;
+        for (int s = 0; s < 4; ++s) cfg.hero[s] = s % g_content.heroCount;
+        g_world.init(cfg);
+        sim::Input in[4];
+        for (int s = 0; s < 4; ++s) bots_[s].init(s, sim::BotPolicy::Careful, 7);
+        for (int t = 0; t < 3600 && g_world.phase() != sim::Phase::Done && g_world.phase() != sim::Phase::Failed; ++t) {
+            for (int s = 0; s < 4; ++s) in[s] = bots_[s].think(g_world);
+            g_world.tick(in);
+        }
+        SQ_TAG("SQSIM", "sim_hash %016llx after %u ticks", (unsigned long long)g_world.hash(), g_world.tickCount());
+        quit_ = true;
+    }
     mixer_.init(48000);
     mixer_.setVoiceLimit(tier_ == 0 ? 24 : 32);
+    loadProgress();
+    if (save_.tier >= 0 && args_.tier < 0) tier_ = save_.tier;
+    screen_ = save_.noticeSeen || args_.frames > 0 ? Screen::Title : Screen::Notice;
+    // --picture screen_<name> shows that screen (the flow test and the layout lint's pictures)
+    static const struct {
+        const char* name;
+        Screen s;
+    } kPictures[] = {{"screen_title", Screen::Title}, {"screen_board", Screen::Board}, {"screen_briefing", Screen::Briefing},
+                     {"screen_locker", Screen::Locker}, {"screen_crew", Screen::Crew}, {"screen_settings", Screen::Settings},
+                     {"screen_notice", Screen::Notice}, {"screen_coop", Screen::Coop}};
+    for (const auto& p : kPictures)
+        if (!std::strcmp(args_.picture, p.name)) screen_ = p.s;
     return true;
 }
 
@@ -256,10 +285,10 @@ bool Game::initGraphics() {
     graphicsReady_ = true;
     if (mode_ == Mode::Concept) {
         setupConcept();
-    } else if (screen_ == Screen::Title) {
-        // a run straight into a contract: a benchmark, a picture, or --contract / --scenario play from the command line
+    } else if (screen_ == Screen::Title && !worldActive_) {
+        // a run straight into a contract: a benchmark, or a capture of play from the command line
         const bool bench = !std::strncmp(args_.scenario, "bench_", 6);
-        if (bench || args_.picture[0] || args_.frames > 0) startContract(0);
+        if (bench || (args_.frames > 0 && !args_.picture[0])) startContract(0);
         else resetView();
     } else {
         resetView();
@@ -290,14 +319,34 @@ void Game::startContract(int contract) {
     cfg.seed = args_.seed >= 0 ? u64(args_.seed) : u64(SDL_GetTicksNS() & 0xFFFFFFFF);
     cfg.tier = tier_;
     cfg.endless = bench;
-    for (int s = 0; s < 4; ++s) cfg.hero[s] = s % g_content.heroCount;
+    // the kit (the save): hero, the two guns at their level and rarity, gadget, suit
+    if (!bench) {
+        for (int h = 0; h < g_content.heroCount; ++h)
+            if (!std::strcmp(g_content.heroes[h].id, save_.hero)) cfg.hero[0] = h;
+        static const char* rk[5] = {"issue", "shop", "custom", "prototype", "illegal"};
+        const char* ids[2] = {save_.primary, save_.heavy};
+        for (int k = 0; k < 2; ++k) {
+            const int w = weaponIndex(g_content, ids[k]);
+            if (w < 0) continue;
+            (k == 0 ? cfg.primary[0] : cfg.heavy[0]) = w;
+            const int slot = saveWeapon(save_, ids[k], true);
+            const float m = std::pow(tun("economy.damagePerLevel"), float(save_.weaponLevel[slot] - 1)) *
+                            tunf(1, "economy.rarityDamage.%s", rk[save_.weaponRarity[slot]]);
+            cfg.weaponDamageQ8[0][k] = i32(std::lround(m * 256));
+        }
+        cfg.aimHelp[0] = save_.aimHelp;
+    }
+    for (int s = 1; s < 4; ++s) cfg.hero[s] = s % g_content.heroCount;
+    if (bench)
+        for (int s = 0; s < 4; ++s) cfg.hero[s] = s % g_content.heroCount;
     g_world.init(cfg);
+    worldActive_ = true;
     localSeat_ = 0;
     // --bot plays the local seat too (pictures, the flow test, benchmarks)
     const sim::BotPolicy pol = !std::strcmp(args_.bot, "novice") ? sim::BotPolicy::Novice
                                                                  : (!std::strcmp(args_.bot, "reckless") ? sim::BotPolicy::Reckless : sim::BotPolicy::Careful);
     for (int s = 0; s < 4; ++s) {
-        botSeat_[s] = s != localSeat_ || bench || args_.bot[0];
+        botSeat_[s] = s != localSeat_ || bench || args_.bot[0] || args_.flowTest;
         bots_[s].init(s, pol, cfg.seed + u64(s));
     }
     tickAcc_ = 0;
@@ -308,14 +357,22 @@ void Game::startContract(int contract) {
 }
 
 void Game::toScreen(Screen s) {
+    const bool fightBehind = s == Screen::Pause || s == Screen::PayStub || s == Screen::Requisition || s == Screen::Fight ||
+                             (s == Screen::Settings && settingsFrom_ == Screen::Pause);
+    if (!fightBehind && worldActive_) {
+        worldActive_ = false;
+        for (auto& h : streamHandle_) mixer_.stop(h[0]), mixer_.stop(h[1]), h[0] = h[1] = 0;
+        resetView();
+    }
+    move_.on = aim_.on = false;
     screen_ = s;
-    if (s == Screen::Title) resetView();
+    screenTime_ = 0;
 }
 
 sim::Input Game::localInput() {
     sim::Input in;
     const sim::Player& me = g_world.player(localSeat_);
-    const float radius = layout_.px(stickRadiusDp_);
+    const float radius = layout_.px(stickRadiusDp_ * float(save_.stickPct) / 100.0f);
     V2 mv;
     if (move_.on) {
         const V2 d = move_.knob - move_.base;
@@ -345,6 +402,21 @@ sim::Input Game::localInput() {
         }
         if (mouseFire_) in.buttons |= sim::kFire;
     }
+    // AUTO-FIRE (a setting): with the right stick idle, the hero fires at the nearest enemy in range
+    if (save_.autoFire && !(in.buttons & sim::kAiming)) {
+        i64 best = i64(g_content.t.autoFireRange) * g_content.t.autoFireRange;
+        int target = -1;
+        for (int i = 0; i < sim::kMaxEnemies; ++i) {
+            const sim::Enemy& e = g_world.enemy(i);
+            if (e.state == sim::EState::Dead || e.state == sim::EState::Arriving) continue;
+            const i64 d = sim::dist2(e.x, e.y, me.x, me.y);
+            if (d < best) best = d, target = i;
+        }
+        if (target >= 0) {
+            in.aim = sim::atan2A(g_world.enemy(target).y - me.y, g_world.enemy(target).x - me.x);
+            in.buttons |= sim::kAiming | sim::kFire;
+        }
+    }
     in.buttons |= keyButtons_ | buttonsHeld_;
     return in;
 }
@@ -360,7 +432,8 @@ void Game::tickWorld() {
 
 void Game::advance(double frameSeconds, bool fixedStep) {
     tickSeconds_ = 0;
-    if (mode_ != Mode::Play || screen_ != Screen::Fight || !graphicsReady_) return;
+    if (mode_ != Mode::Play || !graphicsReady_ || !worldActive_) return;
+    if (screen_ != Screen::Fight && !(players_ > 1 && (screen_ == Screen::Pause || screen_ == Screen::Settings))) return;
     // hit-stop pauses the rules alone (in co-op only the view: TECH_SPEC 5.8)
     if (hitStop_ > 0 && players_ == 1) {
         hitStop_ -= float(frameSeconds);
@@ -371,14 +444,15 @@ void Game::advance(double frameSeconds, bool fixedStep) {
         alpha_ = 1;
         return;
     }
-    tickAcc_ += frameSeconds;
+    const int cap = args_.flowTest ? 64 : 4;  // the flow test plays its contracts fast
+    tickAcc_ += frameSeconds * (args_.flowTest ? 16.0 : 1.0);
     int n = 0;
-    while (tickAcc_ >= 1.0 / 60.0 && n < 4) {
+    while (tickAcc_ >= 1.0 / 60.0 && n < cap) {
         tickWorld();
         tickAcc_ -= 1.0 / 60.0;
         ++n;
     }
-    if (n == 4) tickAcc_ = 0;
+    if (n == cap) tickAcc_ = 0;
     alpha_ = float(tickAcc_ * 60.0);
 }
 
@@ -397,10 +471,12 @@ void Game::pointer(const PointerEvent& e) {
     if (e.type == PtrType::Up && ui_.pointerUp(e.id, e.x, e.y)) return;
     if (screen_ != Screen::Fight) return;
     const float w = float(env_.frameW);
-    const float radius = layout_.px(stickRadiusDp_);
+    const float radius = layout_.px(stickRadiusDp_ * float(save_.stickPct) / 100.0f);
     if (e.type == PtrType::Down) {
-        // TECH_SPEC 4: a stick is born where a finger lands in its side of the screen
-        Stick* s = e.x < w * 0.45f ? &move_ : (e.x > w * 0.55f ? &aim_ : nullptr);
+        // TECH_SPEC 4: a stick is born where a finger lands in its side of the screen (mirrored when left-handed)
+        Stick* left = save_.leftHanded ? &aim_ : &move_;
+        Stick* right = save_.leftHanded ? &move_ : &aim_;
+        Stick* s = e.x < w * 0.45f ? left : (e.x > w * 0.55f ? right : nullptr);
         if (s && !s->on) {
             s->on = true;
             s->id = e.id;
@@ -443,9 +519,10 @@ void Game::key(Key k, bool down) {
             if (down) debugReadout_ = !debugReadout_;
             break;
         case Key::Back:
-            if (!down) break;
-            if (screen_ == Screen::Fight || screen_ == Screen::Results) toScreen(Screen::Title);
-            else if (!platform::isWeb()) quit_ = true;
+            if (down) goBack();
+            break;
+        case Key::Pause:
+            if (down && screen_ == Screen::Fight) toScreen(Screen::Pause);
             break;
         default: break;
     }
@@ -470,9 +547,15 @@ void Game::update(float dt, float alpha) {
         return;
     }
     viewFrame(dt, alpha_);
-    if (screen_ == Screen::Fight && (g_world.phase() == sim::Phase::Done || g_world.phase() == sim::Phase::Failed)) {
+    screenTime_ += dt;
+    if (args_.flowTest) flowStep(dt);
+    if (screen_ == Screen::Fight && worldActive_ && (g_world.phase() == sim::Phase::Done || g_world.phase() == sim::Phase::Failed)) {
         if (resultsAt_ < 0) resultsAt_ = time_ + 2.5f;
-        if (time_ >= resultsAt_) screen_ = Screen::Results;
+        if (time_ >= resultsAt_) {
+            finishContract();
+            for (auto& h : streamHandle_) mixer_.stop(h[0]), mixer_.stop(h[1]), h[0] = h[1] = 0;
+            screen_ = Screen::PayStub;
+        }
     }
 }
 
@@ -529,9 +612,20 @@ void Game::render(unsigned fbo, int w, int h) {
     uiBatch_.clear();
     if (!args_.noHud && mode_ == Mode::Play) {
         ui_.begin(&uiBatch_, layout_);
-        if (screen_ == Screen::Title) drawTitle();
-        else if (screen_ == Screen::Fight) drawHud();
-        else drawResults();
+        switch (screen_) {
+            case Screen::Notice: drawNotice(); break;
+            case Screen::Title: drawTitle(); break;
+            case Screen::Board: drawBoard(); break;
+            case Screen::Briefing: drawBriefing(); break;
+            case Screen::Locker: drawLocker(); break;
+            case Screen::Crew: drawCrew(); break;
+            case Screen::Settings: drawSettings(); break;
+            case Screen::Coop: drawCoop(); break;
+            case Screen::Fight: drawHud(); break;
+            case Screen::Pause: drawPause(); break;
+            case Screen::PayStub: drawPayStub(); break;
+            case Screen::Requisition: drawRequisition(); break;
+        }
         ui_.end();
         if (args_.lint) {
             lintRan_ = true;

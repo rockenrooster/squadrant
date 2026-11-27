@@ -105,7 +105,7 @@ struct BeatDef {
     u8 fromMask;               // quadrants allowed (bit 0 up, 1 right, 2 down, 3 left)
 };
 
-enum class CrateKind : u8 { None, HeavyAmmo, Powerup, Health };
+enum class CrateKind : u8 { None, HeavyAmmo, Powerup, Health, Scrap };
 
 struct WaveDef {
     BeatDef beats[kMaxBeats];
@@ -124,6 +124,13 @@ struct ContractDef {
     int waveCount;
     int kitPrimary, kitHeavy, kitGadget, kitSuit;  // -1: the player's own
     u8 guideLines;
+    // the mission's numbers (GAME_DESIGN 7)
+    i32 objectiveTicks;        // HOLD's upload, LAST CALL's clock, PAYDAY's length
+    int marks;                 // HUNT's marked elites
+    int bossKind;              // BOSS and the supervisor: the kind, its affixes (-1 none)
+    u16 bossAffixes;
+    u8 generated;              // PLACEHOLDER: made by the generator, not the planner's row
+    int scaleIndex;            // the index the difficulty curve reads (the index itself for the planner's rows)
 };
 
 struct HeroDef {
@@ -190,6 +197,9 @@ struct Tuning {
     i32 healthPack, heavyAmmoQ8, powerupTicks;
     i32 critChanceQ8, critTimesQ8;
     i32 armouredArc, armouredQ8, volatileRadius, volatileDamage, volatileTicks, swiftQ8;
+    i32 regenQ16PerTick, regenAfterTicks, shieldedQ8, shieldedReturnTicks, magneticRange, frenziedBelowQ8, vampNeighbourRange,
+        giantScaleQ8, phaseDist, phaseTicks, commandRange, commandQ8;
+    i32 bossLightsQ8;
     i32 scrapPerThreat;
 };
 

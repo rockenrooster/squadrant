@@ -161,7 +161,7 @@ def text_entry(tables):
     followed by a zero)."""
     out = {}
     for name, j in tables.items():
-        flatten_text('', j, out)
+        flatten_text('look' if name == 'look' else '', j, out)
     names = sorted(out)
     head = bytearray(struct.pack('<I', len(names)))
     blob = bytearray()
@@ -402,6 +402,7 @@ def build():
     tables = {t: load_json('design/%s.json' % t) for t in GAME_TABLES}
     check_tables(tables, meshes, events)
     tables['tuning'] = load_json('design/tuning.json')
+    tables['look'] = load_json('design/look.json')
     entries.append(('text', text_entry(tables)))
     for name, _ in entries:
         if len(name.encode('ascii')) >= 48:

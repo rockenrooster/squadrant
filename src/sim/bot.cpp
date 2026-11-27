@@ -40,6 +40,8 @@ Input Bot::think(const World& w) {
         // the target: near first; swelling Bursters and charging things first of all
         i64 score = d;
         if (e.state == EState::Swelling || e.state == EState::Windup) score -= kOne * 3;
+        if (e.mark) score -= kOne * 4;
+        if (w.hasBeacon() && within(e.x, e.y, w.beaconX(), w.beaconY(), kOne * 5)) score -= kOne * 5;
         if (ed.move == Move::KeepRange) score -= kOne * 2;
         if (score < bestScore && d < range + kOne * 2) bestScore = score, best = i;
     }
@@ -98,7 +100,19 @@ Input Bot::think(const World& w) {
     }
     // the middle: drift back toward the arena's centre (the Sweep is won from the middle), wander a little
     {
-        const i32 tx = reckless ? w.anchorX() : 0, ty = reckless ? w.anchorY() : 0;
+        i32 tx = reckless ? w.anchorX() : 0, ty = reckless ? w.anchorY() : 0;
+        // the mission's place: HOLD's beacon, LAST CALL's pod once it is marked, HUNT's marks and the boss
+        i32 sx, sy;
+        if (w.hasBeacon()) tx = w.beaconX(), ty = w.beaconY() - kOne * 2;
+        if (w.podSite(sx, sy)) tx = sx, ty = sy;
+        for (int i = 0; i < kMaxEnemies; ++i) {
+            const Enemy& e = w.enemy(i);
+            if (e.state != EState::Dead && e.mark && !w.podSite(sx, sy)) {
+                const i32 d = length(e.x - me.x, e.y - me.y);
+                if (d > kOne * 10) tx = e.x, ty = e.y;
+                break;
+            }
+        }
         fx += (tx - me.x) / (novice ? 8 : 6);
         fy += (ty - me.y) / (novice ? 8 : 6);
         if (--wanderT_ <= 0) {

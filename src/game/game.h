@@ -10,6 +10,7 @@
 #include "core/args.h"
 #include "core/rng.h"
 #include "game/fx.h"
+#include "game/save.h"
 #include "game/hud.h"
 #include "game/input.h"
 #include "game/scene.h"
@@ -68,7 +69,19 @@ private:
         V2 base, knob;  // frame pixels
     };
     enum class Mode { Play, Concept };
-    enum class Screen { Title, Fight, Results };
+    enum class Screen { Notice, Title, Board, Briefing, Locker, Crew, Settings, Coop, Fight, Pause, PayStub, Requisition };
+    struct PayStub {  // GAME_DESIGN 1.6, 9: what a finished contract paid
+        bool won = false;
+        long long base = 0, scrap = 0, deduction = 0, total = 0;
+        const char* deductionText = nullptr;
+        int stars = 0, newStars = 0, parts = 0, rankBefore = 1, rankAfter = 1;
+        float t = 0;
+    };
+    struct Offer {  // a requisition crate's item
+        int kind = 0;       // 0 a weapon (new, or a rarity up), 1 scrap, 2 parts
+        int weapon = -1;
+        long long amount = 0;
+    };
     struct Number {  // a damage number in the world
         V3 pos;
         int value;
@@ -98,9 +111,35 @@ private:
     void haptic(float strength);
     // hud.cpp
     void drawHud();
-    void drawTitle();
-    void drawResults();
     void drawSticks();
+    // screens.cpp (P5)
+    void loadProgress();
+    void persist();
+    int rank() const;
+    long long rankThreshold(int r) const;
+    bool contractOpen(int world, int number, int rnk) const;
+    int worldStars(int world) const;
+    int contractAt(int world, int number) const;
+    void finishContract();
+    void rollRequisition();
+    void screenHeader(const char* title, bool back);
+    void drawTitle();
+    void drawNotice();
+    void drawBoard();
+    void drawBriefing();
+    void drawLocker();
+    void drawCrew();
+    void drawSettings();
+    void drawPause();
+    void drawPayStub();
+    void drawRequisition();
+    void applySettings();
+    void goBack();
+    void drawCoop();
+    void flowStep(float dt);
+    int flowStep_ = 0;
+    float flowWait_ = 0, flowHoldT_ = 0;
+    bool flowHeld_ = false;
     Rect buttonRect(int i) const;
     // pictures.cpp
     void setupConcept();
@@ -116,6 +155,18 @@ private:
     bool graphicsReady_ = false;
     Mode mode_ = Mode::Play;
     Screen screen_ = Screen::Title;
+    Screen settingsFrom_ = Screen::Title;
+    // progress (P5): the save, the board's choice, the pay stub, the requisition
+    SaveData save_;
+    char savePath_[600] = {};
+    bool saveEnabled_ = true;
+    int boardWorld_ = 1, boardNumber_ = 1, boardRank_ = 0;
+    int lockerSel_ = 0, lockerSlot_ = 0, crewSel_ = 0;
+    PayStub stub_;
+    Offer offers_[3];
+    float screenTime_ = 0;
+    int playedRank_ = 0;
+    bool worldActive_ = false;
     int tier_ = 2;
     int lintProblems_ = 0;
     bool lintRan_ = false;

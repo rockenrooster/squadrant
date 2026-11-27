@@ -146,7 +146,7 @@ void World::fire(int s, i32) {
     if (d.heavy) --w.ammo;
     // aim help: a shot bends up to 5 degrees toward the nearest enemy inside a 12 degree cone
     u16 a = p.aim;
-    if (d.aimHelp) {
+    if (d.aimHelp && cfg_.aimHelp[s]) {
         const int tgt = aimTarget(s, p.aim, u16(t.aimHelpCone), d.range);
         if (tgt >= 0) {
             const u16 to = atan2A(e_[tgt].y - p.y, e_[tgt].x - p.x);
@@ -241,9 +241,25 @@ i32 World::damageEnemy(int i, i32 dmg, int seat, Status st, i32 fromX, i32 fromY
         if (d.defence == Def::FrontArmour && aoff <= d.defenceArc / 2) dmg = i32(i64(dmg) * d.defenceTimesQ8 / 256);
         if ((e.affixes & kArmoured) && aoff <= c_->t.armouredArc / 2) dmg = i32(i64(dmg) * c_->t.armouredQ8 / 256);
     }
+    if (st == Status::Shock && e.bubble > 0) e.bubble = 0, e.bubbleWait = c_->t.shieldedReturnTicks;  // Shock strips a bubble
+    if (e.bubble > 0) {
+        const i32 take = minv(e.bubble, dmg);
+        e.bubble -= take;
+        dmg -= take;
+        if (e.bubble <= 0) e.bubbleWait = c_->t.shieldedReturnTicks;
+    }
     e.health -= dmg;
     e.flash = 2;
     e.lastHitBy = seat;
+    e.hurtTick = tick_;
+    // a boss lights the quadrant it stands in each time it loses a tenth of its health (GAME_DESIGN 3.1)
+    if (e.mark == 2 && seat >= 0) {
+        const i32 tenth = i32(i64(maxv(0, e.health)) * 10 / maxv(1, e.maxHealth));
+        while (e.lastTenth > tenth) {
+            --e.lastTenth;
+            lightQuadrant(e.x, e.y, seat);
+        }
+    }
     if (shove > 0 && !d.large && !(e.affixes & kGiant)) {
         const u16 a = u16(from + 32768);
         e.shoveX += dirX(a, shove / 6);
@@ -285,6 +301,14 @@ void World::tickProjectiles() {
             }
             continue;
         }
+        if (p.blast == 0 && (p.kind == Proj::Bullet || p.kind == Proj::Pellet || p.kind == Proj::Slug))
+            for (const Enemy& m : e_)
+                if (m.state != EState::Dead && (m.affixes & kMagnetic) && within(m.x, m.y, p.x, p.y, c_->t.magneticRange)) {
+                    const u16 a = turnToward(atan2A(p.vy, p.vx), atan2A(m.y - p.y, m.x - p.x), 900);
+                    p.vx = dirX(a, p.speed);
+                    p.vy = dirY(a, p.speed);
+                    break;
+                }
         p.speed += p.accel;
         if (p.accel) {
             const u16 a = atan2A(p.vy, p.vx);
