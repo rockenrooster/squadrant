@@ -74,7 +74,8 @@ struct AttackDef {
 
 struct EnemyDef {
     char id[24];
-    i32 health, speed, radius;  // hp units, units a tick, units
+    i32 health, speed, radius;  // hp units, units a tick, units (radius: the body, for pushing and reach)
+    i32 hitRadius;              // what shots, flames and blasts hit: the row's hitRadius, else the model's (content_load)
     i32 cost2;                  // threat points x2
     i32 scaleLoQ8, scaleHiQ8;
     u8 large, healthBar;

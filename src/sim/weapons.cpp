@@ -176,7 +176,7 @@ void World::streamCone(int s, const WeaponDef& w, i32 dmg) {
     for (int i = 0; i < kMaxEnemies; ++i) {
         const Enemy& e = e_[i];
         if (e.state == EState::Dead || e.state == EState::Arriving || e.z > kOne * 2) continue;
-        if (!within(e.x, e.y, p.x, p.y, w.range + e.radius)) continue;
+        if (!within(e.x, e.y, p.x, p.y, w.range + e.hitRadius)) continue;
         const i32 da = angleDiff(p.aim, atan2A(e.y - p.y, e.x - p.x));
         if ((da < 0 ? -da : da) > w.cone / 2) continue;
         damageEnemy(i, dmg, s, w.status, p.x, p.y, w.shove, false, false);
@@ -214,7 +214,7 @@ void World::blast(i32 x, i32 y, i32 r, i32 dmg, i32 falloffQ8, i32 shove, int se
         Enemy& e = e_[i];
         if (e.state == EState::Dead || e.state == EState::Arriving) continue;
         const i64 d2 = dist2(e.x, e.y, x, y);
-        if (d2 > sq64(r + e.radius)) continue;
+        if (d2 > sq64(r + e.hitRadius)) continue;
         const i32 d = i32(isqrt64(u64(d2)));
         const i32 share = 256 - i32(i64(falloffQ8) * minv(d, r) / maxv(1, r));
         if (dmg > 0) damageEnemy(i, i32(i64(dmg) * share / 256), seat, Status::None, x, y, shove, false, true);
@@ -336,7 +336,7 @@ void World::tickProjectiles() {
                         Enemy& e = e_[i];
                         if (e.state == EState::Dead || e.state == EState::Arriving || e.z > kOne * 2) continue;
                         if (p.pierce && ((p.hitMask >> (i & 15)) & 1)) continue;
-                        if (segDist2(ox, oy, p.x, p.y, e.x, e.y) > sq64(e.radius + p.radius + c_->t.shotPad)) continue;
+                        if (segDist2(ox, oy, p.x, p.y, e.x, e.y) > sq64(e.hitRadius + p.radius + c_->t.shotPad)) continue;
                         if (p.blast > 0) {
                             p.x = e.x, p.y = e.y;
                             done = true;

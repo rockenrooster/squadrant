@@ -160,6 +160,7 @@ int World::spawnEnemy(int kind, i32 x, i32 y, u16 affixes, bool elite, u8 arriva
         e.speed = d.speed;
         if (affixes & kSwift) e.speed = e.speed * c_->t.swiftQ8 / 256;
         e.radius = i32(i64(d.radius) * e.scaleQ8 / 256);
+        e.hitRadius = i32(i64(maxv(d.hitRadius, d.radius)) * e.scaleQ8 / 256);
         e.damageQ8 = damageScaleQ8();
         e.bubble = (affixes & kShielded) ? e.maxHealth * c_->t.shieldedQ8 / 256 : 0;
         e.hurtTick = tick_;

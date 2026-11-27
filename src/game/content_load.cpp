@@ -2,9 +2,12 @@
 
 #include <cmath>
 #include <cstdio>
+#include <vector>
+#include <algorithm>
 #include <cstring>
 
 #include "content/assets.h"
+#include "content/mesh.h"
 #include "core/log.h"
 #include "core/tuning.h"
 
@@ -337,6 +340,7 @@ void loadEnemy(int i, EnemyDef& e) {
     e.health = hp(tunf(10, "enemies.%d.health", i));
     e.speed = speedU(tunf(3, "enemies.%d.speed", i));
     e.radius = metres(tunf(0.5f, "enemies.%d.radius", i));
+    e.hitRadius = metres(tunf(0, "enemies.%d.hitRadius", i));  // 0: from the model (loadContent)
     e.cost2 = rnd(double(tunf(1, "enemies.%d.cost", i)) * 2);
     const float sc = tunf(1, "enemies.%d.scale", i);
     e.scaleLoQ8 = q8(sc * tunf(1, "enemies.%d.scaleJitter.0", i));
@@ -613,6 +617,31 @@ bool loadContent(const Pack& pack, Content& c) {
     while (c.weaponCount < kMaxWeapons && textf("weapons.%d.id", c.weaponCount)) loadWeapon(c.weaponCount, c.weapons[c.weaponCount]), ++c.weaponCount;
     c.enemyCount = 0;
     while (c.enemyCount < kMaxEnemyKinds && textf("enemies.%d.id", c.enemyCount)) loadEnemy(c.enemyCount, c.enemies[c.enemyCount]), ++c.enemyCount;
+    // the hit radius a row does not give: the radius on the ground that holds 80% of its model's vertices (the rest pose at
+    // the row's scale), never less than the body's. Shots that cross the legs or the tail now hit (the owner, 2026-11-27).
+    // In whole millimetres, so every platform gets the same number.
+    for (int k = 0; k < c.enemyCount; ++k) {
+        EnemyDef& e = c.enemies[k];
+        if (e.hitRadius > 0) continue;
+        e.hitRadius = e.radius;
+        char mn[48];
+        std::snprintf(mn, sizeof mn, "mesh/%s", textf("enemies.%d.mesh", k) ? textf("enemies.%d.mesh", k) : "");
+        const PackEntry me = pack.find(mn);
+        MeshView m;
+        if (!me.data || !parseMesh(me.data, me.size, m, mn) || m.vertexCount == 0) continue;
+        const double sc = tunf(1, "enemies.%d.scale", k);
+        std::vector<i64> d2(m.vertexCount);
+        for (u32 v = 0; v < m.vertexCount; ++v) {
+            SqmVertex sv;
+            std::memcpy(&sv, m.vertices + size_t(v) * sizeof(SqmVertex), sizeof sv);
+            const i64 x = std::llround(double(sv.pos[0]) * sc * 1000.0), y = std::llround(double(sv.pos[1]) * sc * 1000.0);
+            d2[v] = x * x + y * y;
+        }
+        const size_t at = size_t(m.vertexCount) * 8 / 10;
+        std::nth_element(d2.begin(), d2.begin() + at, d2.end());
+        const i64 mm = i64(isqrt64(u64(d2[at])));
+        e.hitRadius = maxv(e.radius, i32(mm * kOne / 1000));
+    }
     // design/bosses.json onto the rows it names: the weak point, each phase's threshold and burrow, the wounds' adds. Lanes,
     // churned ground and per-phase targets wait for the arenas' sites (PLACEHOLDER: they run as the row's own attacks).
     for (int b = 0; textf("bosses.%d.id", b); ++b) {

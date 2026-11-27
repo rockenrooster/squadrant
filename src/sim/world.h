@@ -74,6 +74,7 @@ struct Enemy {
     u16 yaw = 0;
     i32 health = 0, maxHealth = 0;
     i32 speed = 0, radius = 0, damageQ8 = 256;
+    i32 hitRadius = 0;            // the kind's hit radius at this one's scale
     i32 scaleQ8 = 256;
     i32 timer = 0;                // the state's ticks left
     int attack = 0;               // which attack the windup is for
