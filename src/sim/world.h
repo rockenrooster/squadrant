@@ -173,7 +173,8 @@ struct WorldConfig {
     u64 seed = 1;
     int tier = 2;                 // the director's cap
     int rank = 0;                 // 0 standard, 1 hazard, 2 hellpay
-    bool endless = false;         // Overtime mode: beats forever
+    bool endless = false;         // beats forever (OVERTIME, the benchmarks)
+    bool overtime = false;        // OVERTIME mode (GAME_DESIGN 9): endless, and the budget grows a beat
 };
 
 class World {
@@ -207,6 +208,7 @@ public:
     i32 anchorY() const { return ay_; }
     int multiplierStep() const { return mult_; }
     int sweeps() const { return sweeps_; }
+    int beatsPlayed() const { return beatsPlayed_; }  // OVERTIME's score: the beats started
     i32 dropTicks() const { return dropTicks_; }
     int insuranceLeft(int s) const { return p_[s].claims; }
     i32 contractTicks() const { return fightTicks_; }
@@ -320,6 +322,8 @@ private:
     int wave_ = 0, beat_ = 0;
     i32 beatTick_ = 0;
     i32 beatSpent2_ = 0;
+    int beatsPlayed_ = 0;
+    i64 overtimeQ8_ = 256;  // OVERTIME: the budget's growth so far
     i32 spent2_ = 0;
     i32 breather_ = 0;
     i32 quadEmpty_[4] = {};

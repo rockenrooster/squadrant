@@ -131,6 +131,7 @@ void loadTuning(Tuning& t) {
     t.critChanceQ8 = q8(tun("feel.critChance"));
     t.critTimesQ8 = q8(tun("feel.critTimes"));
     t.scrapPerThreat = rnd(tun("economy.scrapPerThreat"));
+    t.overtimeGrowthQ8 = q8(tun("modes.overtimeBudgetGrowth"));
     // the affixes P2 uses (design/affixes.json)
     t.armouredArc = angle(tun("affixes.0.frontArcDegrees", 140));
     t.armouredQ8 = q8(tun("affixes.0.damageTimes", 0.5f));
@@ -511,6 +512,12 @@ int enemyIndex(const Content& c, const char* id) {
     if (id) SQ_ERR("content: no enemy %s", id);
     return -1;
 }
+int dailyContractIndex(const sim::Content& c, int date) {
+    u32 h = u32(date) * 2654435761u;
+    h ^= h >> 15;
+    return int(h % u32(c.contractCount < 36 ? c.contractCount : 36));
+}
+
 int contractIndex(const Content& c, const char* id) {
     if (id)
         for (int i = 0; i < c.contractCount; ++i)

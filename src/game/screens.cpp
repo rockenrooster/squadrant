@@ -4,6 +4,7 @@
 #include <SDL3/SDL.h>
 
 #include <cmath>
+#include <ctime>
 #include <cstdio>
 #include <cstring>
 
@@ -137,7 +138,8 @@ void Game::finishContract() {
     s.base = s.won ? (long long)(tun("economy.basePay") * (1.0f + tun("economy.payPerContract") * float(k.index)) * rankPay) : 0;
     s.scrap = me.scrap;
     long long gross = s.base + s.scrap;
-    if (!s.won && !keepAll) gross = (long long)(float(gross) * tun("economy.failedPayShare"));
+    // OVERTIME only ends in a wipe: its scrap is kept whole, there is no base pay
+    if (!s.won && !keepAll && run_ != Run::Overtime) gross = (long long)(float(gross) * tun("economy.failedPayShare"));
     // one deduction, never more than 3% (CONTENT 11)
     const float share = tun("economy.deductionMaxShare") * rng_.range(0.3f, 1.0f);
     s.deduction = (long long)(float(gross) * share);
@@ -148,7 +150,17 @@ void Game::finishContract() {
     for (int i = 0; i < players_; ++i) bled |= g_world.player(i).state == PState::BledOut;
     s.stars = (s.won ? 1 : 0) | (s.won && !bled ? 2 : 0) | (s.won && g_world.sweeps() >= k.sweepsForStar ? 4 : 0);
     const int idx = clampv(k.index - 1, 0, kSaveContracts - 1);
-    if (mode_ == Mode::Play && !g_world.config().endless) {
+    if (mode_ == Mode::Play && run_ != Run::Contract && coop_.role() == CoopSession::Role::None) {
+        // OVERTIME keeps its best beat, the DAILY its best pay; neither marks the board's stars
+        if (run_ == Run::Overtime) s.best = save_.overtimeBest = maxv<long long>(save_.overtimeBest, g_world.beatsPlayed());
+        if (run_ == Run::Daily) {
+            if (save_.dailyDate != todayUtc()) save_.dailyDate = todayUtc(), save_.dailyBest = 0;
+            s.best = save_.dailyBest = maxv<long long>(save_.dailyBest, s.total);
+        }
+        save_.earned += s.total;
+        save_.scrap += s.total;
+        persist();
+    } else if (mode_ == Mode::Play && !g_world.config().endless) {
         const u8 before = save_.stars[playedRank_][idx];
         save_.stars[playedRank_][idx] = u8(before | s.stars);
         for (int b = 0; b < 3; ++b) s.newStars += ((s.stars >> b) & 1) && !((before >> b) & 1);
@@ -164,6 +176,27 @@ void Game::finishContract() {
     stub_ = s;
     if (s.won) rollRequisition();
 }
+
+int Game::overtimeContract(int world) const {
+    for (int n = 1; n <= 12; ++n) {
+        const int ci = contractAt(world, n);
+        if (g_content.contracts[ci].type == Mission::Sweep) return ci;
+    }
+    return -1;
+}
+
+int Game::todayUtc() {
+    const std::time_t t = std::time(nullptr);
+    std::tm u{};
+#if defined(_WIN32)
+    gmtime_s(&u, &t);
+#else
+    gmtime_r(&t, &u);
+#endif
+    return (u.tm_year + 1900) * 10000 + (u.tm_mon + 1) * 100 + u.tm_mday;
+}
+
+int Game::dailyContract(int date) const { return dailyContractIndex(g_content, date); }
 
 void Game::rollRequisition() {
     // PLACEHOLDER (GAME_DESIGN 1.6 names a crate of three items; the planner's mods and shop weapons are not in the tables):
@@ -294,6 +327,25 @@ void Game::drawBoard() {
     const VectorFont& font = renderer_.font();
     screenHeader("CONTRACT BOARD", true);
     TextStyle st;
+    if (!boardForCoop_) {
+        const float bx = float(L.w) - L.safe.right - L.px(130), by = L.top() + L.px(16);
+        const int ot = overtimeContract(boardWorld_);
+        const bool otOpen = rank() >= 5 && ot >= 0 && (save_.stars[0][(boardWorld_ - 1) * 12 + 11] & 1);
+        ui_.opacity = otOpen ? 1.0f : 0.35f;
+        if (ui_.button("OVERTIME", {bx - L.px(8) - L.px(150), by, L.px(150), L.px(48)}) && otOpen) {
+            mixer_.post(mixer_.eventIndex("ui_stamp"));
+            persist();
+            startContract(ot, Run::Overtime);
+        }
+        const bool dailyOpen = rank() >= 8;
+        ui_.opacity = dailyOpen ? 1.0f : 0.35f;
+        if (ui_.button("DAILY", {bx - 2 * L.px(8) - L.px(150) - L.px(120), by, L.px(120), L.px(48)}) && dailyOpen) {
+            mixer_.post(mixer_.eventIndex("ui_stamp"));
+            persist();
+            startContract(dailyContract(todayUtc()), Run::Daily);
+        }
+        ui_.opacity = 1;
+    }
     // world tabs
     const float x0 = L.safe.left + L.px(20), y0 = L.top() + L.px(70);
     const float panelW = L.px(300);
@@ -672,7 +724,11 @@ void Game::drawPause() {
 
 void Game::drawPayStub() {
     const Layout& L = layout_;
-    screenHeader(stub_.won ? "PAY STUB" : (hostLeft_ ? "THE HOST LEFT" : "CONTRACT FAILED"), false);
+    char head0[40];
+    std::snprintf(head0, sizeof head0, "DAILY - BEST %lld", stub_.best);
+    screenHeader(run_ == Run::Overtime ? "OVERTIME"
+                                       : (run_ == Run::Daily ? head0 : (stub_.won ? "PAY STUB" : (hostLeft_ ? "THE HOST LEFT" : "CONTRACT FAILED"))),
+                 false);
     stub_.t += 1.0f / 60.0f;
     const float cx = float(L.w) * 0.5f, pw = L.px(440), ph = L.bottom() - L.top() - L.px(90), py = L.top() + L.px(72);
     uiBatch_.rect(cx, py + ph * 0.5f, pw, ph, L.px(8), rgba(kPaper, 250), rgba(kInk, 255), L.px(1));
@@ -691,7 +747,10 @@ void Game::drawPayStub() {
     uiBatch_.text(head, lx, py + L.px(14), L.px(13), rgba(0x6A6460), rgba(kInk, 0), 0, Align::Left);
     row(0, "BASE PAY", stub_.base, kInk);
     row(1, "SCRAP", stub_.scrap, kInk);
-    if (!stub_.won) row(2, hostLeft_ ? "" : "FAILED: 25%", 0, 0xB0141E);  // the host left: the pay earned so far, whole
+    char bestLine[40];
+    std::snprintf(bestLine, sizeof bestLine, "BEATS (BEST %lld)", stub_.best);
+    if (run_ == Run::Overtime) row(2, bestLine, g_world.beatsPlayed(), kInk);
+    else if (!stub_.won) row(2, hostLeft_ ? "" : "FAILED: 25%", 0, 0xB0141E);  // the host left: the pay earned so far, whole
     else row(2, stub_.deductionText ? stub_.deductionText : "", -stub_.deduction, 0xB0141E);
     row(3, "TOTAL", stub_.total, kInk);
     if (stub_.t > 1.6f) {

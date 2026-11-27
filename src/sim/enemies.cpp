@@ -572,6 +572,9 @@ void World::enemyAttack(int i) {
 void World::startBeat() {
     beatTick_ = 0;
     beatSpent2_ = 0;
+    // OVERTIME: each beat after the first asks 6% more (capped at x64, far past any squad)
+    if (cfg_.overtime && beatsPlayed_ > 0) overtimeQ8_ = minv<i64>(overtimeQ8_ * c_->t.overtimeGrowthQ8 / 256, 256 * 64);
+    ++beatsPlayed_;
     const BeatDef& b = k_->waves[wave_].beats[beat_];
     for (int k = 0; k < 2; ++k) {
         exactLeft_[k] = k < b.exactCount ? b.exactly[k].count : 0;
@@ -621,7 +624,7 @@ void World::tickDirector() {
     const i64 T = maxv(1, b.ticks), t = minv<i64>(beatTick_, T);
     const i64 spike = (k_->index % 8 == 0) ? 294 : 256;
     const i64 rankQ8 = cfg_.rank == 1 ? 346 : (cfg_.rank == 2 ? 461 : 256);
-    const i64 budget2 = i64(b.budget2) * seatScaleQ8() / 256 * rankQ8 / 256 * spike / 256;
+    const i64 budget2 = i64(b.budget2) * seatScaleQ8() / 256 * rankQ8 / 256 * spike / 256 * overtimeQ8_ / 256;
     i64 target = 0;
     switch (b.shape) {
         case Shape::Trickle: case Shape::Siege: target = budget2 * t / T; break;

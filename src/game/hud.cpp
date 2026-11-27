@@ -162,12 +162,15 @@ void Game::drawHud() {
         const char* wn = textf("weapons.%d.name", ws.def);
         char up[32] = {};
         for (int c = 0; wn && wn[c] && c < 31; ++c) up[c] = char(wn[c] >= 'a' && wn[c] <= 'z' ? wn[c] - 32 : wn[c]);
-        st.cap = L.px(13);
+        const WeaponDef& wd = g_content.weapons[ws.def];
+        // the name shrinks to the room the ammunition or the heat bar leaves it
+        std::snprintf(line, sizeof line, "%d", ws.ammo);
+        const float right = wd.heavy ? VectorFont::width(line, L.px(20)) : (wd.heatPerTick > 0 ? L.px(70) : 0.0f);
+        const float room = bw - L.px(24) - (right > 0 ? right + L.px(10) : 0.0f);
+        st.cap = minv(L.px(13), room / maxv(1.0f, VectorFont::width(up, 1.0f)));
         st.top = st.bottom = hexLinear(kAccent);
         font.draw(hudLines_, bx - bw * 0.5f + L.px(12), by + L.px(2), st, up);
-        const WeaponDef& wd = g_content.weapons[ws.def];
         if (wd.heavy) {
-            std::snprintf(line, sizeof line, "%d", ws.ammo);
             st.cap = L.px(20);
             st.top = st.bottom = hexLinear(kWhite);
             font.draw(hudLines_, bx + bw * 0.5f - L.px(12), by + st.cap * 0.5f, st, line, TextAlign::Right);

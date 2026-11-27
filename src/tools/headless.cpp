@@ -5,6 +5,8 @@
 //   squadrant_headless --sim soak [--minutes 10]   contracts back to back: no allocation, the cap never exceeded
 //   squadrant_headless --sim stress           four reckless bots, the cap raised to 192: the tick's time
 //   squadrant_headless --sim hash [--ticks 3600] [--seed 7]   prints the world's hash (sim_hash)
+//   squadrant_headless --sim overtime [--players 4] [--level auto]   OVERTIME on 1.1: beats reached, the cap never exceeded
+//   squadrant_headless --sim daily [--days 30] [--from 20261127]      the DAILY of each date, baked by the bot
 #include <algorithm>
 #include <chrono>
 #include <cstdio>
@@ -33,10 +35,11 @@ const char* arg(int argc, char** argv, const char* name, const char* fallback) {
 }
 
 int g_level = 1;  // --level N, or 0 for auto
+bool g_overtime = false;
 
 struct Run {
     bool finished = false;
-    int ticks = 0, downs = 0, bledOut = 0, sweeps = 0, peakAlive = 0, kills = 0;
+    int ticks = 0, downs = 0, bledOut = 0, sweeps = 0, peakAlive = 0, kills = 0, beats = 0;
     i32 damageTaken = 0;
     u64 hash = 0;
 };
@@ -51,6 +54,7 @@ Run play(const Content& c, int contract, int players, BotPolicy policy, u64 seed
     cfg.seed = seed;
     cfg.rank = rank;
     cfg.tier = tier;
+    cfg.endless = cfg.overtime = g_overtime;
     for (int s = 0; s < 4; ++s) cfg.hero[s] = s % c.heroCount;
     // --level: the two guns' level (auto: what spending the pay on them buys by this contract, GAME_DESIGN 9)
     if (g_level != 1) {
@@ -84,6 +88,7 @@ Run play(const Content& c, int contract, int players, BotPolicy policy, u64 seed
     for (int s = 0; s < players; ++s) r.bledOut += w.player(s).state == PState::BledOut;
     (void)lastHealth;
     r.finished = w.phase() == Phase::Done;
+    r.beats = w.beatsPlayed();
     r.sweeps = w.sweeps();
     r.hash = w.hash();
     return r;
@@ -204,6 +209,43 @@ int main(int argc, char** argv) {
                     ticks, started, cl[0].snapshotsIn(), cl[1].snapshotsIn(), cl[2].snapshotsIn(), host.malformed(), cl[0].malformed(),
                     cl[1].malformed(), cl[2].malformed(), perClientKbit, errN ? errSum / errN : 0.0, errWorst, accepted, hw.aliveCount());
         return started && accepted == 0 && cl[0].snapshotsIn() > u32(ticks / 6) ? 0 : 1;
+    }
+    if (!std::strcmp(mode, "overtime")) {
+        // P8: OVERTIME until the squad falls or an hour passes; the alive cap must hold however big the budget grows
+        g_overtime = true;
+        const int seeds = maxv(1, std::atoi(arg(argc, argv, "--seeds", "3")));
+        const int cap = c.t.aliveCap[2];
+        int worstBeats = 1 << 30, bestBeats = 0, peak = 0;
+        for (int s = 0; s < seeds; ++s) {
+            const Run r = play(c, contract, players, policy, u64(3000 + s), 0, 60 * 60 * 60, 2, nullptr, 0);
+            worstBeats = minv(worstBeats, r.beats), bestBeats = maxv(bestBeats, r.beats), peak = maxv(peak, r.peakAlive);
+            std::printf("  seed %d: %d beats in %.0f s, %d kills, peak %d alive\n", 3000 + s, r.beats, r.ticks / 60.0, r.kills, r.peakAlive);
+        }
+        std::printf("SQSIM {\"mode\":\"overtime\",\"players\":%d,\"seeds\":%d,\"beatsMin\":%d,\"beatsMax\":%d,\"peakAlive\":%d,\"cap\":%d}\n",
+                    players, seeds, worstBeats, bestBeats, peak, cap);
+        return peak <= cap ? 0 : 1;
+    }
+    if (!std::strcmp(mode, "daily")) {
+        // P8: the DAILY of each of N dates from --from, baked by the bot at the guns' expected level
+        const int days = maxv(1, std::atoi(arg(argc, argv, "--days", "30")));
+        int date = std::atoi(arg(argc, argv, "--from", "20261127"));
+        int done = 0;
+        for (int d = 0; d < days; ++d) {
+            const int k = dailyContractIndex(c, date);
+            const Run r = play(c, k, players, policy, dailySeed(date), 0, maxTicks, 2, nullptr, 0);
+            done += r.finished;
+            std::printf("  %d: %s %s in %.0f s (par %d)\n", date, c.contracts[k].id, r.finished ? "finished" : "FAILED", r.ticks / 60.0,
+                        c.contracts[k].parTicks / 60);
+            // the next date (days of the month by the Gregorian rule)
+            int y = date / 10000, m = date / 100 % 100, dd = date % 100;
+            static const int kDays[12] = {31, 28, 31, 30, 31, 30, 31, 31, 30, 31, 30, 31};
+            const int len = kDays[m - 1] + (m == 2 && ((y % 4 == 0 && y % 100 != 0) || y % 400 == 0));
+            if (++dd > len) dd = 1, ++m;
+            if (m > 12) m = 1, ++y;
+            date = y * 10000 + m * 100 + dd;
+        }
+        std::printf("SQSIM {\"mode\":\"daily\",\"days\":%d,\"finished\":%d}\n", days, done);
+        return 0;
     }
     if (!std::strcmp(mode, "bake")) {
         const int seeds = maxv(1, std::atoi(arg(argc, argv, "--seeds", "10")));

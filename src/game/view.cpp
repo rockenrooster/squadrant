@@ -653,7 +653,10 @@ void Game::viewFrame(float dt, float alpha) {
     fx_.update(dt, target);
     scene_.update(dt);
     if (worldActive_) drawZones();
-    fx_.weather(tier_ == 0 ? 60 : 160, V3{0.85f, 1.0f, 0.6f});  // PLACEHOLDER: the spores' colour (look.json has none)
+    // PLACEHOLDER: look.json names each world's weather (spores, dust, snow, rain, embers, glitter, motes, none) but not how it
+    // looks: every kind draws as world 1's motes, in a colour of ours; "none" draws nothing
+    const char* wx = textf("look.worlds.%d.weather", world_);
+    if (!wx || std::strcmp(wx, "none")) fx_.weather(tier_ == 0 ? 60 : 160, V3{0.85f, 1.0f, 0.6f});
     fx_.build(fixedLights_, fixedLightCount_);
     // the camera follows the local hero, 2.5 m ahead toward the aim; shake decays
     if (worldActive_) {

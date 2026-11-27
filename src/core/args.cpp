@@ -59,6 +59,8 @@ bool parseArgs(int argc, char** argv, Args& a) {
             }
         } else if (!std::strcmp(k, "--coop")) {
             if (!need() || !copyStr(a.coop, sizeof a.coop, v)) return false;
+        } else if (!std::strcmp(k, "--contract")) {
+            if (!need() || !copyStr(a.contract, sizeof a.contract, v)) return false;
         } else if (!std::strcmp(k, "--coop-start")) {
             if (!need() || !toInt(v, iv) || iv < 2 || iv > 4) return false;
             a.coopStart = int(iv);

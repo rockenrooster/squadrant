@@ -108,7 +108,17 @@ bool Game::loadPack() {
     return true;
 }
 
-void Game::readLook() {
+void Game::readLook(int world) {
+    // look.json's row of the contract's world (TECH_SPEC 5; P7): its sun, sky, fog, fauna glow and grade. World 1's value
+    // where a row has none. PLACEHOLDER (P7, P8): worlds 2 to 10 still stand on world 1's ground, arena, props and fauna
+    // (packs A4 to A13 are the planner's); only their light and grade are their own.
+    world_ = clampv(world, 0, 9);
+    char wn[80];
+    auto W = [&](const char* field) {
+        std::snprintf(wn, sizeof wn, "look.worlds.%d.%s", world_, field);
+        if (!tunHas(wn) && !tunHasf("%s.r", wn) && !tunHasf("%s.0", wn)) std::snprintf(wn, sizeof wn, "look.worlds.0.%s", field);
+        return wn;
+    };
     pitch_ = deg(tun("look.camera.pitchDegrees"));
     fovX_ = deg(tun("look.camera.fovHorizontalDegrees"));
     distance_ = tun("look.camera.distance");
@@ -116,15 +126,23 @@ void Game::readLook() {
     targetZ_ = tun("look.camera.targetHeight");
     followSeconds_ = tun("camera.followSeconds");
     sunTo_ = normalize(tunVec("look.sun.travelsToward")) * -1.0f;
-    sunColor_ = tunColor("look.worlds.0.sun.color");
-    sunStrength_ = tun("look.worlds.0.sun.strength");
+    sunColor_ = tunColor(W("sun.color"));
+    sunStrength_ = tun(W("sun.strength"));
+    if (sunStrength_ < 0.05f) {
+        // PLACEHOLDER (P7, P8): worlds 4, 5, 6 and 9 have no sun; their light is the fixed lights of their own arena files
+        // (packs A7 to A12, the planner's). On world 1's arena they would be black, so a dim light in the fauna's glow
+        // stands in until those arenas exist.
+        sunColor_ = lerp(tunColor(W("fauna.glow")), V3{1, 1, 1}, 0.5f);
+        sunStrength_ = 0.4f;
+    }
     // look.json's ambient is the sky's radiance against the sun's strength (world 1: 0.22, the concept's 1.3 sky over its 6.4
     // sun); a sky of radiance L lights an open floor by pi x L, which is the engine's flat ambient term.
-    ambient_ = tunColor("look.worlds.0.ambient.color") * (tun("look.worlds.0.ambient.strength") * kPi);
-    fogColor_ = tunColor("look.worlds.0.fog.color");
-    fogDensity_ = tun("look.worlds.0.fog.density");
-    faction_ = tunColor("look.worlds.0.fauna.glow");
-    goboStrength_ = tun("look.worlds.0.goboStrength");
+    const float ambientStrength = tun(W("ambient.strength"));  // (one W a statement: it reuses its buffer)
+    ambient_ = tunColor(W("ambient.color")) * (ambientStrength * kPi);
+    fogColor_ = tunColor(W("fog.color"));
+    fogDensity_ = tun(W("fog.density"));
+    faction_ = tunColor(W("fauna.glow"));
+    goboStrength_ = tun(W("goboStrength"));
     goboTile_ = tun("look.sun.goboTileMetres");
     goboDrift_ = {tun("look.sun.goboDriftMetresPerSecond.0"), tun("look.sun.goboDriftMetresPerSecond.1")};
     rim_ = tun("look.rim.strength");
@@ -133,15 +151,15 @@ void Game::readLook() {
         std::snprintf(n, sizeof n, "look.seats.%d.color", s);
         seat_[s] = tunColor(n);
     }
-    grade_.exposure = tun("look.worlds.0.exposure") * kSceneToLook;
-    grade_.bloomStrength = tun("look.worlds.0.grade.bloom");
-    grade_.saturation = tun("look.worlds.0.grade.saturation");
-    grade_.contrast = tun("look.worlds.0.grade.contrast");
-    grade_.shadowTint = tunVec("look.worlds.0.grade.shadowTint");
-    grade_.highlightTint = tunVec("look.worlds.0.grade.highlightTint");
-    grade_.vignette = tun("look.worlds.0.grade.vignette");
-    grade_.grain = tun("look.worlds.0.grade.grain") * 255.0f;
-    grade_.aberrationPx = tun("look.worlds.0.grade.aberrationPx");
+    grade_.exposure = tun(W("exposure")) * kSceneToLook;
+    grade_.bloomStrength = tun(W("grade.bloom"));
+    grade_.saturation = tun(W("grade.saturation"));
+    grade_.contrast = tun(W("grade.contrast"));
+    grade_.shadowTint = tunVec(W("grade.shadowTint"));
+    grade_.highlightTint = tunVec(W("grade.highlightTint"));
+    grade_.vignette = tun(W("grade.vignette"));
+    grade_.grain = tun(W("grade.grain")) * 255.0f;
+    grade_.aberrationPx = tun(W("grade.aberrationPx"));
     for (int i = 0; i < 4; ++i) {
         char n[48];
         std::snprintf(n, sizeof n, "look.bloom.weights.%d", i);
@@ -178,7 +196,7 @@ bool Game::init(const Args& args, const GameEnv& env) {
     env_ = env;
     layout_ = {env.frameW, env.frameH, env.dpScale, env.safe};
     if (!loadPack()) return false;
-    readLook();
+    readLook(0);
     // The tier (TECH_SPEC 5.9): --tier; else High on a computer, Medium on a phone or a touch browser.
     tier_ = args_.tier >= 0 ? args_.tier : (platform::isAndroid() || (platform::isWeb() && !platform::hasKeyboard()) ? 1 : 2);
     mode_ = !std::strcmp(args_.picture, "concept") ? Mode::Concept : Mode::Play;
@@ -290,7 +308,8 @@ bool Game::initGraphics() {
     } else if (screen_ == Screen::Title && !worldActive_) {
         // a run straight into a contract: a benchmark, or a capture of play from the command line
         const bool bench = !std::strncmp(args_.scenario, "bench_", 6);
-        if (bench || (args_.frames > 0 && !args_.picture[0] && !args_.coop[0])) startContract(0);
+        if (bench || (args_.frames > 0 && !args_.picture[0] && !args_.coop[0]))
+            startContract(args_.contract[0] ? maxv(0, contractIndex(g_content, args_.contract)) : 0);
         else resetView();
     } else {
         resetView();
@@ -316,6 +335,8 @@ void Game::startWorld(const sim::WorldConfig& cfg, int localSeat, bool client) {
     players_ = cfg.players;
     g_world.init(cfg);
     worldActive_ = true;
+    run_ = Run::Contract;
+    readLook(g_content.contracts[contract_].world - 1);
     coopClient_ = client;
     hostLeft_ = false;
     localSeat_ = localSeat;
@@ -331,8 +352,9 @@ void Game::startWorld(const sim::WorldConfig& cfg, int localSeat, bool client) {
     resetView();
 }
 
-void Game::startContract(int contract) {
+void Game::startContract(int contract, Run run) {
     contract_ = clampv(contract, 0, g_content.contractCount - 1);
+    run_ = run;
     const bool bench = !std::strncmp(args_.scenario, "bench_", 6);
     players_ = bench ? 4 : 1;
     coopClient_ = false;
@@ -342,8 +364,12 @@ void Game::startContract(int contract) {
     cfg.contract = contract_;
     cfg.players = players_;
     cfg.seed = args_.seed >= 0 ? u64(args_.seed) : u64(SDL_GetTicksNS() & 0xFFFFFFFF);
+    if (run == Run::Daily) cfg.seed = dailySeed(todayUtc());  // the same fight on every device that day
     cfg.tier = tier_;
-    cfg.endless = bench;
+    cfg.endless = bench || run == Run::Overtime;
+    cfg.overtime = run == Run::Overtime;
+    if (run != Run::Contract) playedRank_ = 0;  // both modes are played at Standard
+    readLook(g_content.contracts[contract_].world - 1);
     // the kit (the save): hero, the two guns at their level and rarity, gadget, suit
     if (!bench) {
         for (int h = 0; h < g_content.heroCount; ++h)

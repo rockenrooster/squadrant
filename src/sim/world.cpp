@@ -35,6 +35,8 @@ void World::init(const WorldConfig& cfg) {
     beat_ = 0;
     beatTick_ = 0;
     beatSpent2_ = 0;
+    beatsPlayed_ = 0;
+    overtimeQ8_ = 256;
     spent2_ = 0;
     breather_ = 0;
     pendCount_ = 0;

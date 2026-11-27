@@ -76,6 +76,7 @@ private:
         long long base = 0, scrap = 0, deduction = 0, total = 0;
         const char* deductionText = nullptr;
         int stars = 0, newStars = 0, parts = 0, rankBefore = 1, rankAfter = 1;
+        long long best = 0;  // OVERTIME's best beat, the DAILY's best pay
         float t = 0;
     };
     struct Offer {  // a requisition crate's item
@@ -92,8 +93,15 @@ private:
 
     // game.cpp
     bool loadPack();
-    void readLook();
-    void startContract(int contract);
+    void readLook(int world);  // 0..9
+    int world_ = 0;
+    // GAME_DESIGN 9's other modes: OVERTIME (endless beats on a cleared world) and the DAILY CONTRACT (the date's seed)
+    enum class Run { Contract, Overtime, Daily };
+    void startContract(int contract, Run run = Run::Contract);
+    Run run_ = Run::Contract;
+    int overtimeContract(int world) const;  // the world's first SWEEP contract, -1 if none
+    static int todayUtc();                  // yyyymmdd
+    int dailyContract(int date) const;
     void tickWorld();
     sim::Input localInput();
     void toScreen(Screen s);

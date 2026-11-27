@@ -201,6 +201,7 @@ struct Tuning {
         giantScaleQ8, phaseDist, phaseTicks, commandRange, commandQ8;
     i32 bossLightsQ8;
     i32 scrapPerThreat;
+    i32 overtimeGrowthQ8;  // OVERTIME: the budget's growth a beat, x256
 };
 
 struct Content {
