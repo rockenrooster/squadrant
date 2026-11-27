@@ -1,17 +1,44 @@
 # SQUADRANT — notes for Claude sessions
 
-A stub until P0 rewrites it with the real commands. Nothing is built yet.
+Read `docs/PLAN.md` first (its section 0 is the briefing), then `docs/PROGRESS.md` (phase status, measured numbers, choices
+made for the owner, open questions), then the subplan of the phase at hand (`docs/subplans/P0..P9`). `GAME_DESIGN.md`,
+`CONTENT.md`, `ART_DIRECTION.md`, `AUDIO_DIRECTION.md` and `TECH_SPEC.md` by section; `docs/FABLE_TODO.md` for the planner's
+side. The look target is `docs/concept/look_B_clean.png` (`look_B_animated.png` with a placeholder HUD).
 
-Read `docs/PLAN.md` first (its section 0 is the briefing), then `docs/PROGRESS.md` once it exists, then the subplan of
-the phase at hand (`docs/subplans/P0..P9`). `GAME_DESIGN.md`, `CONTENT.md`, `ART_DIRECTION.md`, `AUDIO_DIRECTION.md`
-and `TECH_SPEC.md` by section. The look target is `docs/concept/look_B_animated.png`.
+## Commands (PowerShell 7, repository root; every script dot-sources `scripts\env.ps1`: 4 cores, the tool paths)
+
+| Task | Command |
+|---|---|
+| Third-party sources (SDL and ENet cloned from RAVEFORM's local checkouts at the pinned commits; Khronos headers from the NDK) | `scripts\fetch-deps.ps1` |
+| The content pack (design tables and assets checked, packed; the build runs it) | `python -I -B tools\content.py [--out x.sqpack] [--check]` |
+| Build desktop (`dev` = RelWithDebInfo, `debug` = Debug + GL debug context) | `scripts\build-desktop.ps1 [-Config dev\|debug] [-Clean]` |
+| Run desktop (silent and off screen unless `-Sound` / `-Watch`) | `scripts\run-desktop.ps1 [-Config dev] [-NoBuild] [-AppArgs '...'] [-Screenshot x.png] [-Frames N] [-Res 2400x1080] [-Small]` |
+| Every check without a device: the content check, unit tests (core, the pack, the net layers), the room server | `scripts\test.ps1 [-NoBuild]` |
+| Build the APK (the pack first, into `build\content\`, which Gradle packs as an asset; `$env:SQ_APP_ID_SUFFIX = '.dev'` installs beside a GitHub build) | `scripts\build-android.ps1 [-Config dev\|debug\|release] [-Offline]` |
+| Install and launch on a device (lock, foreground checks) | `scripts\deploy-android.ps1 -Serial moto\|tablet\|<serial> [-NoBuild] [-AppArgs '...']` |
+| Benchmark on a device | `scripts\bench-android.ps1 -Serial moto -Scenario bench_idle\|bench_horde\|bench_play [-Seconds 60] [-Warmup 180] [-AppArgs '--tier low']` |
+| Screenshot of a device (SQUADRANT in front only) | `scripts\capture-android.ps1 -Serial moto [-Out x.png]` |
+| 20 background/foreground cycles | `scripts\lifecycle-android.ps1 -Serial moto` |
+| The browser build (Emscripten from `D:\Stuff\DevFolder\emsdk`, shared: only read it) -> `build\web\site\` (with `index.data`, the pack) | `scripts\build-web.ps1 [-Clean]` |
+| Serve it on port 8095 (RAVEFORM 8080, GLOWTIDE 8091, PAPERMARCH 8092, LIGHTWELL 8093, CRUMBKINS 8094) | `python -I -B tools\serve_web.py --port 8095` (the co-op room server: `node scripts\serve_web.mjs`, P3) |
+| The browser build in a headless, muted Chrome at a sideways iPhone's size with touch | `node tools\web_check.mjs http://localhost:8095/ captures\web boot` |
+| The release key (once; the owner runs it) | `scripts\release-key.ps1 [-SecretsOnly] [-NoBuild]` |
+
+App arguments: `--scenario play|bench_idle|bench_horde|bench_play|sim_hash`, `--pack x.sqpack`, `--seed N`, `--picture
+<name>`, `--tier low|medium|high`, `--screenshot x.png`, `--frames N`, `--strip K`, `--strip-step S`, `--res WxH`,
+`--dp-scale`, `--set name=value` (any name of the pack's table: `hero.runSpeed`, `look.camera.pitchDegrees`), `--silent`,
+`--no-audio`, `--offscreen`, `--fresh`, `--reduce-flashing`, `--no-hud`. On Android they come from the `args` intent extra
+(debuggable builds); in a browser `?args=...`. Desktop exit codes: 0 ok, 1 start-up failed (a missing or bad pack is one),
+2 bad arguments, 3 GL errors, 4 benchmark invalid, 5 capture failed, 6 flow test failed, 7 a lint failed. Log tags:
+`SQUADRANT`, `SQBENCH`, `SQSIM`, `SQLIFE`, `SQNET`, `FLOW`. Keys: WASD or arrows move, Space dash, Q gadget, E swap, F
+Overtime, P pause, Esc back, F1 the debug line. Touch: a stick where a finger lands, the left side moves, the right aims.
 
 ## Who does what (the owner's rule, 2026-11-26)
 
 - **Fable 5.2** plans and makes every creative thing: design tables (`design/`), assets (`assets/`), the generators
   (`tools/art`, `tools/audio`), the docs, names, numbers, words, layouts.
-- **Opus 5.5** only codes: `src/`, `shaders/`, `scripts/`, `tools/*.py` checkers, `android/`, `web/`, the workflow.
-  It makes no creative decision: a missing one is a marked `PLACEHOLDER:` and a line in `PROGRESS.md`.
+- **Opus 5.5** only codes: `src/`, `shaders/`, `scripts/`, `tools/*.py` and `*.mjs` checkers, `android/`, `web/`, the
+  workflow. It makes no creative decision: a missing one is a marked `PLACEHOLDER:` and a line in `PROGRESS.md`.
 - **No subagents** unless the owner asks in the session.
 
 ## Owner's rules (they hold for every run)
@@ -21,7 +48,8 @@ and `TECH_SPEC.md` by section. The look target is `docs/concept/look_B_animated.
 - **Shared devices** (`docs/PLAN.md` 3): every adb command with `-s <serial>`; nothing device-wide; check the
   foreground app first; take the lock file in `D:\Stuff\DevFolder\Android_Games\Raveform\captures\locks\`; force-stop
   only `dev.squadrant.game` (and `.dev`); never stop a device script mid-step.
-- Never edit, build or commit inside `..\Lightwell\`, `..\Raveform\`, `..\Glowtide\` or `..\Papermarch\`: read and copy.
+- Never edit, build or commit inside `..\Lightwell\`, `..\Raveform\`, `..\Glowtide\`, `..\Papermarch\` or `..\Crumbkins\`:
+  read and copy.
 - Downloads, the public GitHub repository, the first push, the Netlify project, every production deploy and any
   firewall rule need the owner's yes. The release key is the owner's to make. No destructive git or shell commands.
   A manual backup under `D:\Stuff\DevFolder\_backups\Squadrant\` before a major or breaking change.
@@ -31,16 +59,19 @@ and `TECH_SPEC.md` by section. The look target is `docs/concept/look_B_animated.
 
 ## Conventions
 
-- C++20, no exceptions, no RTTI, warnings are errors. `src/sim` is integers only, deterministic, no allocation after
-  `World::init`.
-- OpenGL ES 3.0 / WebGL 2; shaders `#version 300 es` with the prelude, validated by glslangValidator at build time. No
-  constant arrays indexed by a variable. No heap allocation in the steady-state frame.
-- Content is data: a weapon, enemy, power-up or contract is a row in `design/`, never a special case in code.
-- Python that edits files: written with the Write tool, not a bash heredoc. Scripts run as `python -I -B`.
+- C++20, no exceptions, no RTTI, warnings are errors. `src/sim` (P2) is integers only, deterministic, no allocation
+  after `World::init`.
+- Content is data: every number comes from the pack's table (`core/tuning.h`, `tun()`), every mesh and clip from the pack
+  (`content/`). A weapon, enemy, power-up or contract is a row in `design/`, never a special case in code.
+- OpenGL ES 3.0 / WebGL 2; shaders `#version 300 es` with the prelude (`shaders/prelude*.glsl`; `src/gfx/frame.h` mirrors
+  its Frame block), validated by glslangValidator at build time and embedded. No constant arrays indexed by a variable.
+  No heap allocation in the steady-state frame (benchmarks report `heap_allocs`).
+- Python that edits files: written with the Write tool, not a bash heredoc (backslashes get mangled); the sibling
+  projects' files have CRLF line ends. Scripts run as `python -I -B`.
 - Git: `C:\Program Files\Git\cmd\git.exe` (the PATH git is MSYS2's). Commit at working checkpoints. No remote until
   the owner's yes (P9).
 
-## The planner's tools (Fable's; a coder runs only the checker)
+## The planner's tools (Fable's; a coder runs only the checkers)
 
 | Task | Command |
 |---|---|

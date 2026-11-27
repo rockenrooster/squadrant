@@ -1,0 +1,31 @@
+# Writes generated/build_stamp.h: version, commit (if the tree is a git repository), date and the GitHub release's build
+# number (BUILD_NUMBER, 0 for a local build; docs/RELEASE_PIPELINE.md). Only rewritten when it changes.
+if(NOT DEFINED BUILD_NUMBER OR BUILD_NUMBER STREQUAL "")
+  set(BUILD_NUMBER 0)
+endif()
+set(commit "nogit")
+find_program(GIT git HINTS "C:/Program Files/Git/cmd")
+if(GIT AND EXISTS ${ROOT}/.git)
+  execute_process(COMMAND ${GIT} -C ${ROOT} rev-parse --short HEAD OUTPUT_VARIABLE commit OUTPUT_STRIP_TRAILING_WHITESPACE
+                  ERROR_QUIET RESULT_VARIABLE rc)
+  if(NOT rc EQUAL 0 OR commit STREQUAL "")
+    set(commit "nogit")
+  endif()
+  # The commit count: a local build's number on the title screen (the same count the release workflow uses).
+  execute_process(COMMAND ${GIT} -C ${ROOT} rev-list --count HEAD OUTPUT_VARIABLE count OUTPUT_STRIP_TRAILING_WHITESPACE
+                  ERROR_QUIET RESULT_VARIABLE rc)
+  if(NOT rc EQUAL 0 OR NOT count MATCHES "^[0-9]+$")
+    set(count 0)
+  endif()
+endif()
+if(NOT DEFINED count)
+  set(count 0)
+endif()
+string(TIMESTAMP date "%Y-%m-%d")
+set(text "#pragma once\n#define SQ_VERSION \"${VERSION}\"\n#define SQ_COMMIT \"${commit}\"\n#define SQ_BUILD_DATE \"${date}\"\n#define SQ_BUILD_NUMBER ${BUILD_NUMBER}\n#define SQ_COMMIT_COUNT ${count}\n")
+if(EXISTS ${OUT})
+  file(READ ${OUT} old)
+endif()
+if(NOT "${old}" STREQUAL "${text}")
+  file(WRITE ${OUT} "${text}")
+endif()
