@@ -100,6 +100,19 @@ if (mode === 'boot') {
   console.log('frames a second (bench_horde):', await fps());
   await shot('horde');
   for (const l of logs) if (/EXCEPTION|error|stopped|renderer:|frame /i.test(l)) console.log(l);
+} else if (mode === 'fullscreen') {
+  // web/shell.html: a touch screen goes full screen at its first touch (the address bar out of the way)
+  console.log('started:', await load('--silent'));
+  await sleep(1500);
+  // Headless Chrome grants no full screen at all ("not granted", even to a gesture), so this checks the shell's side only:
+  // the page sees a touch screen and the API, and the hint stays hidden where the API exists. A phone shows the rest.
+  console.log('touch screen:', await evaluate('touchScreen'), 'standalone:', await evaluate('standalone'),
+    'API:', await evaluate('!!(document.documentElement.requestFullscreen || document.documentElement.webkitRequestFullscreen)'),
+    'hint shown:', await evaluate("getComputedStyle(document.getElementById('hint')).display !== 'none'"));
+  const raw = await send('Runtime.evaluate', { expression: "document.documentElement.requestFullscreen().then(() => 'granted', (e) => 'refused: ' + e.message)", userGesture: true, awaitPromise: true, returnByValue: true });
+  console.log('this browser, asked with a gesture:', raw.result?.result?.value);
+  await shot('fullscreen');
+  for (const l of logs) if (/EXCEPTION|error/i.test(l)) console.log(l);
 } else if (mode === 'coop-host' || mode === 'coop-join') {
   // P3 in the browser: two of these at once (each its own Chrome and profile), served by scripts\serve_web.mjs with the room
   // server. The host opens a room and starts once two are seated; the joiner takes the first room the server lists (WebRTC).
