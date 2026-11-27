@@ -41,6 +41,7 @@ struct Args {
     char mute[160] = "";           // --mute: analysis pictures (hall, shaft, wall, floor, cells, lines, debris, bloom, hud)
     char coop[48] = "";          // host | join:<ip> | join:<code> | join:list (the co-op screens from the command line)
     int coopStart = 0;             // the host starts once this many are seated
+    char renderAudio[160] = "";    // --render-audio x.wav: the mix into a file, frame by frame, no device (P6's measures)
     char contract[8] = "";         // --contract 4.3: the contract a --frames run plays (pictures of each world)
     int setCount = 0;
     char sets[24][64] = {};

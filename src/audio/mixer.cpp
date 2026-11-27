@@ -7,6 +7,13 @@
 namespace sq::audio {
 
 namespace {
+// The make-up gain before the limiter: AUDIO_DIRECTION 2 asks about -14 LUFS integrated over a fight; the bus levels of
+// design/audio.json are relative (the Big bus at 0 dB) and the samples peak at -3 dBFS, which left a scripted fight at
+// -27 to -21 LUFS. Measured, not chosen (docs/PROGRESS.md, P6: --render-audio on three worlds).
+constexpr float kMakeupDb = 1.5f;
+}  // namespace
+
+namespace {
 float dbToGain(float db) { return std::pow(10.0f, db / 20.0f); }
 }  // namespace
 
@@ -142,6 +149,7 @@ void Mixer::mix(float* stereo, int frames) {
     tail_.store(t, std::memory_order_release);
     std::memset(stereo, 0, sizeof(float) * 2 * size_t(frames));
     if (!events_) return;
+    static const float makeup = std::pow(10.0f, kMakeupDb / 20.0f);
     const float master = master_.load(std::memory_order_relaxed), fxVol = effects_.load(std::memory_order_relaxed),
                 musicVol = music_.load(std::memory_order_relaxed);
     for (int done = 0; done < frames;) {
@@ -182,6 +190,7 @@ void Mixer::mix(float* stereo, int frames) {
             }
         }
         active_.store(active, std::memory_order_relaxed);
+        mixed_ += u64(n);
         // the duck: the Big bus's level turns the guns and music down (AUDIO_DIRECTION 2: 6 dB, 250 ms release)
         float* o = stereo + 2 * done;
         const float release = std::exp(-1.0f / (0.25f * float(rate_)));
@@ -196,13 +205,15 @@ void Mixer::mix(float* stereo, int frames) {
                 l += bus_[b][2 * i] * g;
                 r += bus_[b][2 * i + 1] * g;
             }
-            l *= master;
-            r *= master;
-            // the limiter: -1 dBFS, instant attack, 100 ms release
+            l *= master * makeup;
+            r *= master * makeup;
+            // the limiter: -1.5 dBFS on the samples so the true peak (between them) stays under -1 dBTP (AUDIO_DIRECTION 2);
+            // instant attack, 100 ms release
             const float peak = std::fabs(l) > std::fabs(r) ? std::fabs(l) : std::fabs(r);
-            const float ceiling = 0.89f;
+            const float ceiling = 0.84f;
             if (peak * limGain_ > ceiling) limGain_ = ceiling / peak;
             else limGain_ = limGain_ + (1.0f - limGain_) * (1.0f / (0.1f * float(rate_)));
+            limited_ += limGain_ < 0.98f;
             o[2 * i] = l * limGain_;
             o[2 * i + 1] = r * limGain_;
         }

@@ -233,6 +233,7 @@ bool Game::init(const Args& args, const GameEnv& env) {
                      {"screen_notice", Screen::Notice}, {"screen_coop", Screen::Coop}};
     for (const auto& p : kPictures)
         if (!std::strcmp(args_.picture, p.name)) screen_ = p.s;
+    if (!std::strcmp(args_.picture, "screen_title_update")) screen_ = Screen::Title, updateOverride_ = 999;  // the pill's layout
     return true;
 }
 

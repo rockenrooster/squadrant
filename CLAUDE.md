@@ -20,11 +20,15 @@ side. The look target is `docs/concept/look_B_clean.png` (`look_B_animated.png` 
 | Screenshot of a device (SQUADRANT in front only) | `scripts\capture-android.ps1 -Serial moto [-Out x.png]` |
 | 20 background/foreground cycles | `scripts\lifecycle-android.ps1 -Serial moto` |
 | The browser build (Emscripten from `D:\Stuff\DevFolder\emsdk`, shared: only read it) -> `build\web\site\` (with `index.data`, the pack) | `scripts\build-web.ps1 [-Clean]` |
-| Serve it on port 8095 (RAVEFORM 8080, GLOWTIDE 8091, PAPERMARCH 8092, LIGHTWELL 8093, CRUMBKINS 8094) | `python -I -B tools\serve_web.py --port 8095` (the co-op room server: `node scripts\serve_web.mjs`, P3) |
+| Serve it on port 8095 with the co-op room server, to this PC and the private networks (RAVEFORM 8080, GLOWTIDE 8091, PAPERMARCH 8092, LIGHTWELL 8093, CRUMBKINS 8094) | `scripts\serve-web.ps1 [-Build] [-ThisPcOnly]` (Node: `scripts\serve_web.mjs`) |
+| Co-op: two desktop peers over UDP on this PC (bots, pictures in `captures\p3\`) | `scripts\coop-pc.ps1 [-Frames 1500]` |
+| Co-op in two headless Chromes (the server running) | `node tools\web_check.mjs http://127.0.0.1:8095/ captures\p3\web_host coop-host` and, at once, `... captures\p3\web_join coop-join` |
+| The headless checks of the modes | `build\desktop-dev\squadrant_headless.exe --sim overtime --players 4`, `--sim daily --days 30`, `--net soak --minutes 3 [--netsim loss=0.05,jitter=80]` |
+| Audio: every event posted, every sample used; a run's mix into a file and its numbers | `python -I -B tools\audio_wiring.py`; `squadrant.exe --offscreen --fixed-step --frames 3600 --contract 3.1 --bot careful --render-audio x.wav`, then `python -I -B tools\wav_metrics.py x.wav` |
 | The browser build in a headless, muted Chrome at a sideways iPhone's size with touch | `node tools\web_check.mjs http://localhost:8095/ captures\web boot` |
 | The release key (once; the owner runs it) | `scripts\release-key.ps1 [-SecretsOnly] [-NoBuild]` |
 
-App arguments: `--scenario play|bench_idle|bench_horde|bench_play|sim_hash`, `--pack x.sqpack`, `--seed N`, `--picture
+App arguments: `--scenario play|bench_idle|bench_horde|bench_play|sim_hash`, `--contract 4.3` (the contract a `--frames` run plays), `--bot careful|novice|reckless`, `--coop host|join:<ip>|join:<code>|join:list`, `--coop-start N`, `--render-audio x.wav`, `--pack x.sqpack`, `--seed N`, `--picture
 <name>`, `--tier low|medium|high`, `--screenshot x.png`, `--frames N`, `--strip K`, `--strip-step S`, `--res WxH`,
 `--dp-scale`, `--set name=value` (any name of the pack's table: `hero.runSpeed`, `look.camera.pitchDegrees`), `--silent`,
 `--no-audio`, `--offscreen`, `--fresh`, `--reduce-flashing`, `--no-hud`. On Android they come from the `args` intent extra

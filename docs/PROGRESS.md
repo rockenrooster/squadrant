@@ -10,6 +10,12 @@ the owner, what waits on the planner, open questions.
 | Planning, look target, packs A1/A2 (part) and S1 (Fable 5.2) | Done | 2026-11-26/27 | `1396111` |
 | P0 Fork and bootstrap | **Done on the PC and in the browser; the Moto's steps not run (no phone reachable)** | 2026-11-27 | see `git log` |
 | P1 The look | **Built and measured on the PC and in the browser; the Moto, the tablet and the owner's look check wait** | 2026-11-27 | see `git log` |
+| P2 The fight | **Done on the PC and in the browser** (bots; no person has played it on a phone) | 2026-11-27 | `6bc8e7c` |
+| P3 Four players | **Two PC peers over UDP and two browser pages over WebRTC pass; phones not run** | 2026-11-27 | `e39fb73`, `c778380` |
+| P4 The content engine | **Every mission rule and affix; 119 contracts generated (placeholders for the planner's rows)** | 2026-11-27 | `46b1d18` |
+| P5 Meta and screens | **Done on the PC** (flow test, layout lint at 2400x1080) | 2026-11-27 | `46b1d18` |
+| P6 Audio | **Wiring complete (69 of 69 events, 146 of 146 samples); the mix calibrated by render; music waits on pack S3** | 2026-11-27 | see `git log` |
+| P7, P8 Worlds | **The code: each world's light and grade, OVERTIME, the DAILY. The worlds' own packs (A4 to A13) are the planner's and not made** | 2026-11-27 | `de01bf2` |
 
 ## P0 — fork and bootstrap (2026-11-27, Opus 5.5)
 
@@ -148,3 +154,97 @@ What exists:
 
 - `PLAN.md` section 2, Q1 to Q8 (asked 2026-11-27; P1 goes on while they are open).
 - The look check (P1's owner checkpoint): `captures\p1\concept.png` beside `docs\concept\look_B_clean.png`.
+
+## P2 — the fight (2026-11-27, Opus 5.5)
+
+What exists: `src/sim` (60 Hz, integers only, fixed pools, no allocation after `World::init`): heroes (run, dash, shield,
+two slots and SWAP, heat, ammunition, gadget, Overtime), the six weapons' patterns and projectiles, one `damage()`, Burn
+and Shock, the five enemies' verbs, elites, telegraphs, the director (beats, shapes, burrow arrivals), the Sweep,
+pickups, crates, power-ups, insurance claims, downs and revives; three bot policies. `squadrant_headless` (bake,
+determinism, soak, stress, hash). The mixer (sample voices, seven buses, the duck, a limiter). The view (events into
+actors, effects, lights, stamps, sounds) and the HUD of `ART_DIRECTION` 8.5.
+
+| Check | Result |
+|---|---|
+| Bake 1.1 | careful bot 10 of 10 at 1.08 x par; novice 8 of 10 |
+| Determinism; soak | 0 mismatches; 0 allocations, peak 112 alive |
+| Desktop and browser hash after 3,600 ticks | the same (`sim_hash`) |
+| Played by a person | **Not yet** (the owner's P2 checkpoint, "the fun") |
+
+## P3 — four players (2026-11-27, Opus 5.5)
+
+**Deviation from `TECH_SPEC` 8.1 (soft sync):** the host runs the one simulation; a client sends its inputs 60 times a
+second (with press counters, so a tap survives a lost packet) and draws the host's world from 20 Hz snapshots that
+carry the events between them (`src/game/coop.*`). Simpler than lockstep with rollback, and a slow client cannot stall
+the others; the cost is a client's own hero answering one round trip late.
+
+What exists: the CO-OP screen (HOST, the rooms heard, a four-symbol code pad), the LOBBY (four seats, the host's
+contract from the board, READY, START), discovery by beacon on the Wi-Fi, room codes, the browser's room server and
+WebRTC (RAVEFORM's `web/net.js`, served locally by `scripts\serve_web.mjs`), a client that leaves goes down where it
+stood, the host leaving ends the contract with the pay earned so far. `--coop host|join:<ip>|join:<code>|join:list`
+and `--coop-start N` drive it from the command line.
+
+| Check | Result |
+|---|---|
+| Loopback soak, host and three bot clients, 3 min clean | 0 malformed; 3,599 snapshots each; enemy error 0.18 m mean, 0.61 m worst |
+| The same, 2 min at 5% loss, 80 ms jitter, 40 ms delay | 0 malformed; 394 kbit/s worst second a client; enemy error 0.25 m mean, 2.43 m worst (in `test.ps1`, 1 min) |
+| Fuzz: 20,000 random datagrams as snapshots | 0 accepted, no crash |
+| Two desktop peers over real UDP (`scripts\coop-pc.ps1`) | joined, started with two seats, both pictured mid-fight (`captures\p3\`); the host saw the client leave and its hero go down |
+| Two headless Chromes through the local room server (`web_check.mjs coop-host` and `coop-join`) | the joiner found room 9PDQ in the list, joined over WebRTC, the contract started; both pictured (`captures\p3\web_*`) |
+| Four phones; two pages on a draft deploy | **Not run** (no phone reachable; no Netlify until the owner's yes) |
+
+Not done: OVERTIME and the DAILY in co-op (the lobby starts board contracts only).
+
+## P4, P5 — the content engine, meta and screens (2026-11-27, Opus 5.5)
+
+Mission rules over the one director: HOLD, HUNT, LAST CALL, PAYDAY, BOSS and the supervisor; all twelve affixes. The
+save (versioned, checksummed, `.bak`, localStorage on the web), the economy (pay, deductions, stars, Parts, levels,
+rank) and every screen of `GAME_DESIGN` 10 (notice, title, board, briefing, locker, crew, settings, pause, pay stub,
+requisition). The flow test walks a fresh save through 1.1, the pay stub, a requisition, a level-up and 1.2 (21 steps);
+every screen passes the layout lint at 2400x1080. Campaign bake, careful bot at the expected gun levels: 109 of 120.
+
+## P6 — audio (2026-11-27, Opus 5.5)
+
+- Every event of `design/audio.json` is posted and every sample used: `tools\audio_wiring.py` (in `test.ps1`) reports
+  69 of 69 and 146 of 146. Wired in this phase: weapon tails, casings, hero steps, a large enemy's steps, idle voices,
+  shield and metal hits, the ring telegraph, the pay stub's paper, typing and deduction.
+- `--render-audio x.wav` writes the mix of a run to a file (no device, so it is silent) for `tools\wav_metrics.py`.
+- The mix, measured (`--render-audio`, 60 s of contracts 1.1, 3.1 and 9.1, the careful bot, `captures\p6\fight_*.wav`):
+  a make-up of +1.5 dB before the limiter (`kMakeupDb`, swept 0 to 9 dB) and a ceiling of -1.5 dBFS on the samples.
+  True peak -2.4, -1.1, -1.2 dBTP (pass, at most -1); the limiter held 0, 3.3 and 4.2% of the time (pass, under 5%);
+  0 clipped samples (pass). Loudness -25.5, -21.5, -20.7 LUFS integrated: **short of -16 to -12**. More make-up buys
+  loudness only by limiting (+6 dB: -17 LUFS but 11% limited and -0.7 dBTP): the Big bus's peaks set the ceiling. The
+  fix is the planner's: the bus levels in `design/audio.json` (Big against the rest) and the music bus, which has no
+  songs yet.
+
+Not done: music (pack S3, the planner's: the theme and ten songs in four layers), the rooms' reverb (`look.json`'s
+`reverb` rows are read by nothing yet: LIGHTWELL's reverb was not carried), the distance low-pass on squad guns, the
+Moto's 10-minute callback soak, the files for the owner's ears (`captures\p6\` holds the three fight renders).
+
+## P7, P8 — the worlds, OVERTIME, the DAILY CONTRACT (2026-11-27, Opus 5.5; code only)
+
+- Each contract is lit and graded by its world's row of `look.json`. `--contract 4.3` plays a contract in a `--frames`
+  run (`captures\p8\world_N.png`).
+- OVERTIME: endless beats on the world's first SWEEP contract once the world is cleared and at rank 5; the budget grows
+  by `modes.overtimeBudgetGrowth` a beat (capped at x64); the best beat is kept. `squadrant_headless --sim overtime`:
+  four careful bots 157 to 165 beats in an hour (peak 150 alive = the cap, never over); one bot 14 beats (about 5 min).
+- DAILY CONTRACT at rank 8: the UTC date picks the contract and the fight's seed, the same on every device; the best pay
+  is kept. `--sim daily`: 30 dates from 2026-11-27, 30 finished.
+- The board has DAILY and OVERTIME beside BACK (dimmed until open).
+
+### Waiting on the planner (Fable) for P7 and P8
+
+Worlds 2 to 10 have only their `look.json` rows. Everything else of `subplans/P7` and `P8` is the planner's to make
+first: packs A4 to A13 (ground sets, gobos, arenas with their fixed lights, props, 45 enemy kinds, supervisors, bosses
+and The Board), S4 to S13 (their sounds, songs and room tails), `worlds.json`, `bosses.json`, `mutators.json`, the
+other 58 weapons, 26 power-ups, gadgets, suits, certifications and the 119 contract rows. Until then:
+
+| Placeholder | Where |
+|---|---|
+| Worlds 2 to 10 stand on world 1's ground, arena, props and fauna; only light and grade are theirs | `Game::readLook` |
+| The sunless worlds (4, 5, 6, 9) get a dim light in their fauna's glow (their arenas' own lights do not exist) | `Game::readLook` |
+| Every weather kind draws as world 1's motes in one colour; "none" draws nothing | `view.cpp` |
+| 119 of 120 contracts are generated from `CONTENT` 9's mission table, read at 0.3 of their index on the difficulty curve | `generateContract` |
+| The DAILY draws from worlds 1 to 3 with no mutators | `dailyContractIndex` |
+| The rank curve; a Part a new star; the requisition's three offers | `screens.cpp` |
+| OVERTIME: four careful bots outlast an hour because the alive cap bounds the density; the growth needs a health term or a lower cap (a tuning call) | `design/tuning.json` `modes` |

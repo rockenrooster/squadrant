@@ -85,6 +85,12 @@ int App::start(int argc, char** argv) {
             this);
     }
     game_.setAudio(audio_.isOpen(), audio_.latencySeconds());
+    if (args_.renderAudio[0]) {
+        render_ = std::fopen(args_.renderAudio, "wb");
+        if (!render_) SQ_ERR("render-audio: cannot write %s", args_.renderAudio);
+        static const u8 header[44] = {};
+        if (render_) std::fwrite(header, 1, sizeof header, render_);  // written properly at the end
+    }
     SDL_AddEventWatch(&App::eventWatch, this);
     platform::webReady();
 
@@ -140,6 +146,7 @@ void App::frame() {
         const double t2 = nowSeconds();
         bf.phase[kPhaseSim] = float(t2 - t1);
         if (!pictureHeld_) game_.update(dt, alpha);
+        if (render_) renderAudio(dt);
         const double t3 = nowSeconds();
         bf.phase[kPhaseView] = float(t3 - t2);
 
@@ -217,9 +224,42 @@ void App::frame() {
     }
 }
 
+void App::renderAudio(float dt) {
+    // the frame's share of the mix at 48 kHz, 16-bit stereo (the device never opens: --render-audio implies --no-audio)
+    static float buf[2 * 4096];
+    static i16 out[2 * 4096];
+    renderCarry_ += double(dt) * 48000.0;
+    int frames = int(renderCarry_);
+    renderCarry_ -= frames;
+    while (frames > 0) {
+        const int n = frames < 4096 ? frames : 4096;
+        game_.mixer().mix(buf, n);
+        for (int i = 0; i < 2 * n; ++i) {
+            const float v = buf[i] * 32767.0f;
+            out[i] = i16(v > 32767.0f ? 32767 : (v < -32768.0f ? -32768 : v));
+        }
+        std::fwrite(out, sizeof(i16), size_t(2 * n), render_);
+        renderFrames_ += u32(n);
+        frames -= n;
+    }
+}
+
 int App::finish() {
     SDL_RemoveEventWatch(&App::eventWatch, this);
     audio_.close();
+    if (render_) {
+        // the WAV header: PCM, 2 channels, 48 kHz, 16-bit
+        const u32 data = renderFrames_ * 4, riff = 36 + data, fmtLen = 16, rate = 48000, byteRate = 48000 * 4;
+        const u16 pcm = 1, ch = 2, align = 4, bits = 16;
+        std::fseek(render_, 0, SEEK_SET);
+        std::fwrite("RIFF", 1, 4, render_), std::fwrite(&riff, 4, 1, render_), std::fwrite("WAVEfmt ", 1, 8, render_);
+        std::fwrite(&fmtLen, 4, 1, render_), std::fwrite(&pcm, 2, 1, render_), std::fwrite(&ch, 2, 1, render_);
+        std::fwrite(&rate, 4, 1, render_), std::fwrite(&byteRate, 4, 1, render_), std::fwrite(&align, 2, 1, render_);
+        std::fwrite(&bits, 2, 1, render_), std::fwrite("data", 1, 4, render_), std::fwrite(&data, 4, 1, render_);
+        std::fclose(render_);
+        SQ_LOG("render-audio: %.1f s written to %s; the limiter held %.1f%% of it", double(renderFrames_) / 48000.0, args_.renderAudio,
+               game_.mixer().limiterShare() * 100.0);
+    }
     SQ_LOG("haptics: %d sent, at most %d in one second", game_.hapticsSent(), game_.hapticPeakPerSecond());
     if (exitCode_ == 0 && game_.lintRan() && game_.lintProblems() > 0) {
         SQ_ERR("layout lint: %d problems", game_.lintProblems());

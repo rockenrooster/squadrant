@@ -77,6 +77,7 @@ private:
         const char* deductionText = nullptr;
         int stars = 0, newStars = 0, parts = 0, rankBefore = 1, rankAfter = 1;
         long long best = 0;  // OVERTIME's best beat, the DAILY's best pay
+        int typed = -1;      // the rows whose sound has played (-1: not even the paper's)
         float t = 0;
     };
     struct Offer {  // a requisition crate's item
@@ -108,6 +109,8 @@ private:
     // view.cpp
     void resetView();
     void viewEvents();
+    void ambientSounds(float dt);
+    float stepClock_ = 0, fauna_ = 0;
     void viewFrame(float dt, float alpha);
     void syncActors(float alpha);
     void drawZones();
@@ -144,6 +147,8 @@ private:
     void drawRequisition();
     void applySettings();
     void goBack();
+    bool updateAsked_ = false;
+    int updateOverride_ = 0;  // --picture screen_title_update: the pill without a release
     void drawCoop();
     void drawLobby();
     void openCoop();

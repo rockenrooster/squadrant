@@ -319,7 +319,31 @@ void Game::drawTitle() {
     st.top = st.bottom = hexLinear(kGoldHex);
     font.draw(hudLines_, L.safe.left + L.px(20), L.top() + L.px(62), st, money);
     ui_.text(kNotices[(frame_ / 600) % countOf(kNotices)], cx, L.bottom() - L.px(20), 13, kMuted);
-    ui_.text(SQ_VERSION, float(L.w) - L.safe.right - L.px(12), L.bottom() - L.px(20), 12, kMuted, Align::Right);
+    // The updater (RAVEFORM's and LIGHTWELL's, docs/RELEASE_PIPELINE.md): a GitHub build asks once a launch; while the latest
+    // release is newer, a gold pill downloads it in the game, checks it and opens Android's installer.
+    if (!updateAsked_ && SQ_BUILD_NUMBER > 0) {
+        updateAsked_ = true;
+        platform::checkForUpdate();
+    }
+    const int latest = updateOverride_ > 0 ? updateOverride_ : platform::latestBuild();
+    if (latest > SQ_BUILD_NUMBER && (SQ_BUILD_NUMBER > 0 || updateOverride_ > 0)) {
+        char buf[48];
+        const float progress = platform::updateProgress();
+        if (progress >= 0) std::snprintf(buf, sizeof buf, "DOWNLOADING %d%%", int(progress * 100.0f + 0.5f));
+        else std::snprintf(buf, sizeof buf, "UPDATE: BUILD %d", latest);
+        const float w = UiBatch::textWidth(buf, L.px(17)) + L.px(48);
+        const Rect r{float(L.w) - L.safe.right - L.px(20) - w, L.top() + L.px(16), w, L.px(48)};  // top right, clear of the mark
+        uiBatch_.rect(r.cx(), r.cy(), r.w + L.px(6), r.h + L.px(6), L.px(27), rgba(kGoldHex, 90));
+        if (ui_.button(buf, r, Ui::kPrimary, 0.75f) && progress < 0) {
+            mixer_.post(mixer_.eventIndex("ui_press"));
+            platform::startUpdate();
+        }
+    }
+    char ver[64];
+    if (SQ_BUILD_NUMBER > 0) std::snprintf(ver, sizeof ver, "V%s  BUILD %d", SQ_VERSION, SQ_BUILD_NUMBER);
+    else std::snprintf(ver, sizeof ver, "V%s  %s", SQ_VERSION, SQ_COMMIT);
+    for (char* c = ver; *c; ++c) *c = char(*c >= 'a' && *c <= 'z' ? *c - 32 : *c);
+    ui_.text(ver, float(L.w) - L.safe.right - L.px(12), L.bottom() - L.px(20), 12, kMuted, Align::Right);
 }
 
 void Game::drawBoard() {
@@ -730,6 +754,9 @@ void Game::drawPayStub() {
                                        : (run_ == Run::Daily ? head0 : (stub_.won ? "PAY STUB" : (hostLeft_ ? "THE HOST LEFT" : "CONTRACT FAILED"))),
                  false);
     stub_.t += 1.0f / 60.0f;
+    if (stub_.typed < 0) mixer_.post(mixer_.eventIndex("ui_paper")), stub_.typed = 0;
+    for (const int due = minv(4, int(stub_.t / 0.35f)); stub_.typed < due; ++stub_.typed)
+        mixer_.post(mixer_.eventIndex(stub_.typed == 2 && stub_.won && stub_.deduction > 0 ? "ui_deduction" : "ui_type"));
     const float cx = float(L.w) * 0.5f, pw = L.px(440), ph = L.bottom() - L.top() - L.px(90), py = L.top() + L.px(72);
     uiBatch_.rect(cx, py + ph * 0.5f, pw, ph, L.px(8), rgba(kPaper, 250), rgba(kInk, 255), L.px(1));
     const float lx = cx - pw * 0.5f + L.px(28), rx = cx + pw * 0.5f - L.px(28);

@@ -31,7 +31,7 @@ struct WeaponView {
 struct EnemyView {
     int mesh = -1;
     int windup = -1, attack = -1, death = -1, step = -1, idle = -1;
-    bool shell = false;
+    bool shell = false, metal = false;
     float goo = 1, shake = 0;
 };
 WeaponView g_wv[kMaxWeapons];
@@ -41,7 +41,7 @@ enum SoundId {
     sHitFlesh, sHitShell, sHitArmour, sHitShield, sDeathSmall, sDeathMedium, sDeathLarge, sDeathCrowd, sExplSmall, sExplMedium,
     sExplLarge, sSweep, sQuad1, sQuad2, sQuad3, sQuad4, sScrap, sHeavyAmmo, sCrate, sPuGuns, sPuBody, sPuSquad, sHurt, sDown, sRevive,
     sDash, sShieldBreak, sShieldBack, sOvertimeReady, sPodFall, sPodSlam, sPodHatch, sTeleGround, sTeleCharge, sTeleRing, sCasing,
-    sUiPress, sUiConfirm, sUiCash, sStep, sCount
+    sUiPress, sUiConfirm, sUiCash, sStep, sHitMetal, sCount
 };
 const char* kSoundNames[sCount] = {"hit_flesh", "hit_shell", "hit_armour", "hit_shield", "death_small", "death_medium", "death_large",
                                    "death_crowd", "explosion_small", "explosion_medium", "explosion_large", "sweep_stab", "quadrant_1",
@@ -49,7 +49,7 @@ const char* kSoundNames[sCount] = {"hit_flesh", "hit_shell", "hit_armour", "hit_
                                    "powerup_body", "powerup_squad", "hero_hurt", "hero_down", "hero_revive", "hero_dash",
                                    "shield_break", "shield_return", "overtime_ready", "pod_fall", "pod_slam", "pod_hatch",
                                    "telegraph_ground", "telegraph_charge", "telegraph_ring", "casing_earth", "ui_press", "ui_confirm",
-                                   "ui_cash", "step_earth"};
+                                   "ui_cash", "step_earth", "hit_metal"};
 
 float angleRad(u16 a) { return float(a) * (2.0f * kPi / 65536.0f); }
 V3 tele() { return {1.0f, 0.12f, 0.06f}; }
@@ -126,6 +126,7 @@ void Game::resetView() {
         v.windup = ev("windup"), v.attack = ev("attack"), v.death = ev("death"), v.step = ev("step"), v.idle = ev("idle");
         const char* hit = textf("enemies.%d.hit", i);
         v.shell = hit && !std::strcmp(hit, "shell");
+        v.metal = hit && !std::strcmp(hit, "metal");
         v.goo = tunf(1, "enemies.%d.gooScale", i);
         v.shake = tunf(0, "enemies.%d.shake", i);
     }
@@ -167,8 +168,10 @@ void Game::viewEvents() {
                 if (v.casing && a >= 0 && rng_.f01() < 0.7f) {
                     V3 ep, ed;
                     if (scene_.ejectPort(scene_.actor(a), ep, ed)) fx_.casing(ep, ed);
+                    if (rng_.f01() < 0.5f) sound(ev_[sCasing], at, 0.35f);  // (the ground's tick: AUDIO_DIRECTION 5, P6 task 5)
                 }
                 if (w.pattern != Pattern::SpinUp) sound(v.shot, at, 1, e.seat);
+                sound(v.tail, at, 0.8f, e.seat);
                 if (e.seat == localSeat_) {
                     shakeAmt_ = maxv(shakeAmt_, v.shake);
                     if (v.haptic > 0 && (frame_ % 4 == 0 || w.pattern == Pattern::Single || w.pattern == Pattern::Fan)) haptic(v.haptic);
@@ -187,14 +190,21 @@ void Game::viewEvents() {
                 mixer_.stop(streamHandle_[e.seat][e.kind]);
                 streamHandle_[e.seat][e.kind] = 0;
                 sound(v.stop, at, 1, e.seat);
+                sound(v.tail, at, 0.8f, e.seat);
                 break;
             }
             case Ev::Hit: {
                 const EnemyView& v = g_evw[e.kind];
                 const V3 hp = simPos(e.x, e.y, 0.7f);
-                if (e.flags & 2) {
+                if (e.id < kMaxEnemies && (g_world.enemy(e.id).affixes & kShielded)) {
+                    fx_.sparks(hp, 3, {0.5f, 0.85f, 1}, 6);
+                    sound(ev_[sHitShield], hp, 0.7f);
+                } else if (e.flags & 2) {
                     fx_.sparks(hp, 4, {1, 0.85f, 0.5f}, 7);
                     sound(ev_[sHitArmour], hp, 0.7f);
+                } else if (v.metal) {
+                    fx_.sparks(hp, 3, {1, 0.8f, 0.5f}, 6);
+                    sound(ev_[sHitMetal], hp, 0.6f);
                 } else if (v.shell) {
                     fx_.sparks(hp, 2, {1, 0.7f, 0.3f}, 5);
                     sound(ev_[sHitShell], hp, 0.6f);
@@ -241,7 +251,8 @@ void Game::viewEvents() {
                 const EnemyView& v = g_evw[e.kind];
                 sound(v.windup, at, 1);
                 if (verb == Atk::Charge) sound(ev_[sTeleCharge], at, 1);
-                else if (verb == Atk::Lob || verb == Atk::Slam || verb == Atk::Burst) sound(ev_[sTeleGround], simPos(e.x2, e.y2), 0.8f);
+                else if (verb == Atk::Slam) sound(ev_[sTeleRing], at, 1);
+                else if (verb == Atk::Lob || verb == Atk::Burst) sound(ev_[sTeleGround], simPos(e.x2, e.y2), 0.8f);
                 break;
             }
             case Ev::Attack: {
@@ -630,11 +641,40 @@ void Game::drawZones() {
     }
 }
 
+void Game::ambientSounds(float dt) {
+    // (P6 task 1) steps and idle voices come from no event: from the motion the view already has
+    const Player& me = g_world.player(localSeat_);
+    const float run = float(length(me.x - me.px, me.y - me.py)) / kOne * 60.0f;  // metres a second
+    stepClock_ += dt;
+    if (me.state == PState::Standing && run > 1.0f && stepClock_ > 1.1f / run) {
+        stepClock_ = 0;
+        sound(ev_[sStep], simPos(me.x, me.y), 0.4f);
+    }
+    fauna_ += dt;
+    if (fauna_ < 0.45f) return;
+    fauna_ = 0;
+    // the nearest moving enemy with steps of its own (the Maul's), and now and then an idle voice near the camera
+    int stepper = -1, voice = -1;
+    float best = 1e9f;
+    int seen = 0;
+    for (int i = 0; i < kMaxEnemies; ++i) {
+        const Enemy& en = g_world.enemy(i);
+        if (en.state == EState::Dead) continue;
+        const float d = length(V3{float(en.x) / kOne - camTarget_.x, float(en.y) / kOne - camTarget_.y, 0});
+        if (d > 16) continue;
+        if (g_evw[en.kind].step >= 0 && (en.x != en.px || en.y != en.py) && d < best) best = d, stepper = i;
+        if (g_evw[en.kind].idle >= 0 && rng_.rangei(0, ++seen) == 0) voice = i;
+    }
+    if (stepper >= 0) sound(g_evw[g_world.enemy(stepper).kind].step, simPos(g_world.enemy(stepper).x, g_world.enemy(stepper).y), 0.9f);
+    if (voice >= 0 && rng_.f01() < 0.35f) sound(g_evw[g_world.enemy(voice).kind].idle, simPos(g_world.enemy(voice).x, g_world.enemy(voice).y), 0.6f);
+}
+
 void Game::viewFrame(float dt, float alpha) {
     V3 eye, target;
     M4 view, proj;
     if (worldActive_) {
         syncActors(alpha);
+        if (screen_ == Screen::Fight) ambientSounds(dt);
         // the fire streams: a burner's puffs and light each frame it fires
         for (int s = 0; s < players_; ++s) {
             const Player& p = g_world.player(s);

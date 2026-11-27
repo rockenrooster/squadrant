@@ -14,7 +14,7 @@ import numpy as np
 from PIL import Image, ImageDraw, ImageFont
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-CHARS = "0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZ .,:!?'-+%/()×÷"
+CHARS = "0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz .,:;!?'-+%/()×÷"  # (lowercase: notices, clauses, deductions)
 RENDER = 96        # px per em at render time
 SPREAD = 14        # px at render size
 ROUND = 4          # corner rounding radius, px at render size

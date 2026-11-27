@@ -3,6 +3,7 @@
 // benchmarks, lifecycle and input routing. Everything about the game itself lives in Game.
 
 #include <SDL3/SDL.h>
+#include <cstdio>
 
 #include "core/args.h"
 #include "game/audio_out.h"
@@ -22,6 +23,10 @@ private:
     int start(int argc, char** argv);  // -1 when started, else the exit code
     void frame();
     int finish();
+    void renderAudio(float dt);
+    FILE* render_ = nullptr;
+    double renderCarry_ = 0;
+    u32 renderFrames_ = 0;
     bool initWindow();
     bool initGl();
     void readFrameGeometry();

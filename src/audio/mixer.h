@@ -30,6 +30,8 @@ public:
     // Audio thread: never allocates, locks or logs.
     void mix(float* stereo, int frames);
     int activeVoices() const { return active_.load(); }
+    // The share of mixed frames the limiter held more than 0.2 dB down (read after the mixing stopped: --render-audio).
+    double limiterShare() const { return mixed_ ? double(limited_) / double(mixed_) : 0.0; }
 
 private:
     struct Sample {
@@ -78,6 +80,7 @@ private:
     const i16* pcm_ = nullptr;
     u32 pcmCount_ = 0;
     float busGain_[kBusCount] = {};
+    u64 mixed_ = 0, limited_ = 0;
     // the queue (one producer, one consumer)
     Cmd queue_[kQueue];
     std::atomic<u32> head_{0}, tail_{0};
