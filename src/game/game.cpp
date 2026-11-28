@@ -717,6 +717,10 @@ void Game::key(Key k, bool down) {
 void Game::update(float dt, float alpha) {
     (void)alpha;
     if (!graphicsReady_) return;
+    if (leaving_.exchange(false) && worldActive_ && (screen_ == Screen::Fight || screen_ == Screen::Pause)) {
+        if (screen_ == Screen::Fight) toScreen(Screen::Pause);
+        SQ_TAG("SQLIFE", "resumed on PAUSE");
+    }
     if (probeTier_ >= 0 && !worldActive_) startContract(0);  // the probe's scene: four bots on 1.1
     time_ += dt;
     ++frame_;

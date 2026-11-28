@@ -42,7 +42,9 @@ public:
     void pointer(const PointerEvent& e);
     void mouseMove(float x, float y);
     void key(Key k, bool down);
-    void background() {}
+    // Leaving the app (a call, HOME): the event watch may run on any thread, so it only sets a flag; the next update puts a
+    // fight on the pause screen (P9: pause-on-leave).
+    void background() { leaving_.store(true); }
     void foreground() {}
 
     void advance(double frameSeconds, bool fixedStep);
@@ -286,6 +288,7 @@ private:
     float tickSeconds_ = 0;
     float hitStop_ = 0;
     int musicLayer_ = 0, musicLogged_ = -1, musicSongLogged_ = -1;
+    std::atomic<bool> leaving_{false};
     float musicCalm_ = 0;
     float resultsAt_ = -1;
 
