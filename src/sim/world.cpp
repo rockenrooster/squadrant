@@ -167,9 +167,10 @@ bool World::blocked(i32 x, i32 y, i32 r, bool shot) const {
     return false;
 }
 
-void World::pushOut(i32& x, i32& y, i32 r) const {
+void World::pushOut(i32& x, i32& y, i32 r, bool overLow) const {
     for (int i = 0; i < a_->blockerCount; ++i) {
         const ArenaDef::Blocker& b = a_->blockers[i];
+        if (overLow && b.low) continue;
         if (!b.box) {
             const i32 dx = x - b.x, dy = y - b.y, rr = b.a + r;
             const i64 d2 = sq64(dx) + sq64(dy);
@@ -364,7 +365,7 @@ void World::tickPlayer(int s) {
     }
     p.x += vx;
     p.y += vy;
-    pushOut(p.x, p.y, t.heroRadius);
+    pushOut(p.x, p.y, t.heroRadius, p.inLava != 0);
     if (ml > 64) p.body = atan2A(my, mx);
 
     // the aim: the stick's direction, turned at up to 900 a second

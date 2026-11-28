@@ -25,6 +25,24 @@ const HazardDef* World::groundHazard(i32 x, i32 y) const {
     return v > 0 && v <= a_->hazardCount ? &a_->hazards[v - 1] : nullptr;
 }
 
+namespace {
+// a hazard's shape: a box h.a along x by h.b (when h.b is set), else a disc of h.a
+bool insideShape(const HazardDef& h, i32 x, i32 y, i32 pad) {
+    if (h.b <= 0) return within(x, y, h.x, h.y, h.a + pad);
+    const i32 dx = x - h.x, dy = y - h.y;
+    return (dx < 0 ? -dx : dx) <= h.a / 2 + pad && (dy < 0 ? -dy : dy) <= h.b / 2 + pad;
+}
+}  // namespace
+
+bool World::inFire(i32 x, i32 y) const {
+    for (int i = 0; i < a_->hazardCount; ++i) {
+        const HazardDef& h = a_->hazards[i];
+        if (h.kind == u8(Hz::Lava) && insideShape(h, x, y, 0)) return true;
+        if (h.kind == u8(Hz::FlameStack) && ((hzMask_ >> i) & 1) && within(x, y, h.x, h.y, h.a)) return true;
+    }
+    return false;
+}
+
 i32 World::groundSpeedQ8(i32 x, i32 y) const {
     const HazardDef* g = groundHazard(x, y);
     return g && g->kind == u8(Hz::SlowGround) ? g->valueQ8 : 256;
@@ -66,11 +84,66 @@ void World::tickHazards() {
         z.ticks = z.total = maxv(1, ticks);
         return &z;
     };
+    for (int s = 0; s < cfg_.players; ++s) p_[s].inLava = 0;  // (the lava rows set it again)
     for (int i = 0; i < a_->hazardCount; ++i) {
         const HazardDef& h = a_->hazards[i];
         HzState& st = hz_[i];
         const u32 bit = 1u << i;
         switch (Hz(h.kind)) {
+            case Hz::Lava: {
+                // molten metal: `damage` a second to anything in it; its lip is a low blocker, so only a push, a pull or a
+                // belt puts a hero in, and the lips do not hold a hero in it till it is out
+                const bool hurt = tick_ % 6 == 0;
+                for (int s = 0; s < cfg_.players; ++s) {
+                    Player& p = p_[s];
+                    if (p.state != PState::Standing || !insideShape(h, p.x, p.y, 0)) continue;
+                    p.inLava = 1;
+                    if (hurt) hurtPlayer(s, h.damage / 10, p.x, p.y);
+                }
+                if (hurt)
+                    for (int e = 0; e < kMaxEnemies; ++e)
+                        if (e_[e].state != EState::Dead && e_[e].state != EState::Arriving && e_[e].z == 0 && insideShape(h, e_[e].x, e_[e].y, 0))
+                            damageEnemy(e, h.damage / 10, -1, Status::None, e_[e].x, e_[e].y, 0, false, true);
+                break;
+            }
+            case Hz::Conveyor: {
+                // a belt: carries heroes, enemies, pickups and pools along it at `speed` (heroes over a lip into what is
+                // at its end; enemies stop at the lip, PLACEHOLDER)
+                const bool alongY = h.region == 2 || h.region == -2;
+                const i32 v = i32(i64(h.valueQ8) * kOne / 256 / kTicksPerSecond) * (h.region < 0 ? -1 : 1);
+                const i32 vx = alongY ? 0 : v, vy = alongY ? v : 0;
+                for (int s = 0; s < cfg_.players; ++s) {
+                    Player& p = p_[s];
+                    if (p.state != PState::Standing || p.dashTicks > 0 || !insideShape(h, p.x, p.y, 0)) continue;
+                    p.x += vx, p.y += vy;
+                    pushOut(p.x, p.y, t.heroRadius, true);
+                }
+                for (Enemy& en : e_)
+                    if (en.state != EState::Dead && en.z == 0 && insideShape(h, en.x, en.y, 0)) en.x += vx, en.y += vy, pushOut(en.x, en.y, en.radius);
+                for (Pickup& pk : pk_)
+                    if (pk.kind != PickKind::None && insideShape(h, pk.x, pk.y, 0)) pk.x += vx, pk.y += vy;
+                for (Zone& z : z_)
+                    if (z.kind == ZoneKind::Pool && insideShape(h, z.x, z.y, 0)) z.x += vx, z.y += vy;
+                break;
+            }
+            case Hz::FlameStack: {
+                // a stack: a red disc warnSeconds ahead, then lit `lasts`: `damage` a second to heroes, burning enemies
+                const i32 every = maxv(1, h.every);
+                const i32 at = (fightTicks_ + st.offset) % every;
+                if (h.warn > 0 && at == every - h.warn) telegraph(Telegraph::Disc, h.x, h.y, h.a, h.warn);
+                const bool lit = at < h.lasts;
+                if (lit != ((hzMask_ & bit) != 0)) {
+                    hzMask_ ^= bit;
+                    emit({Ev::Hazard, 255, u8(lit ? 1 : 2), h.kind, h.x, h.y, 0, 0, h.a, 0, u16(i)});
+                }
+                if (!lit || tick_ % 6 != 0) break;
+                for (int s = 0; s < cfg_.players; ++s)
+                    if (within(p_[s].x, p_[s].y, h.x, h.y, h.a + t.heroRadius)) hurtPlayer(s, h.damage / 10, h.x, h.y);
+                for (int e = 0; e < kMaxEnemies; ++e)
+                    if (e_[e].state != EState::Dead && e_[e].state != EState::Arriving && within(e_[e].x, e_[e].y, h.x, h.y, h.a + e_[e].radius))
+                        damageEnemy(e, h.damage / 10, -1, Status::Burn, h.x, h.y, 0, false, true);
+                break;
+            }
             case Hz::Crusher:
             case Hz::Vent: {
                 const i32 every = maxv(1, h.every);

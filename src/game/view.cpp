@@ -629,6 +629,14 @@ void Game::hazardsFrame() {
             case Hz::HealPool:
                 fx_.decal("glow", 0, p, r * 2.2f, 0, V3{0.3f, 1.0f, 0.5f} * 0.8f, 0.3f, true);
                 break;
+            case Hz::FlameStack:  // the planner's: lit, a ring of fire `radius` wide, 1.5 m high (fire glows stand in)
+                if (!on) break;
+                for (int k = 0; k < 3; ++k) {
+                    const float a = rng_.range(0.0f, 6.283f), d = r * std::sqrt(rng_.f01());
+                    fx_.glow(p + V3{std::cos(a) * d, std::sin(a) * d, rng_.range(0.2f, 1.5f)}, 1.0f, {1.0f, 0.5f, 0.12f}, 0.4f);
+                }
+                fx_.light(simPos(h.x, h.y, 1.5f), 1.5f, 1.5f, r * 2.5f, {1.0f, 0.5f, 0.15f}, 0);
+                break;
             case Hz::WaveLane: {  // the planner's: a white band 2 m deep moving up the lane
                 const i32 at = (fight + g_world.hazardOffset(i)) % maxv(1, h.every);
                 if (at >= h.lasts) break;
@@ -660,6 +668,11 @@ void Game::hazardsFrame() {
         const EnemyView& v = g_evw[en.kind];
         if (v.lightRange > 0) fx_.light(simPos(en.x, en.y, 1.7f), 1.0f, 1.7f, v.lightRange, v.light, 0);
         const EnemyDef& d = g_content.enemies[en.kind];
+        if (d.healDps > 0 && en.patient >= 0 && rng_.f01() < 0.35f) {  // the Fixer's beam to its patient (PLACEHOLDER look)
+            const Enemy& o = g_world.enemy(en.patient);
+            if (o.state != EState::Dead && within(o.x, o.y, en.x, en.y, d.healRange + o.radius))
+                fx_.bolt(simPos(en.x, en.y, float(en.z) / kOne), simPos(o.x, o.y, 0.8f), {1.0f, 0.35f, 0.08f});
+        }
         if (d.tetherKind < 0) continue;
         int best = -1;
         i64 bestD = sq64(d.tetherRange) + 1;
@@ -756,6 +769,10 @@ void Game::drawZones() {
                 }
                 break;
             case ZoneKind::Pool:
+                if (z.length == 1) {  // a Cinder's trail: flame, not a glob (PLACEHOLDER look)
+                    if (rng_.f01() < 0.3f) fx_.glow(p + V3{rng_.range(-r, r) * 0.5f, rng_.range(-r, r) * 0.5f, 0.2f}, 0.7f, {1, 0.45f, 0.1f}, 0.35f);
+                    break;
+                }
                 fx_.decal("goo", 2, p, r * 2.2f, float(i), faction_ * 0.6f, 0.85f * minv(1.0f, float(z.ticks) / 20.0f), false);
                 fx_.decal("glow", 0, p, r * 2.4f, 0, faction_ * 1.4f, 0.4f * minv(1.0f, float(z.ticks) / 20.0f), true);
                 break;

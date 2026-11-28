@@ -129,6 +129,19 @@ Input Bot::think(const World& w) {
             const i64 qx = i64(me.x) * 1024 / ar.rx, qy = i64(me.y) * 1024 / ar.ry;
             if (qx * qx + qy * qy > i64(870) * 870) fx -= me.x, fy -= me.y;
         }
+        // a lit flame stack, or molten metal it stands in: out of it
+        for (int h = 0; h < ar.hazardCount; ++h) {
+            const HazardDef& hz = ar.hazards[h];
+            const bool lit = hz.kind == u8(Hz::FlameStack) && ((w.hazardMask() >> h) & 1) && within(me.x, me.y, hz.x, hz.y, hz.a + kOne * 2);
+            const bool lava = me.inLava && hz.kind == u8(Hz::Lava) &&
+                              (hz.b > 0 ? (me.x - hz.x < 0 ? hz.x - me.x : me.x - hz.x) <= hz.a / 2 && (me.y - hz.y < 0 ? hz.y - me.y : me.y - hz.y) <= hz.b / 2
+                                        : within(me.x, me.y, hz.x, hz.y, hz.a));
+            if (!lit && !lava) continue;
+            // out the nearest way: from a disc's middle, across a box's short side
+            u16 a = atan2A(me.y - hz.y, me.x - hz.x);
+            if (lava && hz.b > 0) a = hz.a < hz.b ? u16(me.x >= hz.x ? 0 : 32768) : u16(me.y >= hz.y ? 16384 : 49152);
+            fx += dirX(a, kOne * 10), fy += dirY(a, kOne * 10);
+        }
         if (--wanderT_ <= 0) {
             wanderT_ = rng_.range(60, 180);
             const u16 a = u16(rng_.next());

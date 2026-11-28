@@ -230,13 +230,39 @@ void World::killEnemy(int i, int seat, i32 pushX, i32 pushY, bool lights) {
         }
     }
     if (e.mark == 1) ++marksKilled_;
-    if (e.mark == 2) bossDead_ = true;
     if (e.affixes & kSplitting)  // dies into three ordinary ones
         for (int k = 0; k < 3; ++k) {
             const u16 a = u16(k * 21845 + i32(e.yaw));
             const int j = spawnEnemy(e.kind, x + dirX(a, kOne), y + dirY(a, kOne), 0, false, 1);
             if (j >= 0) e_[j].timer = 1;
         }
+    // `split` (the Slagger, the Shift Boss): into splitInto pieces of the next generation's health, scale, speed and
+    // damage, splitGens times; Volatile passes down; never past splitCap alive; none from a piece that dies in lava or a
+    // lit stack (noSplitIn); a boss's pieces are the boss (PLACEHOLDER: at once, not after the clip's 0.4 s)
+    if (d.splitInto > 0 && e.splitGen < d.splitGens && !(d.noSplitIn && inFire(x, y))) {
+        int pieces = 0;
+        if (d.splitCap > 0)
+            for (const Enemy& o : e_) pieces += o.state != EState::Dead && o.kind == e.kind;
+        const int g = e.splitGen;
+        for (int k = 0; k < d.splitInto && (d.splitCap == 0 || pieces < d.splitCap); ++k, ++pieces) {
+            const u16 a = u16(k * 65536 / d.splitInto + i32(e.yaw));
+            const int j = spawnEnemy(e.kind, x + dirX(a, kOne), y + dirY(a, kOne), u16(e.affixes & kVolatile), false, 1);
+            if (j < 0) break;
+            Enemy& c = e_[j];
+            c.splitGen = u8(g + 1);
+            c.maxHealth = c.health = maxv(1, i32(i64(c.maxHealth) * d.splitHealth[g] / maxv(1, d.health)));
+            c.scaleQ8 = c.scaleQ8 * d.splitScaleQ8[g] / 256;
+            c.speed = d.splitSpeed[g];
+            c.damageQ8 = c.damageQ8 * d.splitDamageQ8[g] / 256;
+            c.mark = e.mark == 2 ? 2 : 0;
+            c.timer = 1;
+        }
+    }
+    if (e.mark == 2) {  // the boss is down when no piece of it is left
+        bool left = false;
+        for (const Enemy& o : e_) left |= o.state != EState::Dead && o.mark == 2;
+        bossDead_ = !left;
+    }
     if (seat >= 0 && seat < cfg_.players) {
         Player& p = p_[seat];
         ++p.kills;
@@ -382,6 +408,28 @@ void World::tickEnemy(int i, bool think) {
         }
         ++e.age;
     }
+    if (d.trailTicks > 0 && ((tick_ + u32(i)) % 24) == 0 && e.z == 0) {  // the Cinder: flame behind it, heroes only
+        const int zi = addZone(ZoneKind::Pool);
+        if (zi >= 0) {
+            Zone& z = z_[zi];
+            z.owner = 255, z.x = e.x, z.y = e.y, z.radius = maxv(d.trailRadius, kOne / 2), z.ticks = z.total = d.trailTicks;
+            z.dps = i32(i64(d.trailDps) * e.damageQ8 / 256);
+            z.length = 1;  // a flame, not a glob (the view)
+        }
+    }
+    if (d.healDps > 0 && e.patient >= 0 && tick_ % 6 == 0) {  // the Fixer: its patient, within reach, mends
+        Enemy& o = e_[e.patient];
+        if (o.state != EState::Dead && within(o.x, o.y, e.x, e.y, d.healRange + o.radius)) o.health = minv(o.maxHealth, o.health + d.healDps / 10);
+    }
+    if (e.pushedIn > 0 && --e.pushedIn == 0 && e.state == EState::Moving)  // the Bellows: its pull follows the push
+        for (int k = 0; k < d.attackCount; ++k)
+            if (d.attacks[k].gate == 4) {
+                e.attack = k;
+                e.state = EState::Attacking;
+                e.timer = maxv(1, d.attacks[k].hold);
+                emit({Ev::Attack, 255, u8(Atk::Pull), u8(e.kind), e.x, e.y, 0, 0, d.attacks[k].range, e.yaw, u16(i)});
+                return;
+            }
     // statuses: burn ticks its damage, shock stuns
     if (e.burnTicks > 0) {
         --e.burnTicks;
@@ -539,7 +587,7 @@ void World::tickEnemy(int i, bool think) {
                     const u16 to = atan2A(e.y - p.y, e.x - p.x);
                     p.x += dirX(to, a.dragSpeed);
                     p.y += dirY(to, a.dragSpeed);
-                    pushOut(p.x, p.y, c_->t.heroRadius);
+                    pushOut(p.x, p.y, c_->t.heroRadius, true);  // a pull, like a push, takes a hero over a lip
                 }
             if (--e.timer <= 0) e.state = EState::Moving;
             if (a.verb == Atk::Pull) return;  // it holds still while it pulls
@@ -587,7 +635,8 @@ void World::tickEnemy(int i, bool think) {
         for (int k = 0; k < d.attackCount; ++k) {
             const AttackDef& a = d.attacks[k];
             if (a.onLanding || e.cooldown[k] > 0 || a.verb == Atk::Aura || a.verb == Atk::Tether || a.verb == Atk::Spawn) continue;
-            if (a.gate == 1 || (a.gate == 2 && !e.widowed) || (a.gate == 3 && e.stage + 1 < d.growStages)) continue;
+            if (a.verb == Atk::Trail || a.verb == Atk::Split || a.verb == Atk::Heal) continue;  // standing rules, not swings
+            if (a.gate == 1 || (a.gate == 2 && !e.widowed) || (a.gate == 3 && e.stage + 1 < d.growStages) || a.gate == 4) continue;
             if (d.move == Move::Dive) continue;  // the Gullwing drops its lobs from its dive
             const i32 reach = a.trigger > 0 ? a.trigger : a.range + (a.verb == Atk::Bite ? e.radius + c_->t.heroRadius : 0);
             if (dist > reach) continue;
@@ -628,10 +677,32 @@ void World::tickEnemy(int i, bool think) {
     u16 dir = toTarget;
     bool move = true;
     switch (d.move) {
-        case Move::Fly:  // straight at its target at the row's height (the Lantern, the Glowmoth)
+        case Move::Fly: {  // straight at its target at the row's height (the Lantern, the Glowmoth)
             e.z = d.flyHeight;
+            if (d.targetMostHurt) {
+                // the Fixer: to the most hurt enemy (its patient), away from any hero within fleeHeroes
+                if (think || e.patient < 0 || e_[e.patient].state == EState::Dead) {
+                    e.patient = -1;
+                    i64 best = 257;
+                    for (int j = 0; j < kMaxEnemies; ++j) {
+                        const Enemy& o = e_[j];
+                        if (j == i || o.state == EState::Dead || o.state == EState::Arriving || o.maxHealth <= 0 || c_->enemies[o.kind].healDps > 0)
+                            continue;
+                        const i64 share = i64(o.health) * 256 / o.maxHealth;
+                        if (share < best) best = share, e.patient = j;
+                    }
+                }
+                const i32 tx = e.patient >= 0 ? e_[e.patient].x : e.x, ty = e.patient >= 0 ? e_[e.patient].y : e.y;
+                dir = atan2A(ty - e.y, tx - e.x);
+                move = !within(e.x, e.y, tx, ty, d.healRange / 2);
+                const int ns = nearestPlayer(e.x, e.y);
+                if (ns >= 0 && d.fleeHeroes > 0 && within(p_[ns].x, p_[ns].y, e.x, e.y, d.fleeHeroes))
+                    dir = atan2A(e.y - p_[ns].y, e.x - p_[ns].x), move = true;
+                break;
+            }
             if (dist <= e.radius + c_->t.heroRadius + kOne / 8) move = false;
             break;
+        }
         case Move::Flank:  // comes on sideways, sideDegrees off the line to its target (half of them each way), then closes
             if (dist > kOne * 4) {
                 bool ok = false;
@@ -701,6 +772,30 @@ void World::tickEnemy(int i, bool think) {
             break;
         }
         case Move::Orbit: {
+            if (d.onRail && a_->railCount > 1) {
+                // the Foreman: along its rail (a loop) the shorter way to the rail point nearest its target, at railSpeed
+                // by phase; it stops there to work
+                int phase = 0;
+                for (int k = 0; k < d.phaseCount; ++k)
+                    if (i64(e.health) * 256 <= i64(e.maxHealth) * d.phaseBelowQ8[k]) phase = k;
+                const int n = a_->railCount;
+                int at = 0, goal = 0;
+                i64 bestAt = -1, bestGoal = -1;
+                for (int r = 0; r < n; ++r) {
+                    const i64 da = dist2(a_->railX[r], a_->railY[r], e.x, e.y), dg = dist2(a_->railX[r], a_->railY[r], tp.x, tp.y);
+                    if (bestAt < 0 || da < bestAt) bestAt = da, at = r;
+                    if (bestGoal < 0 || dg < bestGoal) bestGoal = dg, goal = r;
+                }
+                if (at == goal && bestAt < sq64(kOne)) {
+                    move = false;
+                    break;
+                }
+                const int next = at == goal ? at : ((goal - at + n) % n <= n / 2 ? (at + 1) % n : (at + n - 1) % n);
+                const i32 nx = bestAt < sq64(kOne) ? a_->railX[next] : a_->railX[at], ny = bestAt < sq64(kOne) ? a_->railY[next] : a_->railY[at];
+                dir = atan2A(ny - e.y, nx - e.x);
+                speed = minv(d.railSpeed[phase], length(nx - e.x, ny - e.y));
+                break;
+            }
             if (e.dartTicks > 0) {  // the dart: straight in, fast
                 --e.dartTicks;
                 dir = toTarget;
@@ -870,6 +965,7 @@ void World::enemyAttack(int i) {
                 p.radius = a.teleRadius > 0 ? a.teleRadius : kOne;
                 p.poolRadius = a.poolRadius, p.poolTicks = a.poolTicks, p.poolDps = i32(i64(a.poolDps) * e.damageQ8 / 256);
                 p.poolTractionQ8 = a.poolTractionQ8, p.inkTicks = a.inkTicks, p.inkQ8 = a.inkQ8;  // the Inker's
+                p.src = i, p.maxPools = a.maxPools;  // the Ladler's
             }
             break;
         }
@@ -899,6 +995,22 @@ void World::enemyAttack(int i) {
         case Atk::Slam:
             for (int s = 0; s < cfg_.players; ++s)
                 if (within(p_[s].x, p_[s].y, e.x, e.y, a.radius)) hurtPlayer(s, dmg, e.x, e.y);
+            break;
+        case Atk::Push:
+            // the Bellows: heroes in its cone within range are hurt and blown pushDist away (over a lip: into the metal);
+            // its pull follows after `after`
+            for (int s = 0; s < cfg_.players; ++s) {
+                Player& p = p_[s];
+                if (p.state != PState::Standing || !within(p.x, p.y, e.x, e.y, a.range + c_->t.heroRadius)) continue;
+                const u16 to = atan2A(p.y - e.y, p.x - e.x);
+                const i32 da = angleDiff(e.yaw, to);
+                if ((da < 0 ? -da : da) > a.cone / 2) continue;
+                hurtPlayer(s, dmg, e.x, e.y);
+                p.x += dirX(to, a.pushDist), p.y += dirY(to, a.pushDist);
+                pushOut(p.x, p.y, c_->t.heroRadius, true);
+            }
+            for (int k = 0; k < d.attackCount; ++k)
+                if (d.attacks[k].gate == 4) e.pushedIn = maxv(1, d.attacks[k].after);
             break;
         case Atk::Charge:
             e.state = EState::Charging;

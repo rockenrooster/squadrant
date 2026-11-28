@@ -346,6 +346,15 @@ void loadAttack(const char* base, AttackDef& a) {
     a.gap = metres(tunf(0, "%s.gapMetres", base));
     if (tunHasf("%s.armedAtStage", base)) a.gate = 3;
     if (a.verb == Atk::Mine) a.count = maxv(1, rnd(tunf(8, "%s.shards", base)));
+    a.cone = angle(tunf(0, "%s.coneDegrees", base));
+    a.pushDist = metres(tunf(0, "%s.metres", base));
+    a.maxPools = rnd(tunf(0, "%s.maxPools", base));
+    a.after = ticks(tunf(0, "%s.afterPushSeconds", base));
+    if (a.after > 0) a.gate = 4;  // the Bellows' pull: only after its push
+    if (a.verb == Atk::Pull && a.dragSpeed == 0 && a.pushDist > 0) {  // `metres` over `seconds` (1 s when the row has none)
+        if (a.hold == 0) a.hold = kTicksPerSecond;
+        a.dragSpeed = maxv(1, a.pushDist / a.hold);
+    }
 }
 
 void loadEnemy(int i, EnemyDef& e) {
@@ -482,6 +491,37 @@ void loadEnemy(int i, EnemyDef& e) {
         e.growScaleQ8[s] = q8(tunf(1, "enemies.%d.grow.scales.%d", i, s));
         e.growHealthQ8[s] = q8(tunf(1, "enemies.%d.grow.healthShares.%d", i, s));
     }
+    // world 6: trail, split, heal and its patient, the rail
+    for (int k = 0; k < e.attackCount; ++k) {
+        char ab[48];
+        std::snprintf(ab, sizeof ab, "enemies.%d.attacks.%d", i, k);
+        const Atk v = e.attacks[k].verb;
+        if (v == Atk::Trail) {
+            e.trailTicks = ticks(tunf(2, "%s.seconds", ab));
+            e.trailDps = hp(tunf(0, "%s.damagePerSecond", ab));
+            e.trailRadius = metres(tunf(1, "%s.width", ab)) / 2;
+        }
+        if (v == Atk::Split) {
+            e.splitInto = rnd(tunf(2, "%s.into", ab));
+            e.splitGens = minv(3, rnd(tunf(1, "%s.generations", ab)));
+            const float base = maxv(1.0f, tunf(1, "enemies.%d.attacks.0.damage", i));
+            for (int g = 0; g < 3; ++g) {
+                e.splitHealth[g] = hp(tunf(10, "%s.healths.%d", ab, g));
+                e.splitScaleQ8[g] = q8(tunf(0.5f, "%s.scales.%d", ab, g));
+                e.splitSpeed[g] = speedU(tunf(3, "%s.speeds.%d", ab, g));
+                e.splitDamageQ8[g] = q8(tunf(base, "%s.damages.%d", ab, g) / base);
+            }
+        }
+        if (v == Atk::Heal) {
+            e.healDps = hp(tunf(0, "%s.perSecond", ab));
+            e.healRange = metres(tunf(6, "%s.range", ab));
+        }
+    }
+    e.targetMostHurt = target && !std::strcmp(target, "most-hurt-enemy");
+    e.fleeHeroes = metres(tunf(0, "enemies.%d.move.fleeHeroesMetres", i));
+    const char* along = textf("enemies.%d.move.along", i);
+    e.onRail = along && !std::strcmp(along, "sites.boss.rail");
+    for (i32& s : e.railSpeed) s = e.speed;
     if (e.move == Move::Dive) {
         e.diveAway = ticks(tunf(4, "enemies.%d.move.awaySeconds", i));
         e.diveTicks = ticks(tunf(1.5f, "enemies.%d.move.diveSeconds", i));
@@ -714,6 +754,10 @@ bool loadContent(const Pack& pack, Content& c) {
             a.nodeY[a.nodeCount] = metres(tunf(0, "arenas.%s.sites.boss.%s.%d.1", a.id, parts, a.nodeCount));
         }
         a.rx = metres(v.rx), a.ry = metres(v.ry);
+        for (a.railCount = 0; a.railCount < 16 && tunHasf("arenas.%s.sites.boss.rail.%d.0", a.id, a.railCount); ++a.railCount) {
+            a.railX[a.railCount] = metres(tunf(0, "arenas.%s.sites.boss.rail.%d.0", a.id, a.railCount));
+            a.railY[a.railCount] = metres(tunf(0, "arenas.%s.sites.boss.rail.%d.1", a.id, a.railCount));
+        }
         for (a.lampCount = 0; a.lampCount < 8 && tunHasf("arenas.%s.sites.lamps.%d.0", a.id, a.lampCount); ++a.lampCount) {
             a.lampX[a.lampCount] = metres(tunf(0, "arenas.%s.sites.lamps.%d.0", a.id, a.lampCount));
             a.lampY[a.lampCount] = metres(tunf(0, "arenas.%s.sites.lamps.%d.1", a.id, a.lampCount));
@@ -819,6 +863,12 @@ bool loadContent(const Pack& pack, Content& c) {
         for (int p = 1; p < 3; ++p)  // a phase without its own regrowth keeps the one before
             if (!tunHasf("bosses.%d.phases.%d.%s.regrowSeconds", b, p, parts)) e.nodeRegrow[p] = e.nodeRegrow[p - 1];
         e.nodeNeed = rnd(tunf(0, "bosses.%d.%s.headUpAfter", b, parts));
+        // the Foreman: its rail speed by phase (a phase without one keeps the one before), its ladle
+        for (int p = 0; p < 3; ++p)
+            e.railSpeed[p] = speedU(tunf(p > 0 ? float(e.railSpeed[p - 1]) * kTicksPerSecond / kOne : tunf(3, "bosses.%d.arenaRule.railSpeed", b),
+                                         "bosses.%d.phases.%d.arenaRule.railSpeed", b, p));
+        e.ladleShareQ8 = q8(tunf(0, "bosses.%d.ladle.healthShare", b));
+        e.ladleSelfQ8 = q8(tunf(0, "bosses.%d.ladle.selfDamageShare", b));
         e.stunTicks = ticks(tunf(tunf(tunf(6, "bosses.%d.weakPoint.upSeconds", b), "bosses.%d.%s.headUpSeconds", b, parts),
                                  "bosses.%d.weakPoint.stunSeconds", b));
         e.rainEvery = ticks(tunf(0, "bosses.%d.arenaRule.sporeRain.everySeconds", b));
@@ -832,6 +882,13 @@ bool loadContent(const Pack& pack, Content& c) {
         const int k = enemyIndex(c, textf("supervisors.%d.enemy", s));
         if (k >= 0 && tunf(0, "supervisors.%d.rule.raisesAll", s) > 0.5f)
             c.enemies[k].broodCount = rnd(tunf(8, "supervisors.%d.rule.raiseMax", s));
+        if (k >= 0 && tunHasf("supervisors.%d.rule.splitInto", s)) {  // the Shift Boss: its split, a cap, none in fire
+            EnemyDef& e = c.enemies[k];
+            e.splitInto = rnd(tunf(float(e.splitInto), "supervisors.%d.rule.splitInto", s));
+            e.splitGens = minv(3, rnd(tunf(float(e.splitGens), "supervisors.%d.rule.generations", s)));
+            e.splitCap = rnd(tunf(0, "supervisors.%d.rule.pieceCap", s));
+            e.noSplitIn = textf("supervisors.%d.rule.noSplitIn.0", s) != nullptr;
+        }
         if (k >= 0 && tunHasf("supervisors.%d.rule.parrySeconds", s)) {  // The Harbourmaster: a parry, then its charge
             EnemyDef& e = c.enemies[k];
             e.defence = Def::Parry;

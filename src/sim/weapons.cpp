@@ -288,6 +288,19 @@ i32 World::damageEnemy(int i, i32 dmg, int seat, Status st, i32 fromX, i32 fromY
         dmg -= take;
         if (e.bubble <= 0) e.bubbleWait = c_->t.shieldedReturnTicks;
     }
+    // the Foreman's ladle: hits while it winds up or swings add up; at ladle.healthShare of its health the ladle tips on
+    // its cab: stunned (the weak point open) and selfDamageShare of its health off. PLACEHOLDER: any hit counts, not
+    // only those on the ladle bone (no bone hit boxes yet)
+    if (d.ladleShareQ8 > 0 && (e.state == EState::Windup || e.state == EState::Attacking)) {
+        e.ladleHits += dmg;
+        if (i64(e.ladleHits) * 256 >= i64(e.maxHealth) * d.ladleShareQ8) {
+            e.ladleHits = 0;
+            e.state = EState::Stunned;
+            e.timer = maxv(1, d.stunTicks);
+            dmg += i32(i64(e.maxHealth) * d.ladleSelfQ8 / 256);
+            emit({Ev::Attack, 255, u8(Atk::Slam), u8(e.kind), e.x, e.y, 0, 0, e.radius * 2, e.yaw, u16(i)});
+        }
+    }
     e.health -= dmg;
     e.flash = 2;
     e.lastHitBy = seat;
@@ -346,11 +359,21 @@ void World::tickProjectiles() {
                 }
             emit({Ev::Pool, 255, 0, 0, p.x, p.y, 0, 0, p.poolRadius});
             if (p.poolTicks > 0) {
+                if (p.maxPools > 0) {  // the Ladler: at most maxPools of its own; the next puts out its first
+                    int n = 0, oldest = -1;
+                    for (int zi = 0; zi < kMaxZones; ++zi)
+                        if (z_[zi].kind == ZoneKind::Pool && z_[zi].source == p.src) {
+                            ++n;
+                            if (oldest < 0 || z_[zi].ticks < z_[oldest].ticks) oldest = zi;
+                        }
+                    if (n >= p.maxPools && oldest >= 0) z_[oldest].kind = ZoneKind::None;
+                }
                 const int zi = addZone(ZoneKind::Pool);
                 if (zi >= 0) {
                     Zone& z = z_[zi];
                     z.x = p.x, z.y = p.y, z.radius = p.poolRadius, z.ticks = z.total = p.poolTicks, z.dps = p.poolDps;
                     z.width = p.poolTractionQ8;  // a slick pool's traction (0: none)
+                    z.source = p.src;
                 }
             }
             continue;

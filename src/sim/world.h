@@ -58,6 +58,7 @@ struct Player {
     i32 quietTicks = 0;
     i32 hurtFlash = 0;
     i32 frost = 0, frostTicks = 0, frozen = 0;  // frost stacks, ticks till they melt, ticks frozen in place (a full stack)
+    u8 inLava = 0;                // in molten metal (pushed or carried over a lip): the lips do not hold it till it is out
     u8 buttonsPrev = 0;
     Input in;
 };
@@ -99,6 +100,10 @@ struct Enemy {
     u8 stage = 0;                 // grow: the stage it has reached; its age, full health and scale
     i32 age = 0, growBase = 0, growScale = 0;
     u32 waveHit = 0;              // the last wave (its start tick + 1) that hit it
+    u8 splitGen = 0;              // split: the generation this piece is (0 the whole one)
+    int patient = -1;             // heal (the Fixer): the enemy it keeps alive
+    i32 ladleHits = 0;            // the Foreman: damage on it while it winds up or swings, toward its ladle tipping
+    i32 pushedIn = 0;             // ticks till the Bellows' pull follows its push
     u8 chargeHits = 0;
     u8 mark = 0;                  // HUNT's mark, the boss
     i32 bubble = 0, bubbleWait = 0;  // Shielded
@@ -124,6 +129,7 @@ struct Projectile {
     i32 damage = 0, radius = 0, blast = 0, falloffQ8 = 0, shove = 0;
     i32 poolRadius = 0, poolTicks = 0, poolDps = 0;
     i32 poolTractionQ8 = 0, inkTicks = 0, inkQ8 = 0;  // an enemy glob's slick pool; its ink on the hero it hits
+    int src = -1, maxPools = 0;   // the enemy that threw it, its pools at most (the Ladler)
     u8 crit = 0, pierce = 0;
     u16 hitMask = 0;              // pierced enemies (low bits of index), so one is hit once
 };
@@ -267,7 +273,8 @@ public:
     u32 hazardMask() const { return hzMask_; }
     void netHazards(u32 mask) { hzMask_ = mask; }
     const HazardDef* groundHazard(i32 x, i32 y) const;
-    i32 hazardOffset(int i) const { return hz_[i].offset; }  // a clocked hazard's place in its cycle: (contract ticks + this) % every
+    i32 hazardOffset(int i) const { return hz_[i].offset; }
+    bool inFire(i32 x, i32 y) const;  // in lava or a lit flame stack (hazards.cpp)  // a clocked hazard's place in its cycle: (contract ticks + this) % every
     // BLACKOUT (mission.cpp): lamp l of the arena's sites.lamps is lit (hazardMask's bits 24 up); the nearest unlit one
     bool lampLit(int l) const { return (hzMask_ >> (24 + l)) & 1; }
     bool lampSite(i32 fromX, i32 fromY, i32& x, i32& y) const;
@@ -294,7 +301,7 @@ private:
     void applyPowerup(int pu, int seat);
     void anchor();
     bool blocked(i32 x, i32 y, i32 r, bool shot = false) const;
-    void pushOut(i32& x, i32& y, i32 r) const;
+    void pushOut(i32& x, i32& y, i32 r, bool overLow = false) const;  // overLow: "low" blockers (water, lava) do not hold it
     // weapons.cpp
     void fire(int s, i32 dt);
     void tickProjectiles();

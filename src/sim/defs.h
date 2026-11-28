@@ -80,6 +80,11 @@ struct AttackDef {
     i32 poolTractionQ8 = 0;        // its pool is a slick of this traction (the Inker)
     i32 inkTicks = 0, inkQ8 = 0;   // screenInk: seconds and the screen's share for the hero it hits
     i32 gap = 0;                   // a lob's `count` along a line, gapMetres apart (the Gullwing)
+    // world 6
+    u16 cone = 0;                  // a push's cone (the Bellows)
+    i32 pushDist = 0;              // a push's metres
+    i32 after = 0;                 // gate 4: ticks after the push that it follows (the Bellows' pull)
+    int maxPools = 0;              // a lob's pools at one time (the Ladler; its next puts out its first)
 };
 
 struct EnemyDef {
@@ -142,6 +147,18 @@ struct EnemyDef {
     int growStages;                     // grow: stages over growTicks, each a scale and health share
     i32 growTicks, growScaleQ8[4], growHealthQ8[4];
     i32 diveAway, diveTicks, diveLen, diveHeight;  // dive: away off screen, then down a line this long in diveTicks
+    // world 6
+    i32 trailTicks, trailDps, trailRadius;  // `trail`: flame on the floor behind it (heroes only)
+    int splitInto, splitGens;           // `split` on death: into this many, this many times; each generation's numbers
+    i32 splitHealth[3], splitScaleQ8[3], splitSpeed[3], splitDamageQ8[3];
+    int splitCap;                       // pieces alive at most (a supervisor's pieceCap; 0 none)
+    u8 noSplitIn;                       // a piece dying in lava or a lit flame stack does not split
+    u8 targetMostHurt;                  // move.target "most-hurt-enemy" (the Fixer); fleeHeroes: keeps this far from heroes
+    i32 fleeHeroes, healDps, healRange; // `heal`: per second within range to its patient
+    u8 onRail;                          // move along the arena's sites.boss.rail (the Foreman) at railSpeed by phase
+    i32 railSpeed[3];
+    i32 ladleShareQ8, ladleSelfQ8;      // hits while it winds up or swings, to this share of its health, stun it
+                                        // stunTicks and hurt it ladleSelfQ8 of its health (the Foreman's ladle)
 };
 
 struct BeatDef {
@@ -224,7 +241,7 @@ struct SuitDef {
 constexpr int kMaxHazards = 24;
 enum class Hz : u8 {
     None, SlowGround, Cloud, FallingProp, DeepWater, Dark, Slick, Crusher, Magnet, ThinIce, Vent, ChainExplosive, HealPool, WaveLane, Lightning,
-    Edge
+    Edge, Lava, Conveyor, FlameStack
 };
 struct HazardDef {
     u8 kind, flags;               // flags: 1 lifts enemies, 2 bends bullets, 4 lit by burn, 8 heals enemies
@@ -254,6 +271,8 @@ struct ArenaDef {
     int nodeCount;
     i32 lampX[8], lampY[8];     // sites.lamps (BLACKOUT)
     int lampCount;
+    i32 railX[16], railY[16];   // sites.boss.rail: a loop the Foreman runs
+    int railCount;
     const u8* ground;           // 0.5 m cells from the arena's -x,-y corner: 0, or 1 + the hazard covering it (in the pack)
     int groundW, groundH;
 };

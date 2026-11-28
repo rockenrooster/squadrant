@@ -163,7 +163,7 @@ void World::tickMission() {
                     if (a_->spawners[s].kind == 1 && d > bd) bd = d, best = s;
                 }
                 // a rooted boss comes up at the arena's sites.boss.at (the Mother Cap); the rest walk in from the far edge
-                const bool rooted = c_->enemies[k_->bossKind].move == Move::Rooted && a_->hasBossSite;
+                const bool rooted = (c_->enemies[k_->bossKind].move == Move::Rooted || c_->enemies[k_->bossKind].onRail) && a_->hasBossSite;
                 const int i = rooted ? spawnEnemy(k_->bossKind, a_->bossX, a_->bossY, k_->bossAffixes, true, 0)
                                      : spawnEnemy(k_->bossKind, a_->spawners[best].x, a_->spawners[best].y, k_->bossAffixes, true, 1);
                 if (i >= 0) {
