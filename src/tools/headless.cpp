@@ -145,6 +145,15 @@ Run play(const Content& c, int contract, int players, BotPolicy policy, u64 seed
         if (w.bossHealthShare() >= 0) std::printf("  | boss left %d%%", w.bossHealthShare() * 100 / 256);
         if (inAcid > 0) std::printf("  | in acid %d%%", inAcid * 100 / maxv(1, r.ticks));
         if (bossTicks > 0) std::printf("  | boss guarded %d%%, hero near it %d%%", guardedTicks * 100 / bossTicks, nearBoss * 100 / bossTicks);
+        if (w.phase() != Phase::Done) {  // a run that did not finish: who was still about at the end, and where
+            std::printf("  | left:");
+            for (int i = 0, n = 0; i < kMaxEnemies && n < 6; ++i)
+                if (w.enemy(i).state != EState::Dead)
+                    std::printf(" %s (%.1f, %.1f)%s", c.enemies[w.enemy(i).kind].id, double(w.enemy(i).x) / kOne, double(w.enemy(i).y) / kOne,
+                                w.enemy(i).dome > 0 ? " dome" : ""),
+                        ++n;
+            std::printf("  hero (%.1f, %.1f)", double(w.player(0).x) / kOne, double(w.player(0).y) / kOne);
+        }
         std::printf("\n");
     }
     r.finished = w.phase() == Phase::Done;

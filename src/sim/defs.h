@@ -100,6 +100,11 @@ struct AttackDef {
     u8 shootable = 0;              // ... and a hero's shot through it in the air bursts it
     // world 9
     u8 poolAcid = 0;               // its pool corrodes (status acid: the Nurse's spit)
+    // world 10
+    i32 markTicks = 0;             // a mark (the Auditor): the hero its line lands on takes tuning markQ8 of every hit this long
+    u8 thenBlink = 0;              // after this attack it blinks to a new perch (move phase)
+    i32 throwDist = 0, throwDamage = 0;  // a grab that carries and throws (the HR Mech): at the hold's end, this far, this much
+    i32 freeShareQ8 = 0;           // ... and this share of its health in hits on it frees the hero (a dash does not)
 };
 
 struct EnemyDef {
@@ -215,6 +220,20 @@ struct EnemyDef {
     // long she keeps to a chamber by phase, the share of her health that sends her on, her time under the floor between
     int guardKind;
     i32 guardsByPhase[3], stayByPhase[3], leaveShareQ8, underTicks;
+    // world 10
+    int groupOf;                        // arrival.group: the director sends this many at once from one spawner (the Interns)
+    u8 flyFlow;                         // move fly, path "flow": round the walls by its target's flow field
+    i32 perchMin, perchMax, perchFlee;  // move phase (the Auditor): it stands at a perch perchMin..perchMax from its target and
+    i32 perchTicks;                     //   blinks to another after a thenBlink attack, a hero within perchFlee, or perchTicks
+    i32 auraEnemyDamageQ8;              // attack aura `of: all` (auraOf -3, the Middle Manager): every other enemy within
+                                        //   auraEnemyRadius runs auraEnemySpeedQ8 faster and hits this much harder
+    i32 domeRadius, domeHealth, domeReturn;  // defence bubble (Legal): a dome nothing fired from outside gets into, worth
+                                        //   domeHealth (times the health scale); shock breaks it; back domeReturn after
+    int thenKind;                       // a boss's second stage (the Board's Executive Decision), where it fell (-1 none)
+    u8 isThen;                          // ... this kind is one: the arena's staged hazards follow its phases
+    int podKind;                        // the Board: its pods' kind at the arena's sites.boss.nodes; its health is theirs
+    u8 litOpen;                         // a pod (a director's): hurt only while the quadrant it stands in is lit
+    i32 sweepShareQ8;                   // ... and each Sweep takes this share of its health, lit or not
 };
 
 struct BeatDef {
@@ -311,6 +330,9 @@ struct HazardDef {
     i8 region;                    // a region (falling props): 1 x, 2 y, negative for "<"
     i32 phase;                    // ticks into `every` it goes off (phaseSeconds); -1: several of a kind take turns
     i32 count, shareQ8, amount;   // world 9: a drop-egg's hatchlings; a cocoon's teeth, the share that hold them, the others' scrap
+    // world 10: the boss stage it waits for (0 none: World::bossStage), a broken window's pull (units a tick) and its reach
+    int stage;
+    i32 pull, reach;
 };
 
 struct ArenaDef {
@@ -363,6 +385,7 @@ struct Tuning {
     i32 scrapPerThreat;
     i32 overtimeGrowthQ8;  // OVERTIME: the budget's growth a beat, x256
     i32 acidTicks, acidQ8;  // status acid on a hero (corroded): how long, the damage it takes x256
+    i32 markQ8;             // status mark on a hero (an Auditor's): the damage it takes x256
 };
 
 struct Content {

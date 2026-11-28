@@ -142,6 +142,7 @@ void loadTuning(Tuning& t) {
     t.overtimeGrowthQ8 = q8(tun("modes.overtimeBudgetGrowth"));
     t.acidTicks = ticks(tunf(5, "statuses.acid.seconds"));  // a corroded hero (world 9's acid)
     t.acidQ8 = q8(tunf(1.15f, "statuses.acid.damageTakenTimes"));
+    t.markQ8 = q8(tunf(1.3f, "statuses.mark.damageTakenTimes"));  // a marked hero (world 10's Auditor)
     // the affixes P2 uses (design/affixes.json)
     t.armouredArc = angle(tun("affixes.0.frontArcDegrees", 140));
     t.armouredQ8 = q8(tun("affixes.0.damageTimes", 0.5f));
@@ -376,6 +377,13 @@ void loadAttack(const char* base, AttackDef& a) {
     // world 9: a pool that corrodes (the Nurse's spit)
     const char* ps = textf("%s.pool.status", base);
     a.poolAcid = ps && !std::strcmp(ps, "acid");
+    // world 10: a mark's length, a blink after it (then: phase), a grab that carries and throws and what frees its hero
+    a.markTicks = ticks(tunf(0, "%s.markSeconds", base));
+    const char* then = textf("%s.then", base);
+    a.thenBlink = then && !std::strcmp(then, "phase");
+    a.throwDist = metres(tunf(0, "%s.throw.metres", base));
+    a.throwDamage = hp(tunf(0, "%s.throw.damage", base));
+    a.freeShareQ8 = q8(tunf(0, "%s.freeAfterHealthShare", base));
 }
 
 void loadEnemy(int i, EnemyDef& e) {
@@ -628,6 +636,31 @@ void loadEnemy(int i, EnemyDef& e) {
         e.deathBlastRadius = metres(tunf(3, "enemies.%d.onDeath.crash.radius", i));
         e.deathBlastEnemies = e.deathBlastHeroes = hp(tunf(0, "enemies.%d.onDeath.crash.damage", i));
     }
+    // world 10: a group's size, a perch, an aura on every other kind, a dome, a director's pod (a boss's pods and second
+    // stage are bosses.json's: loadContent)
+    e.groupOf = maxv(1, rnd(tunf(1, "enemies.%d.arrivalGroup", i)));
+    const char* path = textf("enemies.%d.move.path", i);
+    e.flyFlow = path && !std::strcmp(path, "flow");
+    if (e.move == Move::Phase) {
+        e.perchMin = metres(tunf(9, "enemies.%d.move.perchMinMetres", i));
+        e.perchMax = metres(tunf(13, "enemies.%d.move.perchMaxMetres", i));
+        e.perchFlee = metres(tunf(5, "enemies.%d.move.fleeHeroesMetres", i));
+        e.perchTicks = ticks(tunf(8, "enemies.%d.move.perchSeconds", i));
+    }
+    for (int k = 0; k < e.attackCount; ++k) {
+        const char* of = e.attacks[k].verb == Atk::Aura ? textf("enemies.%d.attacks.%d.of", i, k) : nullptr;
+        if (!of || std::strcmp(of, "all")) continue;
+        e.auraOf = -3, e.auraRadius = 0;
+        e.auraEnemyDamageQ8 = q8(tunf(1, "enemies.%d.attacks.%d.enemyDamageTimes", i, k));
+    }
+    if (e.defence == Def::Bubble) {
+        e.domeRadius = metres(tunf(5, "enemies.%d.defence.radius", i));
+        e.domeHealth = hp(tunf(100, "enemies.%d.defence.health", i));
+        e.domeReturn = ticks(tunf(10, "enemies.%d.defence.returnsAfterSeconds", i));
+    }
+    e.thenKind = e.podKind = -1;
+    e.litOpen = tunf(0, "enemies.%d.openWhenLit", i) > 0.5f;
+    e.sweepShareQ8 = q8(tunf(0, "enemies.%d.sweepHealthShare", i));
     e.wardKind[0] = e.wardKind[1] = e.wardKind[2] = -1;
     if (e.move == Move::Guard) {
         e.guardRadius = metres(tunf(6, "enemies.%d.move.radius", i));
@@ -885,7 +918,8 @@ bool loadContent(const Pack& pack, Content& c) {
             const HazardRec r = hv.rec(h);
             a.hazards[a.hazardCount++] = {u8(r.kind), u8(r.flags), metres(r.x), metres(r.y), metres(r.a), metres(r.b), ticks(r.every),
                                           ticks(r.warn), ticks(r.lasts), ticks(r.off), hp(r.damage), q8(r.value), metres(r.chain),
-                                          i8(r.region), r.phase < 0 ? -1 : ticks(r.phase), rnd(r.count), q8(r.share), rnd(r.amount)};
+                                          i8(r.region), r.phase < 0 ? -1 : ticks(r.phase), rnd(r.count), q8(r.share), rnd(r.amount),
+                                          rnd(r.stage), speedU(r.pull), metres(r.reach)};
         }
         a.ground = hv.grid, a.groundW = hv.gridW, a.groundH = hv.gridH;
     }
@@ -1041,6 +1075,13 @@ bool loadContent(const Pack& pack, Content& c) {
             }
             e.leaveShareQ8 = q8(tunf(0.15f, "bosses.%d.chambers.leaveAfterHealthShare", b));
             e.underTicks = ticks(tunf(2.5f, "bosses.%d.chambers.underSeconds", b));
+        }
+        // world 10, the Board: its pods at the arena's sites.boss.nodes, its second stage
+        if (const char* pk = textf("bosses.%d.pods.kind", b)) e.podKind = enemyIndex(c, pk);
+        if (const char* tk = textf("bosses.%d.then", b)) {
+            e.thenKind = enemyIndex(c, tk);
+            if (e.thenKind >= 0) c.enemies[e.thenKind].isThen = 1;
+            else g_ok = false;
         }
     }
     // supervisors' rules: Old Shambles raises every body within reach, not `count`. PLACEHOLDER: at most 8 a time (all 32

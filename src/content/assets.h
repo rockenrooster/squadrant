@@ -52,6 +52,7 @@ struct HazardRec {
     u32 kind, flags;
     float x, y, a, b, every, warn, lasts, off, damage, value, chain, region, phase;  // phase: phaseSeconds, -1 none
     float count, share, amount;  // (version 2, world 9) a drop-egg's hatchlings; a cocoon's teeth, the share that hold them, scrap
+    float stage, pull, reach;    // (version 3, world 10) the boss stage it waits for; a broken window's pull (m/s) and reach (m)
 };
 struct HazardView {
     int count = 0, gridW = 0, gridH = 0;

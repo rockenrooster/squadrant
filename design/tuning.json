@@ -36,7 +36,7 @@
   "shock": {"stunSeconds": 0.3, "jumps": 1, "jumpMetres": 4.0, "jumpDamageShare": 0.5},
   "acid": {"seconds": 5.0, "damageTakenTimes": 1.15, "removesArmour": true},
   "frost": {"slowPerStack": 0.08, "maxStacks": 6, "freezeSeconds": 1.5, "stackSeconds": 3.0},
-  "mark": {"damageTakenTimes": 1.20},
+  "mark": {"damageTakenTimes": 1.30, "seconds": 5.0},
   "stagger": {"seconds": 0.35},
   "shove": {"smallMetres": 0.5}
  },

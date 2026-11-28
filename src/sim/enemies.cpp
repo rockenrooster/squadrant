@@ -118,13 +118,19 @@ void World::separate() {
                     if (!eBig) e.x -= oBig ? px * 2 : px, e.y -= oBig ? py * 2 : py;
                     if (!oBig) o.x += eBig ? px * 2 : px, o.y += eBig ? py * 2 : py;
                 }
+        const bool stands = c_->enemies[e.kind].large && c_->enemies[e.kind].speed == 0;  // a rooted boss part (world 10's pods)
         for (int s = 0; s < cfg_.players; ++s) {
-            const Player& p = p_[s];
+            Player& p = p_[s];
             if (p.state != PState::Standing && p.state != PState::Down) continue;
             const i32 r = e.radius + c_->t.heroRadius;
             const i64 d2 = dist2(e.x, e.y, p.x, p.y);
             if (d2 >= sq64(r) || p.dashTicks > 0) continue;
             const i32 d = maxv(1, i32(isqrt64(u64(d2))));
+            if (stands) {  // it does not give way: the hero does
+                p.x = e.x + i32(i64(p.x - e.x) * r / d);
+                p.y = e.y + i32(i64(p.y - e.y) * r / d);
+                continue;
+            }
             e.x = p.x + i32(i64(e.x - p.x) * r / d);
             e.y = p.y + i32(i64(e.y - p.y) * r / d);
         }
@@ -164,6 +170,7 @@ int World::spawnEnemy(int kind, i32 x, i32 y, u16 affixes, bool elite, u8 arriva
         e.damageQ8 = damageScaleQ8();
         e.bubble = (affixes & kShielded) ? e.maxHealth * c_->t.shieldedQ8 / 256 : 0;
         e.shieldHp = d.shieldHealth;  // a Riotbot's riot shield
+        e.dome = d.domeHealth > 0 ? maxv(kHp, i32(i64(d.domeHealth) * healthScaleQ8() / 256)) : 0;  // Legal's dome
         e.hurtTick = tick_;
         e.blinkCd = c_->t.phaseTicks;
         e.addsNextQ8 = d.addsKind >= 0 ? d.addsFromQ8 : 0;
@@ -259,6 +266,14 @@ void World::killEnemy(int i, int seat, i32 pushX, i32 pushY, bool lights) {
             c.timer = 1;
         }
     }
+    if (e.mark == 2 && d.thenKind >= 0) {  // world 10: the Board is down; its second stage comes up where it stood
+        const int j = spawnEnemy(d.thenKind, x, y, 0, true, 0);
+        if (j >= 0) {
+            e_[j].mark = 2;
+            bossIdx_ = j;
+            emit({Ev::Mark, 255, 1, u8(d.thenKind), x, y, 0, 0, 0, 0, u16(j)});
+        }
+    }
     if (e.mark == 2) {  // the boss is down when no piece of it is left
         bool left = false;
         for (const Enemy& o : e_) left |= o.state != EState::Dead && o.mark == 2;
@@ -288,7 +303,7 @@ void World::killEnemy(int i, int seat, i32 pushX, i32 pushY, bool lights) {
     if (d.shatterRadius > 0 && shatterCount_ < 32) shatter_[shatterCount_++] = {x, y, d.shatterRadius, d.shatterDamage, seat};
     // world 8: its vine lets go; an Alpha Hound's pack stops dead
     for (int s = 0; s < cfg_.players; ++s)
-        if (p_[s].heldBy == i) p_[s].held = 0, p_[s].heldBy = -1;
+        if (p_[s].heldBy == i) p_[s].held = 0, p_[s].heldBy = -1, p_[s].gripped = 0;
     if (d.hesitateOf >= 0)
         for (Enemy& o : e_)
             if (o.state != EState::Dead && o.state != EState::Arriving && o.kind == d.hesitateOf && within(o.x, o.y, x, y, d.hesitateRadius))
@@ -391,8 +406,12 @@ void World::tickEnemies() {
     commanders_ = false;
     for (const Enemy& e : e_) commanders_ |= e.state != EState::Dead && (e.affixes & kCommanding);
     howlerCount_ = 0;  // world 8: the Alpha Hounds (and the Alpha) whose howl speeds their pack
-    for (int i = 0; i < kMaxEnemies && howlerCount_ < 8; ++i)
-        if (e_[i].state != EState::Dead && e_[i].state != EState::Arriving && c_->enemies[e_[i].kind].auraOf >= 0) howlers_[howlerCount_++] = i;
+    for (int i = 0; i < kMaxEnemies && howlerCount_ < 8; ++i)  // (and world 10's Middle Managers, whose aura is everyone's: -3)
+        if (e_[i].state != EState::Dead && e_[i].state != EState::Arriving && (c_->enemies[e_[i].kind].auraOf >= 0 || c_->enemies[e_[i].kind].auraOf == -3))
+            howlers_[howlerCount_++] = i;
+    domeCount_ = 0;  // world 10: the Legals whose domes stand
+    for (int i = 0; i < kMaxEnemies && domeCount_ < 8; ++i)
+        if (e_[i].state != EState::Dead && e_[i].state != EState::Arriving && e_[i].dome > 0) domes_[domeCount_++] = i;
     for (int s = 0; s < cfg_.players; ++s)  // move.target "fired-last" (the Glowmoth)
         if (p_[s].state == PState::Standing && p_[s].slots[p_[s].active].firing) lastFired_ = s;
     // linked regeneration (the Rootling): back where it fell unless no partner within reach lived through the wait
@@ -439,6 +458,13 @@ void World::tickEnemy(int i, bool think) {
         return;
     }
     if (d.turnPerDamage > 0) return;  // a mirror pillar stands; only shots turn it (damageEnemy)
+    // world 10: a director's pod is open while the quadrant it stands in is lit, and while its window is open to fire
+    if (d.litOpen)
+        e.guarded = quad_[quadrantOf(e.x - ax_, e.y - ay_)] == 0 && e.state != EState::Windup && e.state != EState::Attacking;
+    if (d.domeHealth > 0 && e.dome <= 0 && e.domeWait > 0 && --e.domeWait == 0) {  // Legal's dome comes back
+        e.dome = maxv(kHp, i32(i64(d.domeHealth) * healthScaleQ8() / 256));
+        emit({Ev::Attack, 255, u8(Atk::Shield), u8(e.kind), e.x, e.y, 0, 0, d.domeRadius, e.yaw, u16(i)});
+    }
     if (d.hatchKind >= 0) {  // an Egg Cluster's clock (a dropped egg's was set where it fell)
         if (e.hatchTotal == 0) e.hatchIn = e.hatchTotal = maxv(1, d.hatchTicks), e.hatchCount = d.hatchCount;
         if (--e.hatchIn <= 0) {
@@ -494,8 +520,9 @@ void World::tickEnemy(int i, bool think) {
     if (e.shoveX || e.shoveY) {
         e.x += e.shoveX;
         e.y += e.shoveY;
-        e.shoveX = e.shoveX * 3 / 4;
-        e.shoveY = e.shoveY * 3 / 4;
+        const bool floaty = lowGravityQ8(e.x, e.y) > 0;  // world 10: in low gravity a shove carries it a long way
+        e.shoveX = floaty ? e.shoveX * 15 / 16 : e.shoveX * 3 / 4;
+        e.shoveY = floaty ? e.shoveY * 15 / 16 : e.shoveY * 3 / 4;
         if (e.shoveX > -8 && e.shoveX < 8) e.shoveX = 0;
         if (e.shoveY > -8 && e.shoveY < 8) e.shoveY = 0;
     }
@@ -604,8 +631,8 @@ void World::tickEnemy(int i, bool think) {
         case EState::Windup:
         case EState::Swelling: {
             const AttackDef& a = d.attacks[e.attack];
-            if (a.verb == Atk::Beam && !a.endless) {
-                // the Lancer: its white line follows the target until `lock` before it fires, then holds
+            if ((a.verb == Atk::Beam && !a.endless) || a.verb == Atk::Mark) {
+                // the Lancer: its white line follows the target until `lock` before it fires, then holds (the Auditor's mark too)
                 if (e.timer > a.lock) e.yaw = toTarget;
                 for (Zone& z : z_)
                     if (z.kind == ZoneKind::Telegraph && z.source == i) z.angle = e.yaw, z.x = e.x, z.y = e.y;
@@ -804,7 +831,8 @@ void World::tickEnemy(int i, bool think) {
     for (int h = 0; h < howlerCount_; ++h) {  // a howl within reach (world 8: the Alpha Hound's)
         const Enemy& o = e_[howlers_[h]];
         const EnemyDef& od = c_->enemies[o.kind];
-        if (howlers_[h] != i && od.auraOf == e.kind && o.state != EState::Dead && within(o.x, o.y, e.x, e.y, od.auraEnemyRadius)) {
+        if (howlers_[h] != i && (od.auraOf == e.kind || (od.auraOf == -3 && d.auraOf != -3)) && o.state != EState::Dead &&
+            within(o.x, o.y, e.x, e.y, od.auraEnemyRadius)) {
             speed = i32(i64(speed) * od.auraEnemySpeedQ8 / 256);
             break;
         }
@@ -888,7 +916,52 @@ void World::tickEnemy(int i, bool think) {
                     dir = atan2A(e.y - p_[ns].y, e.x - p_[ns].x), move = true;
                 break;
             }
+            if (d.flyFlow && dist > kOne * 3) {  // world 10's Interns: round the walls by the target's flow field, not straight at it
+                bool ok = false;
+                const u16 f = flowDir(e.target, e.x, e.y, ok);
+                if (ok) dir = f;
+            }
             if (dist <= e.radius + c_->t.heroRadius + kOne / 8) move = false;
+            break;
+        }
+        case Move::Phase:  // the Auditor: it stands at its perch; it blinks to another after its beam, when a hero comes within
+                           // perchFlee, or when it has stood there perchTicks
+            move = false;
+            if (e.state == EState::Moving && (e.blinkNext || e.moveCd == 0 || dist < d.perchFlee)) blinkPerch(i);
+            break;
+        case Move::Flee: {  // the Middle Manager: behind its own (the far side of the crowd within 14 m), away from the heroes
+            if (think) {
+                i64 sx = 0, sy = 0;
+                int n = 0;
+                for (int j = 0; j < kMaxEnemies; ++j) {
+                    const Enemy& o = e_[j];
+                    if (j == i || o.state == EState::Dead || o.state == EState::Arriving || !within(o.x, o.y, e.x, e.y, kOne * 14)) continue;
+                    if (c_->enemies[o.kind].auraOf == -3) continue;  // (two managers do not hide behind each other)
+                    sx += o.x, sy += o.y, ++n;
+                }
+                const i32 cx = n ? i32(sx / n) : e.x, cy = n ? i32(sy / n) : e.y;
+                const u16 away = atan2A(cy - tp.y, cx - tp.x);
+                e.tx = cx + dirX(away, kOne * 4), e.ty = cy + dirY(away, kOne * 4);
+                e.alone = u8(n == 0);
+                // never out past the playable ground (where the edges come in) to hide
+                if (a_->rx > 0 && a_->ry > 0 && sq64(i64(e.tx) * 1024 / a_->rx) + sq64(i64(e.ty) * 1024 / a_->ry) > sq64(820))
+                    e.tx = e.tx * 3 / 4, e.ty = e.ty * 3 / 4;
+                pushOut(e.tx, e.ty, e.radius);
+            }
+            if (e.alone) {  // nobody to hide behind: it comes round to its target by the flow field and hangs about at fleeHeroes
+                bool ok = false;
+                const u16 f = flowDir(e.target, e.x, e.y, ok);
+                dir = ok ? f : toTarget;
+                move = dist > d.fleeHeroes + kOne;
+                break;
+            }
+            dir = atan2A(e.ty - e.y, e.tx - e.x);
+            move = !within(e.x, e.y, e.tx, e.ty, kOne);
+            if (dist < d.fleeHeroes) {  // backing off a hero, but not out past the ground's edge
+                dir = u16(toTarget + 32768), move = true;
+                if (a_->rx > 0 && a_->ry > 0 && sq64(i64(e.x) * 1024 / a_->rx) + sq64(i64(e.y) * 1024 / a_->ry) > sq64(820))
+                    dir = u16(toTarget + ((e.gen & 1) ? 16384 : -16384));
+            }
             break;
         }
         case Move::Flank:  // comes on sideways, sideDegrees off the line to its target (half of them each way), then closes
@@ -1098,6 +1171,30 @@ void World::tickEnemy(int i, bool think) {
     pushOut(e.x, e.y, e.radius, e.z > 0);  // a flier crosses what stops only feet (the deep, water, lava)
 }
 
+void World::blinkPerch(int i) {
+    // the Auditor's next perch: perchMin..perchMax from its target, round it, clear of walls, well inside the ground and with a
+    // line to the target (its mark and beam need one); twelve tries, else it stays where it is
+    Enemy& e = e_[i];
+    const EnemyDef& d = c_->enemies[e.kind];
+    const Player& tp = p_[clampv(e.target, 0, cfg_.players - 1)];
+    e.blinkNext = 0;
+    e.moveCd = maxv(1, d.perchTicks);
+    for (int k = 0; k < 12; ++k) {
+        const u16 a = u16(e.rng.next());
+        const i32 r = e.rng.range(d.perchMin, maxv(d.perchMin, d.perchMax));
+        const i32 x = tp.x + dirX(a, r), y = tp.y + dirY(a, r);
+        if (a_->rx > 0 && a_->ry > 0 && sq64(i64(x) * 1024 / a_->rx) + sq64(i64(y) * 1024 / a_->ry) > sq64(900)) continue;
+        if (blocked(x, y, e.radius + kOne / 4)) continue;
+        BeamSeg seg[1];
+        const u16 back = atan2A(tp.y - y, tp.x - x);
+        if (traceBeam(x, y, back, r, 0, -1, false, seg, 1, nullptr) < 1 || !within(seg[0].x1, seg[0].y1, tp.x, tp.y, kOne)) continue;
+        emit({Ev::Blink, 255, 0, u8(e.kind), e.x, e.y, x, y, 0, 0, u16(i)});
+        e.x = e.px = x, e.y = e.py = y;
+        e.yaw = back;
+        return;
+    }
+}
+
 void World::hatch(int i) {
     // an Egg Cluster's clock ran out: it bursts and its hatchlings come out round it (never far past the director's cap)
     Enemy& e = e_[i];
@@ -1147,6 +1244,16 @@ void World::enemyAttack(int i) {
                 dmg = dmg * c_->t.commandQ8 / 256;
                 break;
             }
+    for (int h = 0; h < howlerCount_; ++h) {  // world 10: a Middle Manager within reach: every other enemy hits harder
+        const Enemy& o = e_[howlers_[h]];
+        const EnemyDef& od = c_->enemies[o.kind];
+        if (howlers_[h] != i && od.auraOf == -3 && d.auraOf != -3 && od.auraEnemyDamageQ8 > 0 && o.state != EState::Dead &&
+            within(o.x, o.y, e.x, e.y, od.auraEnemyRadius)) {
+            dmg = i32(i64(dmg) * od.auraEnemyDamageQ8 / 256);
+            break;
+        }
+    }
+    if (a.thenBlink) e.blinkNext = 1;  // the Auditor: off to a new perch once this is done
     if (e.affixes & kVampiric) {  // heals by the damage it does, and its neighbours by half
         e.health = minv(e.maxHealth, e.health + dmg);
         for (Enemy& o : e_)
@@ -1268,7 +1375,31 @@ void World::enemyAttack(int i) {
                 Player& p = p_[pick];
                 p.held = maxv(1, a.hold), p.heldBy = i, p.heldDps = i32(i64(a.dps) * e.damageQ8 / 256);
                 p.vx = p.vy = 0;
+                if (a.throwDist > 0) {  // world 10: an HR Mech's claw: carried, then thrown, unless hits on the mech free them
+                    p.gripped = 1, p.gripHits = 0, p.gripFree = maxv(kHp, i32(i64(e.maxHealth) * a.freeShareQ8 / 256));
+                    p.throwDist = a.throwDist, p.throwDmg = i32(i64(a.throwDamage) * e.damageQ8 / 256);
+                }
                 hurtPlayer(pick, dmg, e.x, e.y);
+            }
+            break;
+        }
+        case Atk::Mark: {
+            // world 10, the Auditor: down its locked line (a wall stops it, a dash goes through it), the first hero on it is marked
+            BeamSeg seg[1];
+            const int n = traceBeam(e.x, e.y, e.yaw, a.range, 0, -1, false, seg, 1, nullptr);
+            int best = -1;
+            i64 bd = -1;
+            for (int s = 0; n > 0 && s < cfg_.players; ++s) {
+                const Player& p = p_[s];
+                if (p.state != PState::Standing || p.safeTicks > 0) continue;
+                if (segDist2(seg[0].x0, seg[0].y0, seg[0].x1, seg[0].y1, p.x, p.y) > sq64(a.width / 2 + c_->t.heroRadius)) continue;
+                const i64 d2 = dist2(p.x, p.y, e.x, e.y);
+                if (best < 0 || d2 < bd) bd = d2, best = s;
+            }
+            if (n > 0) emit({Ev::Beam, 255, 1, u8(e.kind), seg[0].x0, seg[0].y0, seg[0].x1, seg[0].y1, a.width});
+            if (best >= 0) {
+                p_[best].marked = maxv(p_[best].marked, a.markTicks);
+                emit({Ev::Mark, u8(best), 2, u8(e.kind), p_[best].x, p_[best].y, 0, 0, a.markTicks, 0, u16(i)});
             }
             break;
         }
@@ -1425,17 +1556,24 @@ void World::tickDirector() {
                 continue;
             }
         }
-        const i32 cost = c_->enemies[kind].cost2 * (elite ? c_->t.eliteInPlaceOf : 1);
+        // world 10: a kind that comes in a group (the Interns' twelves) comes all at once from one spawner, each one paid for
+        const int group = maxv(1, c_->enemies[kind].groupOf);
+        const i32 cost = c_->enemies[kind].cost2 * (elite ? c_->t.eliteInPlaceOf : 1) * group;
         i32 x, y;
         u8 arrival;
         if (!pickSpawn(b, kind, x, y, arrival)) break;
-        Pending& pd = pend_[pendCount_++];
-        pd.at = i32(tick_) + c_->t.spawnLead;
-        pd.kind = kind;
-        pd.x = x, pd.y = y;
-        pd.affixes = elite ? b.eliteAffixes : 0;
-        pd.elite = elite;
-        pd.arrival = arrival;
+        for (int g = 0; g < group && pendCount_ < 64; ++g) {
+            Pending& pd = pend_[pendCount_++];
+            pd.at = i32(tick_) + c_->t.spawnLead + g * 2;  // (a swarm pours out over a moment)
+            pd.kind = kind;
+            const u16 ga = u16(g * 65536 / group);
+            const i32 off = group > 1 ? kOne + (g & 1) * kOne / 2 : 0;
+            pd.x = x + dirX(ga, off), pd.y = y + dirY(ga, off);
+            if (group > 1) pushOut(pd.x, pd.y, c_->enemies[kind].radius);
+            pd.affixes = elite && g == 0 ? b.eliteAffixes : 0;
+            pd.elite = elite && g == 0;
+            pd.arrival = arrival;
+        }
         beatSpent2_ += cost;
         spent2_ += cost;
         emit({Ev::Spawn, 255, u8(elite ? 1 : 0), u8(kind), x, y, 0, 0, c_->t.spawnLead, 0, u16(arrival)});

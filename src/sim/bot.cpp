@@ -75,7 +75,21 @@ Input Bot::think(const World& w) {
         else if (!novice && ed.guardKind >= 0 && e.mark == 2) score -= kOne * 4;  // ... and once they are down, her
         if (!novice && ed.hatchKind >= 0 && e.hatchIn < e.hatchTotal / 2) score -= kOne * 6;  // an egg about to hatch: break it
         if (!novice && e.parry > 0 && ed.parryOnHit) score += kOne * 8;  // a Bladeguard's blades up: another, for now
+        if (!novice && ed.litOpen && !e.guarded) score -= kOne * 12;      // world 10: a director's pod while it is open
+        if (!novice && ed.auraOf == -3) score -= kOne * 6;                // ... and a Middle Manager first of all
         if (score < bestScore && d < range + kOne * 2) bestScore = score, best = i;
+    }
+    // world 10: the target stands in a Legal's dome and this hero does not: in (shots from outside never get through)
+    if (best >= 0 && !novice) {
+        const Enemy& t = w.enemy(best);
+        for (int i = 0; i < kMaxEnemies; ++i) {
+            const Enemy& L = w.enemy(i);
+            if (L.state == EState::Dead || L.dome <= 0) continue;
+            const i32 r = w.content().enemies[L.kind].domeRadius;
+            if (!within(t.x, t.y, L.x, L.y, r) || within(me.x, me.y, L.x, L.y, r - kOne)) continue;
+            fx += (L.x - me.x) * 2, fy += (L.y - me.y) * 2;
+            break;
+        }
     }
     // telegraphs: step out of every red shape (careful and novice; the novice late)
     if (!reckless) {
@@ -155,6 +169,15 @@ Input Bot::think(const World& w) {
                 break;
             }
         }
+        {  // world 10: the Board's pods: stand between the table and the nearest one still in session
+            i64 bp = -1;
+            for (int i = 0; i < kMaxEnemies; ++i) {
+                const Enemy& e = w.enemy(i);
+                if (e.state == EState::Dead || !w.content().enemies[e.kind].litOpen) continue;
+                const i64 d2 = dist2(e.x, e.y, me.x, me.y);
+                if (bp < 0 || d2 < bp) bp = d2, tx = e.x * 11 / 20, ty = e.y * 11 / 20;
+            }
+        }
         fx += (tx - me.x) / (novice ? 8 : 6);
         fy += (ty - me.y) / (novice ? 8 : 6);
         // a deck's edge (an arena with an `edge` hazard): back toward the middle once near the ellipse
@@ -172,10 +195,19 @@ Input Bot::think(const World& w) {
             const bool lava = me.inLava && hz.kind == u8(Hz::Lava) &&
                               (hz.b > 0 ? (me.x - hz.x < 0 ? hz.x - me.x : me.x - hz.x) <= hz.a / 2 && (me.y - hz.y < 0 ? hz.y - me.y : me.y - hz.y) <= hz.b / 2
                                         : within(me.x, me.y, hz.x, hz.y, hz.a));
-            if (!lit && !lava) continue;
+            // world 10: a laser grid that is on, within a metre of it (careful and novice)
+            const i32 lx = me.x - hz.x < 0 ? hz.x - me.x : me.x - hz.x, ly = me.y - hz.y < 0 ? hz.y - me.y : me.y - hz.y;
+            const bool laser = !reckless && hz.kind == u8(Hz::LaserGrid) && ((w.hazardMask() >> h) & 1) && lx <= hz.a / 2 + kOne && ly <= hz.b / 2 + kOne;
+            // ... and a broken window venting: away from the hole, toward the middle
+            if (!reckless && hz.kind == u8(Hz::BreakableWall) && (hz.flags & 128) && ((w.hazardMask() >> h) & 1) &&
+                within(me.x, me.y, hz.x, hz.y, hz.reach)) {
+                const u16 a = atan2A(-me.y, -me.x);
+                fx += dirX(a, kOne * 12), fy += dirY(a, kOne * 12);
+            }
+            if (!lit && !lava && !laser) continue;
             // out the nearest way: from a disc's middle, across a box's short side
             u16 a = atan2A(me.y - hz.y, me.x - hz.x);
-            if (lava && hz.b > 0) a = hz.a < hz.b ? u16(me.x >= hz.x ? 0 : 32768) : u16(me.y >= hz.y ? 16384 : 49152);
+            if ((lava || laser) && hz.b > 0) a = hz.a < hz.b ? u16(me.x >= hz.x ? 0 : 32768) : u16(me.y >= hz.y ? 16384 : 49152);
             fx += dirX(a, kOne * 10), fy += dirY(a, kOne * 10);
         }
         if (--wanderT_ <= 0) {

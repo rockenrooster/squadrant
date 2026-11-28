@@ -54,6 +54,44 @@ i32 World::groundSpeedQ8(i32 x, i32 y) const {
     return 256;
 }
 
+int World::bossStage() const {
+    for (const Enemy& e : e_) {
+        if (e.state == EState::Dead) continue;
+        const EnemyDef& d = c_->enemies[e.kind];
+        if (!d.isThen) continue;
+        int ph = 0;
+        for (int k = 0; k < d.phaseCount; ++k)
+            if (i64(e.health) * 256 <= i64(e.maxHealth) * d.phaseBelowQ8[k]) ph = k;
+        return 1 + ph;
+    }
+    return 0;
+}
+
+i32 World::lowGravityQ8(i32 x, i32 y) const {
+    // a `low-gravity` row: its splat `where` (the ground grid) or its place (x, y, radius), once its stage has come
+    const HazardDef* g = groundHazard(x, y);
+    if (g && g->kind == u8(Hz::LowGravity) && g->stage <= stage_) return maxv(1, g->valueQ8);
+    for (int i = 0; i < a_->hazardCount; ++i) {
+        const HazardDef& h = a_->hazards[i];
+        if (h.kind == u8(Hz::LowGravity) && h.a > 0 && h.stage <= stage_ && insideShape(h, x, y, 0)) return maxv(1, h.valueQ8);
+    }
+    return 0;
+}
+
+void World::turretHit(int h, i32 dmg, int seat) {
+    // world 10: shots on a turret's post (its panel) add up; at its `health` (times the health scale) it turns to the squad
+    // for `lasts`; shots meanwhile do nothing more
+    const HazardDef& hz = a_->hazards[h];
+    HzState& st = hz_[h];
+    if (((hzMask_ >> h) & 1) || hz.stage > stage_) return;
+    st.x += dmg;
+    if (i64(st.x) * 256 < i64(maxv(kHp, hz.valueQ8 * kHp / 256)) * healthScaleQ8()) return;
+    hzMask_ |= 1u << h;
+    st.t = maxv(1, hz.lasts);
+    st.seat = i8(seat >= 0 && seat < cfg_.players ? seat : -1);
+    emit({Ev::Hazard, u8(st.seat < 0 ? 255 : st.seat), 1, hz.kind, hz.x, hz.y, 0, 0, hz.a, 0, u16(h)});
+}
+
 void World::initHazards() {
     hzRng_.seed(cfg_.seed, 4);
     hzMask_ = 0;
@@ -71,6 +109,11 @@ void World::initHazards() {
         if (h.phase >= 0 && cycle > 0) hz_[i].offset = ((cycle - h.phase) % cycle + cycle) % cycle;  // phaseSeconds: off at that time
         if (h.kind == u8(Hz::BreakableWall) || h.kind == u8(Hz::ExplodingProp)) hz_[i].t = maxv(kHp, h.valueQ8 * kHp / 256);  // its health (hp)
         hz_[i].blocker = -1;
+        if (h.kind == u8(Hz::BreakableWall) || h.kind == u8(Hz::Turret)) {  // a pane's or a post's blocker: the one at its middle
+            for (int b = 0; b < a_->blockerCount && b < 64; ++b)
+                if (within(a_->blockers[b].x, a_->blockers[b].y, h.x, h.y, kOne / 4)) hz_[i].blocker = i8(b);
+            if (h.kind == u8(Hz::Turret)) hz_[i].y = 16384;  // its aim: up the screen
+        }
         if (h.kind == u8(Hz::RhythmDoor)) {  // a sphincter (world 9): its blocker is the one whose middle is the door's, shut or not
             for (int b = 0; b < a_->blockerCount && b < 64; ++b)  // by the clock at the fight's first tick
                 if (within(a_->blockers[b].x, a_->blockers[b].y, h.x, h.y, kOne / 4)) hz_[i].blocker = i8(b);
@@ -89,7 +132,13 @@ void World::hitProp(int h, i32 dmg, int seat) {
     hz_[h].t -= dmg;
     if (hz_[h].t > 0) return;
     hzMask_ |= 1u << h;
-    breakBlockerAt(hz.x, hz.y, hz.a + kOne / 4);
+    if (hz.flags & 128) {  // world 10: a window: its pane goes, and the room vents through the hole for `lasts` (tickHazards)
+        setBlocker(hz_[h].blocker, true);
+        hz_[h].x = maxv(1, hz.lasts);
+        hz_[h].seat = i8(seat >= 0 && seat < cfg_.players ? seat : -1);
+    } else {
+        breakBlockerAt(hz.x, hz.y, hz.a + kOne / 4);
+    }
     emit({Ev::Hazard, u8(seat < 0 || seat > 3 ? 255 : seat), 0, hz.kind, hz.x, hz.y, 0, 0, hz.chain, 0, u16(h)});
     if (hz.chain > 0 && shatterCount_ < 32) shatter_[shatterCount_++] = {hz.x, hz.y, hz.chain, hz.damage, seat < 0 || seat > 3 ? -1 : seat};
     // a cocoon (world 9): split open, it held teeth (`count` of the world's Skitters, in `share` of them) or scrap (`amount`)
@@ -123,11 +172,154 @@ void World::tickHazards() {
         return &z;
     };
     for (int s = 0; s < cfg_.players; ++s) p_[s].inLava = 0;  // (the lava rows set it again)
+    stage_ = bossStage();
     for (int i = 0; i < a_->hazardCount; ++i) {
         const HazardDef& h = a_->hazards[i];
         HzState& st = hz_[i];
         const u32 bit = 1u << i;
         switch (Hz(h.kind)) {
+            case Hz::LaserGrid: {
+                // world 10: a laser grid across a way (a box w by d): on `lasts` of every `every` (several take turns), a flicker
+                // `warn` before; on, a hero in it (not dashing) takes `damage`, and again each half second; the tower's own
+                // security walks through it. Off until its stage comes
+                const i32 every = maxv(1, h.every);
+                const i32 at = (fightTicks_ + st.offset) % every;
+                const bool staged = h.stage <= stage_;
+                if (staged && h.warn > 0 && at == every - h.warn) emit({Ev::Hazard, 255, 5, h.kind, h.x, h.y, 0, 0, h.a, 0, u16(i)});
+                const bool on = staged && at < h.lasts;
+                if (on != ((hzMask_ & bit) != 0)) {
+                    hzMask_ ^= bit;
+                    emit({Ev::Hazard, 255, u8(on ? 1 : 2), h.kind, h.x, h.y, 0, 0, h.a, 0, u16(i)});
+                }
+                u8 in = 0;
+                for (int s = 0; on && s < cfg_.players; ++s) {
+                    const Player& p = p_[s];
+                    if (p.state != PState::Standing || p.dashTicks > 0 || !insideShape(h, p.x, p.y, t.heroRadius)) continue;
+                    in = u8(in | (1 << s));
+                    if (!((st.inside >> s) & 1) || fightTicks_ % 30 == 0) {
+                        hurtPlayer(s, h.damage, p.x, p.y);
+                        emit({Ev::Hazard, u8(s), 0, h.kind, p.x, p.y, 0, 0, h.a, 0, u16(i)});
+                    }
+                }
+                st.inside = in;
+                break;
+            }
+            case Hz::Turret: {
+                // world 10: a turret on a post (radius: its reach): it turns toward the nearest hero in reach with a clear line
+                // (90 a second) and once on line fires a shot of `damage` every `every`; turned by shots on its post
+                // (turretHit) it fires at the nearest enemy instead, for `lasts`, then turns back. Still until its stage comes
+                if (h.stage > stage_) break;
+                const bool turned = (hzMask_ & bit) != 0;
+                if (turned && --st.t <= 0) {
+                    hzMask_ &= ~bit;
+                    st.x = 0;
+                    emit({Ev::Hazard, 255, 2, h.kind, h.x, h.y, 0, 0, h.a, 0, u16(i)});
+                    break;
+                }
+                i32 tx = 0, ty = 0;
+                int tgt = -1;
+                i64 best = sq64(h.a) + 1;
+                auto clear = [&](i32 x, i32 y) {
+                    BeamSeg seg[1];
+                    const u16 a = atan2A(y - h.y, x - h.x);
+                    const i32 d = length(x - h.x, y - h.y);
+                    return traceBeam(h.x + dirX(a, h.b + kOne / 4), h.y + dirY(a, h.b + kOne / 4), a, d, 0, -1, false, seg, 1, nullptr) > 0 &&
+                           within(seg[0].x1, seg[0].y1, x, y, kOne);
+                };
+                if (!turned) {
+                    for (int s = 0; s < cfg_.players; ++s) {
+                        const Player& p = p_[s];
+                        const i64 d2 = dist2(p.x, p.y, h.x, h.y);
+                        if (p.state != PState::Standing || d2 >= best || !clear(p.x, p.y)) continue;
+                        best = d2, tgt = s, tx = p.x, ty = p.y;
+                    }
+                } else {
+                    for (int e = 0; e < kMaxEnemies; ++e) {
+                        const Enemy& en = e_[e];
+                        if (en.state == EState::Dead || en.state == EState::Arriving || en.z > kOne * 2 || en.guarded) continue;
+                        const i64 d2 = dist2(en.x, en.y, h.x, h.y);
+                        if (d2 >= best || !clear(en.x, en.y)) continue;
+                        best = d2, tgt = e, tx = en.x, ty = en.y;
+                    }
+                }
+                if (tgt < 0) break;
+                const u16 want = atan2A(ty - h.y, tx - h.x);
+                const u16 aim = turnToward(u16(st.y), want, i32(65536 / 4 / kTicksPerSecond));
+                st.y = aim;
+                const i32 off = angleDiff(aim, want);
+                if ((off < 0 ? -off : off) > 1100 || (fightTicks_ + st.offset) % maxv(1, h.every) != 0) break;
+                const i32 mx = h.x + dirX(aim, h.b + kOne / 2), my = h.y + dirY(aim, h.b + kOne / 2);
+                if (!turned) {
+                    enemyShot(-1, mx, my, aim, h.a, kOne / 3, h.damage, kOne / 4);
+                    emit({Ev::Hazard, 255, 0, h.kind, mx, my, tx, ty, h.a, aim, u16(i)});
+                } else {
+                    emit({Ev::Bolt, u8(st.seat < 0 ? 255 : st.seat), 0, 0, mx, my, tx, ty});
+                    damageEnemy(tgt, maxv(1, i32(i64(h.damage) * healthScaleQ8() / 256)), st.seat, Status::None, mx, my, 0, false, false);
+                }
+                break;
+            }
+            case Hz::BreakableWall: {
+                // world 10: a window (flags 128). Its stage come, it breaks by itself (the craft shoots it out). Broken, the room
+                // vents through the hole for `lasts`: heroes within `reach` are drawn to it at up to `pull` (one at the hole holds
+                // the frame: `damage`, and is thrown back in each half second), small enemies half again as fast (at the hole they
+                // are gone), large ones at half; then the emergency glazing seals it, whole again
+                if (!(h.flags & 128)) break;
+                if (h.stage > 0 && stage_ >= h.stage && !(st.steps & 1)) {
+                    st.steps |= 1;
+                    if (!(hzMask_ & bit)) hitProp(i, st.t + kHp, -1);
+                }
+                if (!(hzMask_ & bit)) break;
+                if (st.x > 0 && --st.x == 0) {
+                    hzMask_ &= ~bit;
+                    setBlocker(st.blocker, false);
+                    st.t = maxv(kHp, h.valueQ8 * kHp / 256);
+                    // whoever stands in the new pane goes in, toward the middle of the floor (never out past it)
+                    const u16 in = atan2A(-h.y, -h.x);
+                    for (int s = 0; s < cfg_.players; ++s)
+                        if (st.blocker >= 0 && inBlocker(st.blocker, p_[s].x, p_[s].y, t.heroRadius))
+                            p_[s].x = h.x + dirX(in, kOne + t.heroRadius), p_[s].y = h.y + dirY(in, kOne + t.heroRadius), pushOut(p_[s].x, p_[s].y, t.heroRadius);
+                    for (Enemy& en : e_)
+                        if (en.state != EState::Dead && st.blocker >= 0 && inBlocker(st.blocker, en.x, en.y, en.radius))
+                            en.x = h.x + dirX(in, kOne + en.radius), en.y = h.y + dirY(in, kOne + en.radius), pushOut(en.x, en.y, en.radius);
+                    emit({Ev::Hazard, 255, 2, h.kind, h.x, h.y, 0, 0, h.a, 0, u16(i)});
+                    break;
+                }
+                const i32 reach = maxv(kOne, h.reach);
+                const u16 inward = atan2A(-h.y, -h.x);
+                for (int s = 0; s < cfg_.players; ++s) {
+                    Player& p = p_[s];
+                    if (p.state != PState::Standing || p.dashTicks > 0) continue;
+                    const i32 d = length(h.x - p.x, h.y - p.y);
+                    if (d >= reach) continue;
+                    if (d < kOne * 3 / 2) {
+                        if (fightTicks_ % 30 == 0) {
+                            hurtPlayer(s, h.damage, h.x, h.y);
+                            p.x += dirX(inward, kOne * 2), p.y += dirY(inward, kOne * 2);
+                            pushOut(p.x, p.y, t.heroRadius);
+                        }
+                        continue;
+                    }
+                    const i32 v = i32(i64(h.pull) * (reach - d) / reach) + h.pull / 4;
+                    p.x += i32(i64(h.x - p.x) * v / d), p.y += i32(i64(h.y - p.y) * v / d);
+                    pushOut(p.x, p.y, t.heroRadius);
+                }
+                for (int e = 0; e < kMaxEnemies; ++e) {
+                    Enemy& en = e_[e];
+                    if (en.state == EState::Dead || en.state == EState::Arriving || c_->enemies[en.kind].healthBar || en.mark == 2 || c_->enemies[en.kind].speed == 0)
+                        continue;  // (nor the rooted: a director's pod stays put)
+                    const i32 d = length(h.x - en.x, h.y - en.y);
+                    if (d >= reach) continue;
+                    const bool large = c_->enemies[en.kind].large;
+                    if (!large && d < kOne * 3 / 2) {  // out into the dark (a hazard's kill: it lights nothing)
+                        killEnemy(e, st.seat, h.x - en.x, h.y - en.y, false);
+                        continue;
+                    }
+                    const i32 v = (i32(i64(h.pull) * (reach - d) / reach) + h.pull / 4) * (large ? 1 : 3) / 2 / (large ? 2 : 1);
+                    en.x += i32(i64(h.x - en.x) * v / maxv(1, d)), en.y += i32(i64(h.y - en.y) * v / maxv(1, d));
+                    pushOut(en.x, en.y, en.radius, en.z > 0);
+                }
+                break;
+            }
             case Hz::SlowGround: {
                 // a patch with a place and a `damage` (razor grass): that much a second to anything walking in it (its
                 // slow is groundSpeedQ8's)

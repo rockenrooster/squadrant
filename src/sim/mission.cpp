@@ -233,6 +233,38 @@ void World::tickBossNodes() {
         }
     }
     if (d.guardKind >= 0) tickChambers();
+    // world 10, the Board: its pods (podKind) at the arena's sites.boss.nodes, once, at the boss's co-op health; its bar is
+    // theirs and it is untouchable itself; none left, it is down (killEnemy brings its second stage). (The Mother Cap's node
+    // arrays hold the pods' generations and full health: the Board has no nodes.)
+    if (d.podKind >= 0 && a_->nodeCount > 0) {
+        const int n = minv(8, a_->nodeCount);
+        if (!podsUp_) {
+            podsUp_ = true;
+            for (int k = 0; k < n; ++k) {
+                const int j = spawnEnemy(d.podKind, a_->nodeX[k], a_->nodeY[k], 0, false, 0);
+                podIdx_[k] = j;
+                if (j < 0) continue;
+                Enemy& p = e_[j];
+                p.maxHealth = p.health = maxv(kHp, i32(i64(p.maxHealth) * c_->t.bossHealthQ8[clampv(cfg_.players, 1, 4) - 1] / 256));
+                p.yaw = atan2A(b.y - p.y, b.x - p.x);
+                nodeGen_[k] = p.gen, nodeBack_[k] = p.maxHealth;
+            }
+        }
+        i64 hp = 0, full = 0;
+        int up = 0;
+        for (int k = 0; k < n; ++k) {
+            full += nodeBack_[k];
+            const int j = podIdx_[k];
+            if (j < 0 || e_[j].state == EState::Dead || e_[j].gen != nodeGen_[k]) continue;
+            hp += e_[j].health, ++up;
+        }
+        b.maxHealth = i32(maxv<i64>(1, full)), b.health = i32(maxv<i64>(1, hp));
+        b.guarded = 1;
+        if (up == 0) {
+            killEnemy(bossIdx_, -1, 0, 0, false);
+            return;
+        }
+    }
     // arenaRule.sporeRain: a red disc near a hero every everySeconds, then the spores (as the Volatile affix's blast lands)
     if (d.rainEvery > 0 && fightTicks_ % d.rainEvery == 0) {
         const int s = hzRng_.range(0, cfg_.players - 1);

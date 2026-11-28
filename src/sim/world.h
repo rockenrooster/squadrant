@@ -63,6 +63,11 @@ struct Player {
     i32 stagger = 0;              // staggered (a Riotbot's baton): neither moving nor firing this long
     i32 corrode = 0;              // world 9: corroded by acid (status acid) this long: it takes tuning acidQ8 of every hit
     u8 inLava = 0;                // in molten metal (pushed or carried over a lip): the lips do not hold it till it is out
+    // world 10: marked by an Auditor this long (tuning markQ8 of every hit); in an HR Mech's claw (gripped: carried, a dash
+    // does not free it, gripFree of hits on the mech does; at the hold's end thrown throwDist for throwDmg)
+    i32 marked = 0;
+    u8 gripped = 0;
+    i32 gripHits = 0, gripFree = 0, throwDist = 0, throwDmg = 0;
     u8 buttonsPrev = 0;
     Input in;
 };
@@ -100,6 +105,10 @@ struct Enemy {
     u8 tunnel = 0;                // the Queen-Regent between chambers: under the floor (a Leaping that is a burrow)
     u8 guarded = 0;               // ... while a guard of hers lives in her chamber: nothing hurts her
     u8 noReward = 0;              // it hatched: no scrap, no drops
+    // world 10
+    i32 dome = 0, domeWait = 0;   // Legal: its dome's health left; ticks till it is back once broken
+    u8 blinkNext = 0;             // the Auditor: its beam fired, it blinks to a new perch when it can
+    u8 alone = 0;                 // the Middle Manager: nobody of its own within 14 m to hide behind
     i32 scaleQ8 = 256;
     i32 timer = 0;                // the state's ticks left
     int attack = 0;               // which attack the windup is for
@@ -315,6 +324,11 @@ public:
     int traceBeam(i32 x, i32 y, u16 ang, i32 range, int bounces, int self, bool crystals, BeamSeg* out, int cap, bool* selfHit) const;
     // a blocker taken out (a broken shard cover or crystal): bit b of the arena's blockers
     bool blockerGone(int b) const { return (blockerOff_ >> b) & 1; }
+    // world 10: 0 while a boss with a second stage (the Board) stands, then 1 + that stage's phase (Executive Decision);
+    // read from the enemies, so a co-op client gets the same. The arena's hazards with a `stage` wait for it.
+    int bossStage() const;
+    // in low gravity (a `low-gravity` hazard, its stage come): its traction x256, else 0
+    i32 lowGravityQ8(i32 x, i32 y) const;
 
 private:
     friend struct WorldAccess;
@@ -351,6 +365,14 @@ private:
     void staggerPlayer(int s, i32 ticks);
     int howlers_[8] = {};                    // world 8: this tick's enemies whose aura speeds their kind (tickEnemies)
     int howlerCount_ = 0;
+    int domes_[8] = {};                      // world 10: this tick's Legals whose dome stands (tickEnemies)
+    int domeCount_ = 0;
+    int stage_ = 0;                          // ... bossStage() this tick (tickHazards)
+    int podIdx_[8] = {-1, -1, -1, -1, -1, -1, -1, -1};  // the Board's pods (tickBossNodes)
+    bool podsUp_ = false;
+    bool domeStops(i32 x0, i32 y0, i32 x1, i32 y1, i32 dmg, bool shock);  // a hero's shot from outside into a dome (weapons.cpp)
+    void blinkPerch(int i);                  // the Auditor to a new perch (enemies.cpp)
+    void turretHit(int h, i32 dmg, int seat);  // shots on a turret's post (hazards.cpp)
     struct Shatter { i32 x, y, r, dmg; int seat; } shatter_[32];  // shatters waiting for the next tick (a chain ripples)
     int shatterCount_ = 0;
     u64 blockerOff_ = 0;

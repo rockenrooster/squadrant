@@ -236,6 +236,23 @@ void World::reflectShot(int enemy, int seat, i32 dmg) {
     enemyShot(enemy, e.x, e.y, atan2A(h.y - e.y, h.x - e.x), length(h.x - e.x, h.y - e.y), kOne / 2, dmg, kOne * 8 / 10);
 }
 
+bool World::domeStops(i32 x0, i32 y0, i32 x1, i32 y1, i32 dmg, bool shock) {
+    // world 10, Legal's dome: something from (x0, y0) outside it to (x1, y1) inside it stops on its skin, which takes the damage;
+    // shock breaks it at once; broken, it is back domeReturn later (tickEnemy)
+    for (int k = 0; k < domeCount_; ++k) {
+        Enemy& L = e_[domes_[k]];
+        const EnemyDef& d = c_->enemies[L.kind];
+        if (L.dome <= 0 || L.state == EState::Dead || !within(x1, y1, L.x, L.y, d.domeRadius) || within(x0, y0, L.x, L.y, d.domeRadius)) continue;
+        L.dome = shock ? 0 : L.dome - maxv(0, dmg);
+        if (L.dome <= 0) {
+            L.dome = 0, L.domeWait = maxv(1, d.domeReturn);
+            emit({Ev::Attack, 255, u8(Atk::Shield), u8(L.kind), L.x, L.y, 0, 0, 0, L.yaw, u16(domes_[k])});  // it breaks
+        }
+        return true;
+    }
+    return false;
+}
+
 i32 World::damageEnemy(int i, i32 dmg, int seat, Status st, i32 fromX, i32 fromY, i32 shove, bool crit, bool blastDamage) {
     Enemy& e = e_[i];
     if (e.state == EState::Dead || e.state == EState::Arriving || dmg <= 0) return 0;
@@ -243,6 +260,10 @@ i32 World::damageEnemy(int i, i32 dmg, int seat, Status st, i32 fromX, i32 fromY
     if (e.state == EState::Leaping && (d.move == Move::Burrow || e.tunnel)) return 0;  // under the ground
     if (e.guarded) {  // the Queen-Regent while a guard of hers lives in her chamber: it glances off
         e.flash = 2;
+        emit({Ev::Hit, u8(seat < 0 ? 255 : seat), 2, u8(e.kind), e.x, e.y, 0, 0, 0, atan2A(fromY - e.y, fromX - e.x), u16(i)});
+        return 0;
+    }
+    if (domeCount_ > 0 && domeStops(fromX, fromY, e.x, e.y, dmg, st == Status::Shock)) {  // world 10: in a Legal's dome, from outside
         emit({Ev::Hit, u8(seat < 0 ? 255 : seat), 2, u8(e.kind), e.x, e.y, 0, 0, 0, atan2A(fromY - e.y, fromX - e.x), u16(i)});
         return 0;
     }
@@ -269,8 +290,12 @@ i32 World::damageEnemy(int i, i32 dmg, int seat, Status st, i32 fromX, i32 fromY
     // front armour (the kind's defence, the Armoured affix): blasts go round it, and the weak point; flame or arc too
     // when the kind's defence says so (ignoredBy)
     const bool around = (st == Status::Burn && (d.armourIgnore & 2)) || (st == Status::Shock && (d.armourIgnore & 4));
-    for (int s = 0; s < cfg_.players; ++s)  // a hit on a Creeper frees whoever its vine holds
-        if (p_[s].heldBy == i) p_[s].held = 0, p_[s].heldBy = -1;
+    for (int s = 0; s < cfg_.players; ++s)  // a hit on a Creeper frees whoever its vine holds; an HR Mech lets go after gripFree
+        if (p_[s].heldBy == i) {
+            if (p_[s].gripped && (p_[s].gripHits += dmg) < p_[s].gripFree) continue;
+            if (p_[s].gripped) emit({Ev::Attack, 255, u8(Atk::Grab), u8(e.kind), e.x, e.y, p_[s].x, p_[s].y, 1, e.yaw, u16(i)});  // freed
+            p_[s].held = 0, p_[s].heldBy = -1, p_[s].gripped = 0;
+        }
     if (!blastDamage && !weak && !opened && !around) {
         const bool shield = d.shieldHealth > 0;  // a riot shield: the front armour holds only while it has some left
         if (d.defence == Def::FrontArmour && aoff <= d.defenceArc / 2 && (!shield || e.shieldHp > 0)) {
@@ -433,12 +458,22 @@ void World::tickProjectiles() {
             // into a wall: shard cover or a live car takes the shot's damage (hitProp: at none it breaks or goes up)
             for (int h = 0; h < a_->hazardCount; ++h) {
                 const HazardDef& hz = a_->hazards[h];
+                if (hz.kind == u8(Hz::Turret) && within(p.x, p.y, hz.x, hz.y, hz.b + kOne / 2)) {  // world 10: a turret's post
+                    turretHit(h, p.damage, p.owner);
+                    break;
+                }
                 if ((hz.kind != u8(Hz::BreakableWall) && hz.kind != u8(Hz::ExplodingProp)) || ((hzMask_ >> h) & 1) ||
                     !within(p.x, p.y, hz.x, hz.y, hz.a + (hz.kind == u8(Hz::ExplodingProp) ? kOne * 2 : kOne / 2)))
                     continue;
                 hitProp(h, p.damage, p.owner);
                 break;
             }
+        }
+        if (!done && domeCount_ > 0 &&  // world 10: into a Legal's dome from outside: it stops on the skin (a rocket bursts there)
+            domeStops(ox, oy, p.x, p.y, p.damage, p.weapon >= 0 && c_->weapons[p.weapon].status == Status::Shock)) {
+            emit({Ev::Hit, u8(p.owner < cfg_.players ? p.owner : 255), 2, 0, ox, oy, 0, 0, 0, atan2A(-p.vy, -p.vx), 0xFFFF});
+            p.x = ox, p.y = oy;
+            done = true;
         }
         if (!done)  // world 8: a shot through a Podmortar's seed in the air bursts it (and the shot)
             for (Projectile& q : pr_) {

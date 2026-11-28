@@ -50,6 +50,9 @@ void World::init(const WorldConfig& cfg) {
     chamber_ = 0, chamberSince_ = -1, chamberHealth_ = 0, hopping_ = false;
     for (int n = 0; n < 8; ++n) nodeIdx_[n] = -1, nodeGen_[n] = 0, nodeBack_[n] = nodeDied_[n] = 0;
     nodesStunned_ = false;
+    for (int& p : podIdx_) p = -1;
+    podsUp_ = false;
+    stage_ = domeCount_ = 0;
     const Tuning& t = c_->t;
     for (int s = 0; s < kMaxPlayers; ++s) {
         Player& p = p_[s];
@@ -312,10 +315,27 @@ void World::tickPlayer(int s) {
         --p.held;
         speed = 0, p.vx = p.vy = 0;
         if (tick_ % 6 == 0) hurtPlayer(s, p.heldDps / 10, p.x, p.y);
-        if (p.held == 0) p.heldBy = -1;
+        const Enemy* by = p.heldBy >= 0 && p.heldBy < kMaxEnemies ? &e_[p.heldBy] : nullptr;
+        if (p.gripped && by && by->state != EState::Dead) {
+            // world 10: in an HR Mech's claw, carried in front of it; at the hold's end thrown down its facing
+            const i32 reach = by->radius + t.heroRadius;
+            p.x = by->x + dirX(by->yaw, reach), p.y = by->y + dirY(by->yaw, reach);
+            pushOut(p.x, p.y, t.heroRadius);
+            if (p.held == 0 && p.state == PState::Standing) {
+                p.x += dirX(by->yaw, p.throwDist), p.y += dirY(by->yaw, p.throwDist);
+                pushOut(p.x, p.y, t.heroRadius);
+                emit({Ev::Attack, 255, u8(Atk::Grab), u8(by->kind), by->x, by->y, p.x, p.y, 2, by->yaw, u16(p.heldBy)});
+                hurtPlayer(s, p.throwDmg, by->x, by->y);
+                staggerPlayer(s, kTicksPerSecond / 2);
+            }
+        }
+        if (p.held == 0) p.heldBy = -1, p.gripped = 0;
     }
     if (p.stagger > 0) --p.stagger, speed = 0;  // a Riotbot's baton
     if (p.corrode > 0) --p.corrode;
+    if (p.marked > 0) --p.marked;  // world 10: an Auditor's mark
+    // world 10: low gravity (the Atrium; the Boardroom once the tower fails): slow to get going and to stop, a longer dash
+    const i32 lowG = lowGravityQ8(p.x, p.y);
     // the ground (hazards.cpp): mud slows, ice and oil take longer to get going and to stop
     const HazardDef* ground = groundHazard(p.x, p.y);
     if (ground && ground->kind == u8(Hz::SlowGround)) speed = i32(i64(speed) * ground->valueQ8 / 256);
@@ -325,6 +345,7 @@ void World::tickPlayer(int s) {
     const i32 wantX = i32(i64(mx) * speed / 1024), wantY = i32(i64(my) * speed / 1024);
     i32 k = ml > 0 ? t.accelTicks : t.stopTicks;
     if (ground && ground->kind == u8(Hz::Slick) && ground->valueQ8 > 0) k = k * 256 / ground->valueQ8;
+    if (lowG > 0) k = k * 256 / lowG;
     for (int zi = 0; zi < kMaxZones; ++zi)  // an Inker's slick pool
         if (z_[zi].kind == ZoneKind::Pool && z_[zi].width > 0 && within(p.x, p.y, z_[zi].x, z_[zi].y, z_[zi].radius)) {
             k = k * 256 / z_[zi].width;
@@ -340,14 +361,15 @@ void World::tickPlayer(int s) {
         ++p.dashCharges;
         p.dashRecharge = 0;
     }
-    if (edge(p, kDash) && p.dashCharges > 0 && p.dashTicks == 0 && p.frozen == 0 && p.stagger == 0) {
+    if (edge(p, kDash) && p.dashCharges > 0 && p.dashTicks == 0 && p.frozen == 0 && p.stagger == 0 && !p.gripped) {
         --p.dashCharges;
-        p.held = 0, p.heldBy = -1;  // a dash tears out of a Creeper's vine
+        p.held = 0, p.heldBy = -1;  // a dash tears out of a Creeper's vine (not out of a mech's claw)
         const u16 a = ml > 64 ? atan2A(my, mx) : p.aim;
         p.dashTicks = t.dashTicks;
         p.safeTicks = maxv(p.safeTicks, t.dashSafeTicks);
-        p.dashVx = dirX(a, t.dashDist / maxv(1, t.dashTicks));
-        p.dashVy = dirY(a, t.dashDist / maxv(1, t.dashTicks));
+        const i32 dist = lowG > 0 ? t.dashDist * 3 / 2 : t.dashDist;  // low gravity: half again as far
+        p.dashVx = dirX(a, dist / maxv(1, t.dashTicks));
+        p.dashVy = dirY(a, dist / maxv(1, t.dashTicks));
         emit({Ev::Dash, u8(s), 0, 0, p.x, p.y, 0, 0, 0, a});
         const HeroDef& h = c_->heroes[p.hero];
         if (h.dashFlameTicks > 0) {  // Ember's dash leaves flame
@@ -441,6 +463,7 @@ void World::hurtPlayer(int s, i32 dmg, i32 fromX, i32 fromY) {
     if (p.state != PState::Standing || p.safeTicks > 0 || dmg <= 0) return;
     if (p.otTicks > 0 && c_->heroes[p.hero].overtime == OvertimeKind::DeadAir) return;
     if (p.corrode > 0) dmg = i32(i64(dmg) * c_->t.acidQ8 / 256);  // corroded (world 9's acid): every hit bites deeper
+    if (p.marked > 0) dmg = i32(i64(dmg) * c_->t.markQ8 / 256);   // marked (world 10's Auditor)
     for (const Enemy& e : e_) {  // a Lantern's aura: heroes near it take more (the strongest one counts)
         const EnemyDef& d = c_->enemies[e.kind];
         if (d.auraRadius > 0 && e.state != EState::Dead && e.state != EState::Arriving && within(e.x, e.y, p.x, p.y, d.auraRadius)) {
@@ -478,7 +501,7 @@ void World::hurtPlayer(int s, i32 dmg, i32 fromX, i32 fromY) {
     p.bleed = c_->t.bleedTicks;
     p.reviveProgress = 0;
     p.vx = p.vy = 0;
-    p.held = p.stagger = 0, p.heldBy = -1;
+    p.held = p.stagger = 0, p.heldBy = -1, p.gripped = 0, p.marked = 0;
     p.slots[0].firing = p.slots[1].firing = false;
     p.otTicks = 0;
     if (p.claims > 0) {
@@ -640,6 +663,14 @@ void World::doSweep() {
         p.overtime = minv(t.otMax, p.overtime + (squared ? t.sqOvertime : t.swOvertime));
         p.dashCharges = t.dashCharges;
         p.shield = squared ? p.maxShield : minv(p.maxShield, p.shield + t.swShieldGain);
+    }
+    // world 10: every Sweep strikes the Board's pods for a share of their health, lit or not ("the Sweep kills the Board")
+    for (int i = 0; i < kMaxEnemies; ++i) {
+        Enemy& e = e_[i];
+        if (e.state == EState::Dead || e.state == EState::Arriving || c_->enemies[e.kind].sweepShareQ8 <= 0) continue;
+        emit({Ev::Bolt, 255, 0, 0, ax_, ay_, e.x, e.y});
+        e.guarded = 0;
+        damageEnemy(i, maxv(1, i32(i64(e.maxHealth) * c_->enemies[e.kind].sweepShareQ8 / 256)), -1, Status::None, e.x, e.y, 0, false, true);
     }
 }
 
