@@ -362,6 +362,609 @@ event('ui_cash', 'interface', [([save('ui_cash', mix((mech(0, 900, 25, 1530), 0)
 dip = np.tanh(2.5 * np.sin(2 * np.pi * np.cumsum(np.concatenate([np.full(n_of(140), 311.0), np.geomspace(311, 196, n_of(360))])) / SR)) * (0.8 + 0.2 * np.sin(2 * np.pi * 6 * t_of(n_of(500))))
 event('ui_deduction', 'interface', [([save('ui_deduction', filt(dip, 'bandpass', [250, 2200]) * np.minimum(1, (0.5 - t_of(n_of(500))) / 0.12 + 0.05), peak_db=-9)], -7, 0)], priority=7, note='the sad dip. One.')
 
+# ------------------------------------------------------------------ packs S4 to S13: the worlds' fauna voices
+# (Opus as the planner, 2026-11-28.) AUDIO_DIRECTION 4: a world's fauna share a timbre; three voices a kind (idle, wind-up,
+# attack), a wind-up always heard before its hit. Each world gets six events in pack S1's levels and flags: the small
+# kinds' idle and attack (skitter_*), the medium kinds' wind-up and attack (spitter_*), the large kinds' wind-up (a
+# telegraph: never ducked) and roar (maul_*). World 1 keeps S1's Skitterkind.
+def unit(x):
+    x = np.asarray(x, float)
+    return (x / (np.abs(x).max() + 1e-12)).view(Snd)
+
+
+def prompt(fn, rel_db=-25.0):
+    """fn's sound from its first audible sample: a one-shot starts within 2 ms (AUDIO_DIRECTION 6), so a wind-up that swells
+    from nothing begins where it is first heard"""
+    def g(i):
+        x = np.asarray(fn(i), float)
+        k = int(np.argmax(np.abs(x) > np.abs(x).max() * 10 ** (rel_db / 20)))
+        return x[max(0, k - n_of(1)):].view(Snd)
+    return g
+
+
+def arch(n, a=0.5, p=0.6):
+    """up over the first part (a, as a power), down to silence"""
+    return np.sin(np.pi * np.linspace(0, 1, n) ** a) ** p
+
+
+def clicks(n, times, fn):
+    """fn(k) placed at each of `times` (seconds)"""
+    x = np.zeros(n)
+    for k, ts in enumerate(times):
+        p = int(ts * SR)
+        if p >= n:
+            break
+        c = np.asarray(fn(k), float)
+        m = min(len(c), n - p)
+        x[p:p + m] += c[:m]
+    return x.view(Snd)
+
+
+def accel(dur, gap0, gap1):
+    """times whose gaps glide from gap0 to gap1 seconds"""
+    t, out = 0.0, []
+    while t < dur:
+        out.append(t)
+        t += gap0 + (gap1 - gap0) * (t / dur)
+    return out
+
+
+def ends(n, attack_s=0.004, release_s=0.03):
+    t = t_of(n)
+    return np.minimum(1, np.minimum(t / attack_s, (n / SR - t) / release_s))
+
+
+def saw_up(n, f0, f1, geom=True):
+    f = np.geomspace(f0, f1, n) if geom else np.linspace(f0, f1, n)
+    return signal.sawtooth(2 * np.pi * np.cumsum(f) / SR)
+
+
+# World 2, the Scrapshells: a rattle (loose scrap: little metal ticks, a clunk under them, a scrape, a ratchet)
+def w2_tick(seed, f):
+    r = rng(seed)
+    return ring(n_of(14), [f * r.uniform(0.95, 1.05), f * 2.7 * r.uniform(0.97, 1.03), f * 4.4], [3.5, 2.2, 1.2], seed)
+
+
+def w2_idle(i):
+    r = rng(2000 + i)
+    n = n_of(280)
+    x = clicks(n, np.cumsum(r.uniform(0.012, 0.04, 14)) - 0.012, lambda k: w2_tick(2010 + 13 * i + k, r.uniform(1700, 3400)) * r.uniform(0.4, 1.0))
+    return mix((x, 0), (mech(i, 420, 18, 2020) * 0.5, 0))
+
+
+def w2_attack(i):
+    n = n_of(200)
+    scrape = noise(n, 2030 + i, 1500, 5200) * arch(n, 0.4, 1.0) * (0.6 + 0.4 * np.sin(2 * np.pi * (55 + 9 * i) * t_of(n)))
+    return mix((scrape, 0), (mech(i, 950 + 60 * i, 22, 2040), n_of(150)))
+
+
+def w2_windup(i):
+    n = n_of(560)
+    r = rng(2050 + i)
+    x = clicks(n, accel(0.54, 0.06, 0.012), lambda k: w2_tick(2060 + k, r.uniform(1500, 2600)))
+    grind = filt(saw_up(n, 90, 260 + 20 * i), 'bandpass', [400, 2500]) * np.linspace(0.1, 1, n) ** 1.5
+    return mix((x, 0), (grind * 0.6, 0))
+
+
+def w2_spit(i):
+    return mix((mech(i, 520 + 40 * i, 60, 2070) * 1.2, 0), (crack(i, 8, 600, 5000, 2080), 0),
+               (noise(n_of(220), 2090 + i, 2000, 7000) * decay(n_of(220), 40) * 0.4, n_of(15)))
+
+
+def w2_big_windup(i):
+    n = n_of(900)
+    ratchet = clicks(n, accel(0.88, 0.11, 0.025), lambda k: mech(k % 4, 700 + 80 * (k % 3), 12, 2110 + i))
+    rumble = noise(n, 2120 + i, 60, 500) * np.linspace(0.2, 1, n) ** 1.2
+    groan = filt(np.tanh(2 * saw_up(n, 55, 90 + 6 * i, False)), 'lowpass', 900) * np.linspace(0.2, 1, n)
+    return mix((ratchet * 0.8, 0), (rumble * 0.6, 0), (groan * 0.5, 0))
+
+
+def w2_big_roar(i):
+    n = n_of(720)
+    groan = filt(np.tanh(2.5 * saw_up(n, 85, 58, False)), 'bandpass', [120, 1400]) * (0.6 + 0.4 * np.sin(2 * np.pi * 19 * t_of(n)))
+    scrape = noise(n, 2130 + i, 900, 4200) * (0.5 + 0.5 * np.sin(2 * np.pi * 37 * t_of(n)))
+    return mix(((groan + 0.5 * scrape) * arch(n, 0.45, 0.8), 0), (mech(i, 380, 90, 2140) * 0.4, 0))
+
+
+# World 3, the Rimefolk: ice that creaks (stick-slip clicks rung through the ice's resonances), cracks and tinkles
+def creak(n, rate0, rate1, res, taus, seed, jitter=0.35):
+    r = rng(seed)
+    x = np.zeros(n)
+    t, dur = 0.0, n / SR
+    while t < dur:
+        x[int(t * SR)] += r.uniform(0.5, 1.0) * (1 if r.random() < 0.5 else -1)
+        t += r.uniform(1 - jitter, 1 + jitter) / (rate0 + (rate1 - rate0) * t / dur)
+    y = np.zeros(n)
+    for f, tau in zip(res, taus):
+        rr = np.exp(-1000.0 / (tau * SR))
+        y += signal.lfilter([1 - rr], [1, -2 * rr * np.cos(2 * np.pi * f / SR), rr * rr], x)
+    return y.view(Snd)
+
+
+def w3_idle(i):
+    n = n_of(300)
+    return creak(n, 35 + 8 * i, 70, [950 + 60 * i, 2300, 4100], [9, 6, 4], 3000 + i) * arch(n, 0.6, 0.5)
+
+
+def w3_attack(i):
+    n = n_of(260)
+    snap = noise(n_of(30), 3010 + i, 1200, 11000) * decay(n_of(30), 3)
+    tink = ring(n, [3100 + 200 * i, 4700 + 150 * i, 6900], [60, 40, 25], 3020 + i)
+    return mix((snap, 0), (tink * 0.6, n_of(4)), (creak(n_of(120), 60, 120, [2600], [5], 3030 + i) * 0.5, n_of(20)))
+
+
+def w3_windup(i):
+    n = n_of(540)
+    return creak(n, 18 + 4 * i, 130, [700 + 80 * i, 1800, 3600], [12, 8, 5], 3040 + i) * np.linspace(0.3, 1, n) ** 1.2
+
+
+def w3_spit(i):
+    n = n_of(300)
+    return mix((noise(n, 3050 + i, 1500, 8000) * arch(n, 0.5, 2.0) * 0.5, 0), (ring(n, [2600 + 180 * i, 3900, 6100], [90, 60, 30], 3060 + i), n_of(40)))
+
+
+def w3_big_windup(i):
+    n = n_of(950)
+    groan = creak(n, 8 + 2 * i, 45, [170 + 15 * i, 420, 1100], [40, 25, 12], 3070 + i)
+    return mix((groan * np.linspace(0.3, 1, n), 0), (noise(n, 3080 + i, 40, 300) * np.linspace(0.2, 1, n) ** 1.5 * 0.5, 0))
+
+
+def w3_big_roar(i):
+    n = n_of(900)
+    r = rng(3100 + i)
+    tinkles = clicks(n, np.sort(r.uniform(0.05, 0.8, 9)), lambda k: ring(n_of(80), [r.uniform(3000, 6500)], [18], 3110 + k) * r.uniform(0.2, 0.5))
+    return mix((noise(n_of(60), 3090 + i, 800, 10000) * decay(n_of(60), 8) * 1.2, 0), (np.tanh(2 * sweep(n, 120, 38, 3.0) * decay(n, 260, 2.0)), 0),
+               (tinkles, 0), (creak(n_of(600), 15, 40, [300, 800], [30, 15], 3120 + i) * 0.6, n_of(60)))
+
+
+# World 4, the Mycelids: breath (noise through two vowel formants; inhales swell, exhales fall) and spore pops
+def breath(n, f1, f2, seed, inhale=True, rattle=0.0):
+    x = noise(n, seed, 150, 7000)
+    y = filt(x, 'bandpass', [f1 * 0.7, f1 * 1.4]) + 0.6 * filt(x, 'bandpass', [f2 * 0.8, f2 * 1.25]) + 0.15 * filt(x, 'highpass', 3000)
+    u = np.linspace(0, 1, n)
+    env = u ** 1.4 * np.minimum(1, (1 - u) / 0.12) if inhale else np.minimum(1, u / 0.06) * (1 - u) ** 1.6
+    if rattle:
+        env = env * (1 - rattle + rattle * (0.5 + 0.5 * np.sin(2 * np.pi * 26 * t_of(n))))
+    return (y * env).view(Snd)
+
+
+def w4_idle(i):
+    return breath(n_of(320), 520 + 40 * i, 1500 + 80 * i, 4000 + i, inhale=i % 2 == 0)
+
+
+def w4_attack(i):
+    n = n_of(200)
+    return mix((noise(n, 4010 + i, 200, 3000) * decay(n, 35, 1.0), 0), (sweep(n_of(60), 600 + 50 * i, 180, 6.0) * decay(n_of(60), 12) * 0.7, 0))
+
+
+def w4_windup(i):
+    n = n_of(560)
+    x = noise(n, 4020 + i, 150, 6000)
+    u = np.linspace(0, 1, n)
+    y = filt(x, 'bandpass', [600 + 40 * i, 1300]) * (1 - u) + filt(x, 'bandpass', [300, 700]) * u * 1.3  # "ah" closing to "oo"
+    return y * u ** 1.3 * np.minimum(1, (1 - u) / 0.08)
+
+
+def w4_spit(i):
+    n = n_of(260)
+    cough = noise(n, 4030 + i, 300, 2500) * decay(n, 45, 2.0) * (0.6 + 0.4 * np.sin(2 * np.pi * 40 * t_of(n)))
+    return mix((cough, 0), (sweep(n_of(90), 300, 90, 5.0) * decay(n_of(90), 25) * 0.8, n_of(10)))
+
+
+def w4_big_windup(i):
+    n = n_of(950)
+    growl = np.tanh(2 * np.sin(2 * np.pi * np.cumsum(np.linspace(40, 70, n)) / SR)) * np.linspace(0, 1, n) ** 2
+    return mix((breath(n, 300 + 20 * i, 800, 4040 + i, inhale=True, rattle=0.5), 0), (growl * 0.3, 0))
+
+
+def w4_big_roar(i):
+    n = n_of(760)
+    growl = filt(np.tanh(2.5 * saw_up(n, 80, 55, False)), 'lowpass', 700) * (1 - np.linspace(0, 1, n)) ** 1.2
+    return mix((breath(n, 450 + 30 * i, 1100, 4050 + i, inhale=False, rattle=0.3) * 1.4, 0), (growl * 0.45, 0))
+
+
+# World 5, the Tidefolk: gurgles (bubbles whose pitch rises as they close, a wet noise, a gargle)
+def bubble(f0, ms):
+    n = n_of(ms)
+    return (np.sin(2 * np.pi * np.cumsum(f0 * (1 + 1.8 * np.linspace(0, 1, n) ** 1.5)) / SR) * decay(n, ms * 0.35, 0.5)).view(Snd)
+
+
+def bubbles(n, count, lo, hi, seed, ms=(6, 16)):
+    r = rng(seed)
+    return clicks(n, np.sort(r.uniform(0, n / SR * 0.85, count)), lambda k: bubble(r.uniform(lo, hi), r.uniform(*ms)) * r.uniform(0.4, 1.0))
+
+
+def w5_idle(i):
+    n = n_of(300)
+    return mix((bubbles(n, 7, 350, 1300, 5000 + 10 * i), 0), (noise(n, 5001 + i, 200, 1500) * arch(n, 0.5, 1.0) * 0.25, 0))
+
+
+def w5_attack(i):
+    n = n_of(220)
+    snap = ring(n_of(50), [1300 + 100 * i, 2900], [6, 4], 5010 + i) + noise(n_of(50), 5011 + i, 1000, 6000) * decay(n_of(50), 3)
+    return mix((snap, 0), (noise(n, 5012 + i, 400, 5000) * decay(n, 50, 4.0) * 0.6, n_of(15)), (bubbles(n, 4, 500, 1600, 5013 + i) * 0.5, n_of(30)))
+
+
+def w5_windup(i):
+    return mix((gurgle(i + 3, True, 520), 0), (bubbles(n_of(520), 10, 300, 1100, 5020 + i) * 0.6, 0))
+
+
+def w5_spit(i):
+    n = n_of(260)
+    return mix((noise(n, 5030 + i, 300, 4000) * decay(n, 40, 2.0), 0), (bubbles(n, 5, 600, 1800, 5031 + i), n_of(10)))
+
+
+def w5_big_windup(i):
+    n = n_of(950)
+    low = np.sin(2 * np.pi * np.cumsum(np.linspace(55, 140, n)) / SR) * (0.5 + 0.5 * np.sin(2 * np.pi * (13 + 2 * i) * t_of(n)))
+    return mix((np.tanh(2 * low) * 0.8 * np.linspace(0.25, 1, n), 0), (bubbles(n, 26, 200, 900, 5040 + i, (8, 24)) * 0.7 * np.linspace(0.25, 1, n), 0))
+
+
+def w5_big_roar(i):
+    n = n_of(760)
+    roar = filt(np.tanh(2.5 * saw_up(n, 110, 60, False)), 'lowpass', 1000) * (0.55 + 0.45 * np.sin(2 * np.pi * 18 * t_of(n)))
+    wash = noise(n, 5050 + i, 300, 3500) * (0.5 + 0.5 * np.sin(2 * np.pi * 9 * t_of(n))) * 0.6
+    return mix(((roar + wash) * arch(n, 0.45, 0.8), 0), (bubbles(n, 12, 250, 900, 5051 + i) * 0.4, 0))
+
+
+# World 6, the Cinderkin: hisses (steam, a kettle's rise, a furnace) over embers' crackle
+def embers(n, count, seed):
+    r = rng(seed)
+    return clicks(n, np.sort(r.uniform(0, n / SR, count)), lambda k: noise(n_of(3), seed + k, 2000, 10000) * decay(n_of(3), 0.6) * r.uniform(0.3, 1.0))
+
+
+def hiss(n, lo, hi, seed, flutter=11.0):
+    return (noise(n, seed, lo, hi) * (0.75 + 0.25 * np.sin(2 * np.pi * flutter * t_of(n)))).view(Snd)
+
+
+def w6_idle(i):
+    n = n_of(300)
+    return mix((hiss(n, 2500, 9000, 6000 + i) * arch(n, 0.4, 1.2) * 0.7, 0), (embers(n, 6, 6001 + 10 * i), 0))
+
+
+def w6_attack(i):
+    n = n_of(240)
+    return mix((hiss(n, 1800, 10000, 6010 + i, 23) * decay(n, 60, 2.0), 0), (embers(n, 8, 6011 + 10 * i), 0))
+
+
+def w6_windup(i):
+    n = n_of(540)
+    u = np.linspace(0, 1, n)
+    x = noise(n, 6020 + i, 400, 12000)
+    rise = filt(x, 'bandpass', [1500, 3500]) * (1 - u) + filt(x, 'bandpass', [3500, 8000]) * u
+    kettle = np.sin(2 * np.pi * np.cumsum(np.geomspace(900, 2400 + 100 * i, n)) / SR) * u ** 2 * 0.3
+    return (rise + kettle) * u ** 1.2 * np.minimum(1, (1 - u) / 0.05)
+
+
+def w6_spit(i):
+    n = n_of(320)
+    return mix((noise(n, 6030 + i, 60, 800) * decay(n, 70, 4.0) * 1.2, 0), (hiss(n, 2000, 9000, 6031 + i) * decay(n, 110, 20.0) * 0.6, n_of(30)),
+               (embers(n, 10, 6032 + i), 0))
+
+
+def w6_big_windup(i):
+    n = n_of(950)
+    u = np.linspace(0, 1, n)
+    roar = noise(n, 6040 + i, 80, 700) * (0.7 + 0.3 * np.sin(2 * np.pi * 7 * t_of(n)))
+    return mix((roar * 1.1 * u ** 1.1, 0), (hiss(n, 3000, 9000, 6041 + i) * 0.4 * u ** 2.1, 0), (embers(n, 30, 6042 + i) * u, 0))
+
+
+def w6_big_roar(i):
+    n = n_of(800)
+    blast = noise(n, 6050 + i, 70, 2500) * (0.6 + 0.4 * np.sin(2 * np.pi * 13 * t_of(n)))
+    growl = filt(np.tanh(2 * saw_up(n, 75, 50, False)), 'lowpass', 600)
+    return mix(((blast + 0.5 * growl) * arch(n, 0.35, 0.9), 0), (embers(n, 40, 6051 + i), 0))
+
+
+# World 7, the Facets: rings (a crystal's inharmonic partials, each with a slow beating twin), rubbed glass, shards
+FACET = [1.0, 2.32, 4.25, 6.63]
+
+
+def chime(n, f, taus, seed, beat=1.5):
+    t = t_of(n)
+    r = rng(seed)
+    out = np.zeros(n)
+    for k, (ratio, tau) in enumerate(zip(FACET, taus)):
+        ph = r.uniform(0, 6.28)
+        out += np.exp(-t * 1000 / tau) / (1 + k) * (np.sin(2 * np.pi * f * ratio * t + ph) + 0.5 * np.sin(2 * np.pi * (f * ratio + beat) * t + ph))
+    return out.view(Snd)
+
+
+def w7_idle(i):
+    n = n_of(400)
+    return chime(n, 1300 + 170 * i, [180, 120, 70, 40], 7000 + i) * np.minimum(1, t_of(n) / 0.004)
+
+
+def w7_attack(i):
+    zing = np.sin(2 * np.pi * np.cumsum(np.geomspace(2200 + 200 * i, 5200, n_of(90))) / SR) * decay(n_of(90), 25)
+    return mix((chime(n_of(300), 2100 + 150 * i, [90, 60, 35, 20], 7010 + i), 0), (zing * 0.5, 0))
+
+
+def w7_windup(i):
+    n = n_of(560)
+    u = np.linspace(0, 1, n)
+    f = np.linspace(620 + 40 * i, 900 + 40 * i, n)
+    x = np.sin(2 * np.pi * np.cumsum(f) / SR) + 0.6 * np.sin(2 * np.pi * np.cumsum(f * 1.003 + 2.5) / SR) + 0.3 * np.sin(2 * np.pi * np.cumsum(f * 2.32) / SR)
+    return x * u ** 1.3 * np.minimum(1, (1 - u) / 0.05)
+
+
+def w7_spit(i):
+    n = n_of(320)
+    return mix((chime(n, 2600 + 120 * i, [70, 45, 30, 20], 7020 + i), 0), (noise(n, 7021 + i, 2500, 9000) * arch(n, 0.5, 2.0) * 0.35, 0))
+
+
+def w7_big_windup(i):
+    n = n_of(950)
+    u = np.linspace(0, 1, n)
+    t = t_of(n)
+    f = 200 + 20 * i
+    bowl = sum((np.sin(2 * np.pi * f * q * t) + np.sin(2 * np.pi * (f * q + 3 + k) * t)) / (k + 1) for k, q in enumerate(FACET[:3]))
+    return bowl * u ** 1.2 * np.minimum(1, (1 - u) / 0.04)
+
+
+def w7_big_roar(i):
+    n = n_of(1000)
+    r = rng(7040 + i)
+    shards = clicks(n, np.sort(r.uniform(0.02, 0.7, 14)), lambda k: chime(n_of(120), r.uniform(2500, 6000), [30, 20, 12, 8], 7042 + k) * r.uniform(0.2, 0.6))
+    return mix((chime(n, 110 + 10 * i, [500, 350, 200, 120], 7041 + i, beat=0.8) * 1.2, 0), (shards, 0), (crack(i, 6, 1500, 9000, 7043), 0))
+
+
+# World 8, the Overgrowth: a rustle (leaves: grains of bright noise), wood that creaks, whips and pods; its bots speak in a
+# buzzer
+def rustle(n, density, seed, lo=2000, hi=7000):
+    r = rng(seed)
+    g = np.zeros(n)
+    t = 0
+    while t < n:
+        k = int(r.uniform(0.004, 0.02) * SR)
+        seg = g[t:t + k]
+        seg += r.uniform(0.2, 1.0) * np.hanning(k)[:len(seg)]
+        t += int(SR / density * r.uniform(0.3, 1.7)) + 1
+    return (noise(n, seed, lo, hi) * g).view(Snd)
+
+
+def wood_creak(n, r0, r1, seed):
+    return creak(n, r0, r1, [300, 750, 1600], [20, 12, 8], seed, 0.5)
+
+
+def w8_idle(i):
+    n = n_of(300)
+    return rustle(n, 60, 8000 + i) * arch(n, 0.5, 0.8)
+
+
+def w8_attack(i):
+    n = n_of(240)
+    whip = noise(n_of(140), 8010 + i, 800, 8000) * np.linspace(0.1, 1, n_of(140)) ** 3
+    return mix((whip, 0), (crack(i, 4, 1500, 10000, 8011), n_of(130)), (rustle(n, 80, 8012 + i) * 0.4, 0))
+
+
+def w8_windup(i):
+    n = n_of(540)
+    u = np.linspace(0, 1, n)
+    return mix((rustle(n, 50 + 90 * i, 8020 + i) * 0.7 * u ** 1.1, 0), (wood_creak(n, 10, 45, 8021 + i) * 0.8 * u ** 1.1, 0))
+
+
+def w8_spit(i):
+    n = n_of(300)
+    pod = np.tanh(2 * sweep(n_of(160), 260, 70, 5.0) * decay(n_of(160), 45, 1.0))
+    return mix((pod, 0), (crack(i, 5, 300, 3000, 8030), 0), (rustle(n, 70, 8031 + i) * 0.5, n_of(20)))
+
+
+def w8_big_windup(i):
+    n = n_of(950)
+    u = np.linspace(0, 1, n)
+    return mix((rustle(n, 120, 8040 + i, 1500, 6500) * u * np.linspace(0.3, 1, n), 0), (wood_creak(n, 6, 30, 8041 + i) * 1.1 * np.linspace(0.3, 1, n), 0))
+
+
+def w8_big_roar(i):
+    n = n_of(850)
+    r = rng(8050 + i)
+    cracks = clicks(n, np.sort(r.uniform(0.0, 0.5, 6)), lambda k: crack(k, 5, 800, 7000, 8051 + k) * r.uniform(0.5, 1.0))
+    thump = np.tanh(2 * sweep(n_of(300), 110, 40, 5.0) * decay(n_of(300), 90, 1.0))
+    return mix((rustle(n, 160, 8052 + i, 1200, 6000) * arch(n, 0.3, 0.7), 0), (cracks, 0), (thump, 0))
+
+
+def w8_bot_windup(i):
+    n = n_of(620)
+    u = np.linspace(0, 1, n)
+    x = filt(signal.square(2 * np.pi * np.cumsum(np.geomspace(200, 420 + 20 * i, n)) / SR, 0.5), 'lowpass', 3000)
+    return x * (signal.square(2 * np.pi * np.cumsum(6 + 10 * u) / SR, 0.6) * 0.5 + 0.5) * np.linspace(0.4, 1, n)
+
+
+def w8_bot_buzz(i):
+    n = n_of(520)
+    t = t_of(n)
+    f = 170 + 15 * i
+    x = filt(signal.square(2 * np.pi * f * t, 0.5) * 0.6 + signal.square(2 * np.pi * f * 2.01 * t, 0.3) * 0.3, 'lowpass', 3500)
+    return x * ends(n, 0.005, 0.04)
+
+
+# World 9, the hive: hums (wings: a buzzing saw that wanders in pitch), dives, a swarm
+def drone(n, f, seed, wob=0.025):
+    r = rng(seed)
+    t = t_of(n)
+    ff = f * (1 + wob * np.sin(2 * np.pi * r.uniform(2.5, 5) * t + r.uniform(0, 6.28)))
+    return filt(signal.sawtooth(2 * np.pi * np.cumsum(ff) / SR), 'bandpass', [f * 0.8, min(f * 14, 12000)]).view(Snd)
+
+
+def w9_idle(i):
+    n = n_of(320)
+    return drone(n, 210 + 25 * i, 9000 + i) * arch(n, 0.5, 0.8)
+
+
+def w9_attack(i):
+    n = n_of(260)
+    dive = filt(saw_up(n, 260, 520 + 30 * i), 'bandpass', [250, 6000]) * np.linspace(0.3, 1, n) ** 2 * np.minimum(1, (n / SR - t_of(n)) / 0.02)
+    click = ring(n_of(40), [2400, 3700], [5, 3], 9010 + i) + noise(n_of(40), 9011 + i, 2000, 8000) * decay(n_of(40), 3)
+    return mix((dive, 0), (click, n - n_of(40)))
+
+
+def w9_windup(i):
+    n = n_of(540)
+    u = np.linspace(0, 1, n)
+    return filt(saw_up(n, 150, 330 + 20 * i), 'bandpass', [140, 5000]) * u ** 1.2 * np.minimum(1, (1 - u) / 0.04)
+
+
+def w9_spit(i):
+    n = n_of(280)
+    return mix((squelch(i, 1.2, 9020), 0), (drone(n, 260 + 20 * i, 9021 + i) * decay(n, 120, 5.0) * 0.6, 0))
+
+
+def w9_big_windup(i):
+    n = n_of(950)
+    u = np.linspace(0, 1, n)
+    swarm = sum(drone(n, f, 9030 + 7 * i + k) for k, f in enumerate((92, 118 + 4 * i, 141, 187)))
+    return swarm * u ** 1.1 * np.minimum(1, (1 - u) / 0.04)
+
+
+def w9_big_roar(i):
+    n = n_of(800)
+    swarm = sum(drone(n, f, 9040 + 7 * i + k, 0.05) for k, f in enumerate((70, 104, 133, 166, 221)))
+    growl = filt(np.tanh(2.5 * saw_up(n, 80, 52, False)), 'lowpass', 700)
+    return (swarm * 0.8 + growl * 0.6) * arch(n, 0.4, 0.8)
+
+
+# World 10, Security: office tones (two-tone keypad beeps, a stapler, the PA's chime, an error buzz, the lift's bell and a
+# servo, a klaxon)
+def beep(ms, f1, f2=None):
+    n = n_of(ms)
+    t = t_of(n)
+    return ((np.sin(2 * np.pi * f1 * t) + (np.sin(2 * np.pi * f2 * t) if f2 else 0)) * ends(n, 0.004, 0.008)).view(Snd)
+
+
+KEYPAD = [(697, 1209), (770, 1336), (852, 1477), (941, 1633), (697, 1477), (852, 1209)]
+
+
+def w10_idle(i):
+    return mix((beep(70, *KEYPAD[i % 6]), 0), (beep(90, *KEYPAD[(i + 3) % 6]), n_of(95)))
+
+
+def w10_attack(i):
+    return mix((mech(i, 1700 + 100 * i, 8, 10010), 0), (crack(i, 4, 1500, 9000, 10011), n_of(2)), (body(i, 220, 110, 14) * 0.6, n_of(30)),
+               (mech(i + 3, 900, 12, 10012), n_of(45)))
+
+
+def w10_windup(i):
+    notes = [(523.25, 659.25, 783.99), (587.33, 739.99, 880.0)][i % 2]
+    return mix(*[(ring(n_of(420), [f, f * 2, f * 3.01], [220, 120, 60], 10020 + k), n_of(150 * k)) for k, f in enumerate(notes)])
+
+
+def w10_spit(i):
+    n = n_of(300)
+    buzz = filt(signal.square(2 * np.pi * (155 + 10 * i) * t_of(n), 0.5), 'lowpass', 2500) * ends(n, 0.004, 0.02)
+    return mix((beep(60, 1400 + 100 * i), 0), (buzz * 0.8, n_of(55)))
+
+
+def w10_big_windup(i):
+    n = n_of(950)
+    u = np.linspace(0, 1, n)
+    servo = filt(saw_up(n, 120, 480 + 20 * i), 'bandpass', [200, 2500]) * u ** 1.5 * 0.7 * np.minimum(1, (1 - u) / 0.05)
+    return mix((ring(n_of(900), [880 + 30 * i, 1760, 2643], [600, 300, 150], 10030 + i), 0), (servo, 0))
+
+
+def w10_big_roar(i):
+    n = n_of(760)
+    t = t_of(n)
+    f = np.where((t * 4.0).astype(int) % 2 == 0, 440.0 + 20 * i, 554.0 + 25 * i)
+    k = np.tanh(2.0 * (signal.sawtooth(2 * np.pi * np.cumsum(f) / SR) * 0.6 + signal.square(2 * np.pi * np.cumsum(f * 0.5) / SR) * 0.3))
+    return mix((filt(k, 'bandpass', [180, 4000]) * ends(n, 0.01, 0.06), 0), (mech(i, 420, 70, 10040) * 0.8, 0))
+
+
+WORLD_VOICES = {
+    2: (w2_idle, w2_attack, w2_windup, w2_spit, w2_big_windup, w2_big_roar),
+    3: (w3_idle, w3_attack, w3_windup, w3_spit, w3_big_windup, w3_big_roar),
+    4: (w4_idle, w4_attack, w4_windup, w4_spit, w4_big_windup, w4_big_roar),
+    5: (w5_idle, w5_attack, w5_windup, w5_spit, w5_big_windup, w5_big_roar),
+    6: (w6_idle, w6_attack, w6_windup, w6_spit, w6_big_windup, w6_big_roar),
+    7: (w7_idle, w7_attack, w7_windup, w7_spit, w7_big_windup, w7_big_roar),
+    8: (w8_idle, w8_attack, w8_windup, w8_spit, w8_big_windup, w8_big_roar),
+    9: (w9_idle, w9_attack, w9_windup, w9_spit, w9_big_windup, w9_big_roar),
+    10: (w10_idle, w10_attack, w10_windup, w10_spit, w10_big_windup, w10_big_roar),
+}
+for w, (f_idle, f_attack, f_windup, f_spit, f_bigw, f_bigr) in WORLD_VOICES.items():
+    p = 'w%02d_' % w
+    event(p + 'idle', 'fauna', [(variants(p + 'idle', 3, prompt(f_idle), peak_db=-12), -10, 0)], priority=1, gap_ms=400)
+    event(p + 'attack', 'fauna', [(variants(p + 'attack', 3, prompt(f_attack), peak_db=-8), -8, 0)], priority=3, gap_ms=80)
+    event(p + 'windup', 'fauna', [(variants(p + 'windup', 2, prompt(f_windup), peak_db=-7), -6, 0)], priority=6)
+    event(p + 'spit', 'fauna', [(variants(p + 'spit', 2, prompt(f_spit), peak_db=-6), -5, 0)], priority=5)
+    event(p + 'big_windup', 'fauna', [(variants(p + 'big_windup', 2, prompt(f_bigw), peak_db=-4), -2, 0)], priority=8, telegraph=True)
+    event(p + 'big_roar', 'fauna', [(variants(p + 'big_roar', 2, prompt(f_bigr), peak_db=-4), 0, 0)], priority=8)
+event('w08_bot_windup', 'fauna', [(variants('w08_bot_windup', 2, prompt(w8_bot_windup), peak_db=-5), -4, 0)], priority=8, telegraph=True,
+      note="world 8's Riot Bots speak in a buzzer")
+event('w08_bot_buzz', 'fauna', [(variants('w08_bot_buzz', 2, prompt(w8_bot_buzz), peak_db=-5), -3, 0)], priority=8)
+
+# ------------------------------------------------------------------ the hazards (the arenas' own sounds)
+def debris(n, count, seed, lo=1500, hi=8000):
+    r = rng(seed)
+    return clicks(n, np.sort(r.uniform(0.05, n / SR * 0.8, count)), lambda k: noise(n_of(12), seed + k, lo, hi) * decay(n_of(12), 2.5) * r.uniform(0.1, 0.4))
+
+
+def thunder(i):
+    n = n_of(2600)
+    r = rng(11040 + i)
+    roll = noise(n, 11041 + i, 30, 380) * np.exp(-t_of(n) / 1.0) * (0.6 + 0.4 * np.sin(2 * np.pi * 1.3 * t_of(n) + r.uniform(0, 6)))
+    return mix((noise(n_of(80), 11042 + i, 800, 12000) * decay(n_of(80), 10) * 1.5, 0), (roll * 1.4, n_of(30)), (np.tanh(2 * sweep(n_of(700), 90, 30, 3.0) * decay(n_of(700), 220, 2.0)), n_of(20)))
+
+
+def shatter(i, big=False):
+    n = n_of(1300 if big else 700)
+    r = rng(11060 + i)
+    rings = clicks(n, np.sort(r.uniform(0, 0.25 if big else 0.12, 26 if big else 12)),
+                   lambda k: ring(n_of(220), [r.uniform(2200, 7000), r.uniform(4000, 9000)], [40, 25], 11061 + k) * r.uniform(0.2, 0.7))
+    return mix((crack(i, 10 if big else 6, 1500, 12000, 11062), 0), (rings, n_of(3)), (debris(n, 30 if big else 12, 11063 + i, 3000, 9000), n_of(40)))
+
+
+def zap(i):
+    n = n_of(220)
+    imp = noise(n, 11080 + i, 2000, 12000) * decay(n, 30, 0.5)
+    comb = signal.lfilter([1], np.r_[1, np.zeros(int(SR / 1600) - 1), -0.7], imp)
+    return mix((comb, 0), (np.sin(2 * np.pi * np.cumsum(np.geomspace(4200, 900, n_of(120))) / SR) * decay(n_of(120), 40) * 0.5, 0))
+
+
+event('hz_crusher', 'big', [([save('hz_crusher', mix((body(0, 90, 32, 140, 3.0), 0), (mech(0, 260, 120, 11000) * 1.3, 0),
+                                                     (noise(n_of(500), 11001, 1500, 8000) * np.linspace(1, 0, n_of(500)) ** 2 * 0.5, n_of(60))), peak_db=-4)], -2, 0)],
+      priority=9, note='a press comes down: the slam, its ring, the hydraulics letting go')
+event('hz_vent', 'big', [(variants('hz_vent', 2, lambda i: mix((noise(n_of(900), 11010 + i, 300, 9000) * arch(n_of(900), 0.25, 1.2), 0),
+                                                               (noise(n_of(200), 11012 + i, 60, 600) * decay(n_of(200), 50, 2.0) * 1.2, 0)), peak_db=-5), -4, 0)], priority=8)
+event('hz_crash', 'big', [(variants('hz_crash', 2, lambda i: mix((boom(i, 1, 11020) * 0.6, 0), (mech(i, 330, 90, 11021), 0),
+                                                                 (debris(n_of(900), 18, 11022 + i), n_of(30))), peak_db=-4), -2, 0)],
+      priority=9, note='a prop or a sign comes down')
+event('hz_ice_crack', 'impact', [(variants('hz_ice_crack', 3, lambda i: mix((unit(creak(n_of(260), 40, 140, [1100, 2600, 4800], [8, 5, 3], 11030 + i)) * 0.8, 0),
+                                                                            (noise(n_of(30), 11033 + i, 2000, 12000) * decay(n_of(30), 3), n_of(200))), peak_db=-6), -4, 0)], priority=6, gap_ms=60)
+event('hz_ice_break', 'big', [([save('hz_ice_break', mix((shatter(0), 0), (noise(n_of(800), 11035, 200, 5000) * decay(n_of(800), 160, 6.0) * 0.9, n_of(40)),
+                                                         (bubbles(n_of(800), 14, 250, 900, 11036), n_of(120))), peak_db=-4)], -2, 0)], priority=9)
+event('hz_thunder', 'big', [(variants('hz_thunder', 2, thunder, peak_db=-4), 0, 0)], priority=9)
+event('hz_splash', 'impact', [(variants('hz_splash', 2, lambda i: mix((noise(n_of(500), 11050 + i, 300, 6000) * decay(n_of(500), 90, 4.0), 0),
+                                                                     (bubbles(n_of(500), 10, 300, 1200, 11052 + i), n_of(60))), peak_db=-5), -4, 0)], priority=7)
+event('hz_glint', 'impact', [(variants('hz_glint', 3, lambda i: chime(n_of(250), 3000 + 400 * i, [60, 40, 25, 15], 11055 + i) * np.minimum(1, t_of(n_of(250)) / 0.002),
+                                       peak_db=-10), -10, 0)], priority=2, gap_ms=60)
+event('hz_shatter', 'big', [(variants('hz_shatter', 2, lambda i: shatter(i, True), peak_db=-4), -1, 0)], priority=9)
+event('hz_sparks', 'impact', [(variants('hz_sparks', 2, lambda i: mix((clicks(n_of(600), np.sort(rng(11070 + i).uniform(0, 0.5, 22)),
+                                                                              lambda k: noise(n_of(6), 11071 + k, 2500, 11000) * decay(n_of(6), 1.0)), 0),
+                                                                       (filt(signal.square(2 * np.pi * 100 * t_of(n_of(600)), 0.5), 'bandpass', [200, 3000]) * decay(n_of(600), 200, 2.0) * 0.3, 0)),
+                                       peak_db=-6), -5, 0)], priority=6)
+event('hz_laser_warn', 'fauna', [([save('hz_laser_warn', (filt(saw_up(n_of(650), 90, 360), 'bandpass', [150, 3000]) + 0.4 * np.sin(2 * np.pi * np.cumsum(np.geomspace(800, 2200, n_of(650))) / SR))
+                                       * np.linspace(0.15, 1, n_of(650)) ** 1.5 * (0.7 + 0.3 * signal.square(2 * np.pi * 24 * t_of(n_of(650)))), peak_db=-6)], -4, 0)],
+      priority=10, telegraph=True, note='a laser grid flickers before it comes on')
+event('hz_laser_hit', 'impact', [(variants('hz_laser_hit', 3, zap, peak_db=-6), -4, 0)], priority=7, gap_ms=60)
+event('hz_turret', 'impact', [(variants('hz_turret', 3, lambda i: mix((np.sin(2 * np.pi * np.cumsum(np.geomspace(2400 + 150 * i, 700, n_of(110))) / SR) * decay(n_of(110), 30), 0),
+                                                                     (crack(i, 3, 2000, 9000, 11090), 0)), peak_db=-8), -8, 0)], priority=4, gap_ms=70)
+event('hz_turret_ours', 'impact', [([save('hz_turret_ours', mix((mech(0, 700, 30, 11095), 0), (beep(80, 880), n_of(60)), (beep(110, 1318.5), n_of(150))), peak_db=-6)], -4, 0)],
+      priority=8, note='a turret turned to the squad: its chirp goes up')
+event('hz_turret_theirs', 'impact', [([save('hz_turret_theirs', mix((mech(1, 700, 30, 11096), 0), (beep(80, 1318.5), n_of(60)), (beep(110, 880), n_of(150))), peak_db=-6)], -4, 0)],
+      priority=8, note='back to security: down')
+event('hz_air', 'big', [([save('hz_air', prompt(lambda i: noise(n_of(1800), 11100, 80, 2500) * np.minimum(1, t_of(n_of(1800)) / 0.03) * np.exp(-t_of(n_of(1800)) / 0.7)
+                               * (0.75 + 0.25 * np.sin(2 * np.pi * 3 * t_of(n_of(1800)))))(0), peak_db=-5)], -3, 0)], priority=8, note='a pane out: the rush of air past it')
+event('hz_seal', 'impact', [([save('hz_seal', mix((noise(n_of(500), 11110, 2000, 9000) * np.linspace(1, 0, n_of(500)) ** 1.5 * 0.6, 0), (body(0, 160, 70, 40, 2.0), n_of(380))), peak_db=-6)], -4, 0)],
+      priority=7)
+event('hz_tear', 'impact', [(variants('hz_tear', 2, lambda i: mix((squelch(i, 2.0, 11120), 0), (noise(n_of(260), 11121 + i, 600, 5000) * (0.5 + 0.5 * signal.square(2 * np.pi * 70 * t_of(n_of(260))))
+                                                                                                      * decay(n_of(260), 70), n_of(20))), peak_db=-5), -3, 0)], priority=7)
+event('hz_gust', 'impact', [([save('hz_gust', prompt(lambda i: noise(n_of(1300), 11130, 300, 5000) * arch(n_of(1300), 0.6, 1.0) * (0.7 + 0.3 * np.sin(2 * np.pi * 5 * t_of(n_of(1300)))))(0), peak_db=-6)], -4, 0)],
+      priority=7, note='sand on the wind, before the gust')
+event('hz_thump', 'impact', [(variants('hz_thump', 3, lambda i: mix((body(i, 120, 45, 70, 2.5), 0), (squelch(i, 1.6, 11140) * 0.6, n_of(5))), peak_db=-5), -3, 0)], priority=6, gap_ms=120)
+event('hz_egg', 'impact', [(variants('hz_egg', 2, lambda i: mix((body(i, 140, 60, 40, 2.0), 0), (squelch(i, 1.4, 11150), n_of(8))), peak_db=-5), -3, 0)], priority=6)
+
+
 # ------------------------------------------------------------------ checks on whole events, and the table
 def composite(name):
     parts = []

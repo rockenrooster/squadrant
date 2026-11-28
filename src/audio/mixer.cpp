@@ -215,6 +215,15 @@ void Mixer::mix(float* stereo, int frames) {
         }
         active_.store(active, std::memory_order_relaxed);
         mixed_ += u64(n);
+        // the band (its own level: AUDIO_DIRECTION 2's -24 LUFS in a fight, -16 in Idle) and its reverb send
+        std::memset(bandOut_, 0, sizeof(float) * 2 * size_t(n));
+        std::memset(bandSend_, 0, sizeof(float) * 2 * size_t(n));
+        band_.render(bandOut_, bandSend_, n);
+        // a down: the master's corner glides to 1.2 kHz in about a quarter second, and back
+        const float downTo = down_.load(std::memory_order_relaxed) ? 1200.0f : 20000.0f;
+        downHz_ = std::exp(std::log(downHz_) + (std::log(downTo) - std::log(downHz_)) * minv(1.0f, float(n) / (0.25f * float(rate_))));
+        const bool lowpass = downHz_ < 18000.0f;
+        const float downA = 1.0f - std::exp(-6.2831853f * downHz_ / float(rate_));
         // the duck: the Big bus's level turns the guns and music down (AUDIO_DIRECTION 2: 6 dB, 250 ms release)
         float* o = stereo + 2 * done;
         const float release = std::exp(-1.0f / (0.25f * float(rate_)));
@@ -230,7 +239,12 @@ void Mixer::mix(float* stereo, int frames) {
                 r += bus_[b][2 * i + 1] * g;
                 if (b != kMusic && b != kInterface) sl += bus_[b][2 * i] * g, sr += bus_[b][2 * i + 1] * g;  // the room's send
             }
-            if (roomSend > 0) {
+            l += bandOut_[2 * i] * musicVol * d;
+            r += bandOut_[2 * i + 1] * musicVol * d;
+            // the room's input: the effects at the world's send, the band at its own
+            sl = sl * roomSend + bandSend_[2 * i] * musicVol;
+            sr = sr * roomSend + bandSend_[2 * i + 1] * musicVol;
+            {
                 float y[kLines];
                 for (int k = 0; k < kLines; ++k) {
                     lineLp_[k] += (line_[k][linePos_[k]] - lineLp_[k]) * damp;
@@ -246,7 +260,7 @@ void Mixer::mix(float* stereo, int frames) {
                 float wl = 0, wr = 0;
                 for (int k = 0; k < kLines; ++k) {
                     const float yk = y[k] * 0.35355339f;
-                    line_[k][linePos_[k]] = yk * fb[k] + ((k & 1) ? sr : sl) * roomSend;
+                    line_[k][linePos_[k]] = yk * fb[k] + ((k & 1) ? sr : sl);
                     if (++linePos_[k] >= lineLen_[k]) linePos_[k] = 0;
                     if (k & 1) wr += yk;
                     else wl += yk;
@@ -256,6 +270,12 @@ void Mixer::mix(float* stereo, int frames) {
             }
             l *= master * makeup;
             r *= master * makeup;
+            if (lowpass) {
+                downZ_[0][0] += (l - downZ_[0][0]) * downA, downZ_[0][1] += (downZ_[0][0] - downZ_[0][1]) * downA, l = downZ_[0][1];
+                downZ_[1][0] += (r - downZ_[1][0]) * downA, downZ_[1][1] += (downZ_[1][0] - downZ_[1][1]) * downA, r = downZ_[1][1];
+            } else {
+                downZ_[0][0] = downZ_[0][1] = l, downZ_[1][0] = downZ_[1][1] = r;
+            }
             // the limiter: -1.5 dBFS on the samples so the true peak (between them) stays under -1 dBTP (AUDIO_DIRECTION 2);
             // instant attack, 100 ms release
             const float peak = std::fabs(l) > std::fabs(r) ? std::fabs(l) : std::fabs(r);

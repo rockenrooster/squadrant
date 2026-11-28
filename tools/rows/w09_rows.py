@@ -14,9 +14,9 @@ import os
 ROOT = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 D = os.path.join(ROOT, 'design')
 WORLD = 9
-SND_S = dict(idle='skitter_idle', attack='skitter_attack', death='death_small')
-SND_M = dict(idle='skitter_idle', attack='maul_roar', death='death_medium')
-SND_L = dict(windup='maul_windup', attack='maul_roar', step='maul_step', death='death_large')
+SND_S = dict(idle='w09_idle', attack='w09_attack', death='death_small')
+SND_M = dict(idle='w09_idle', attack='w09_big_roar', death='death_medium')
+SND_L = dict(windup='w09_big_windup', attack='w09_big_roar', step='maul_step', death='death_large')
 
 # ------------------------------------------------------------------ enemies
 E = [
@@ -51,7 +51,7 @@ E = [
          attacks=[dict(verb='spawn', kind='hatchling', count=4, everySeconds=5.0, behind=True, healthShare=0.4, clip='attack',
                        note='every 5 s it crosses over the squad and four Hatchlings (0.4 of one) fall 5 m behind them')],
          onDeath=dict(crash=dict(radius=3.0, damage=80, note='shot down, it falls: 80 to everything within 3 m, its own kind too. Bring it down on its friends')),
-         sound=dict(idle='skitter_idle', death='explosion_small'), hit='flesh', gooScale=1.6, scrap=40, shake=0.15),
+         sound=dict(idle='w09_idle', death='explosion_small'), hit='flesh', gooScale=1.6, scrap=40, shake=0.15),
     dict(id='royal_guard', name='Royal Guard', world=9, mesh='royal_guard', scale=1.0, size='large', health=600, speed=3.0, radius=1.0, hitRadius=1.4, cost=18,
          arrival=['edge'], move=dict(verb='guard', radius=6.0, wards=['egg_cluster', 'carrier', 'nurse'], turnDegreesPerSecond=120,
                                      note='within 6 m of its ward, between it and the nearest hero, its body in the way of the shots; a ward of those kinds first, '
@@ -66,7 +66,7 @@ E = [
                        pool=dict(radius=1.8, seconds=6.0, damagePerSecond=8, status='acid'), clip='attack', releaseClip='attack',
                        note='she spits acid where you stand; Vampiric, she heals by what it does')],
          onDeath=dict(crash=dict(radius=4.0, damage=100)),
-         sound=dict(idle='skitter_idle', attack='spitter_spit', death='explosion_large'), hit='flesh', gooScale=2.5, scrap=300, shake=0.25),
+         sound=dict(idle='w09_idle', windup='w09_windup', attack='w09_spit', death='explosion_large'), hit='flesh', gooScale=2.5, scrap=300, shake=0.25),
     dict(id='queens_guard', name="Queen's Guard", world=9, mesh='royal_guard', scale=0.85, size='large', role='boss-part', health=45, speed=3.2, radius=0.9,
          hitRadius=1.2, cost=0, arrival=['burrow'], move=dict(verb='guard', radius=5.0, wards=['boss'], turnDegreesPerSecond=140),
          attacks=[dict(verb='slam', damage=12, radius=3.0, trigger=2.8, windup=0.8, cooldown=2.6, telegraph=dict(kind='disc', radius=3.0), clip='windup',
@@ -77,7 +77,7 @@ E = [
          move=dict(verb='rooted', turnDegreesPerSecond=60, note='she keeps to a chamber and goes under to the next (bosses.json chambers)'),
          attacks=[dict(verb='bite', damage=18, range=2.6, windup=0.7, cooldown=2.2, clip='windup', releaseClip='attack', note='her claws sweep in front of her'),
                   dict(verb='spawn', kind='egg_cluster', count=1, everySeconds=20.0, clip='special', note='she lays a cluster beside her')],
-         sound=dict(windup='maul_windup', attack='maul_roar', death='explosion_large'), hit='flesh', gooScale=5.0, scrap=1000, shake=0.5),
+         sound=dict(windup='w09_big_windup', attack='w09_big_roar', death='explosion_large'), hit='flesh', gooScale=5.0, scrap=1000, shake=0.5),
 ]
 
 SUP = dict(id='nurse', name='The Nurse', title='Site Supervisor', world=9, contract='9.11', enemy='nurse', **{'is': 'carrier'}, affixes=['giant', 'vampiric'],

@@ -133,7 +133,9 @@ private:
     M4 shadowFit(V3 eye, V3 target) const;
     V3 simPos(i32 x, i32 y, float z = 0) const;
     bool worldToScreen(V3 p, V2& out) const;
-    u32 sound(int ev, V3 at, float gain = 1, int seat = -1);
+    u32 sound(int ev, V3 at, float gain = 1, int seat = -1, float pitch = 1);
+    // the band (AUDIO_DIRECTION 5): the theme on the screens, the world's song in a contract, its layer from the fight
+    void music(float dt);
     void shake(float amount, V3 at);
     void haptic(float strength);
     // hud.cpp
@@ -283,6 +285,8 @@ private:
     float alpha_ = 1;
     float tickSeconds_ = 0;
     float hitStop_ = 0;
+    int musicLayer_ = 0;
+    float musicCalm_ = 0;
     float resultsAt_ = -1;
 
     // The view.

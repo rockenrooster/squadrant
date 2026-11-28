@@ -370,8 +370,7 @@ Nothing here was changed in `src/`, `shaders/`, `scripts/`, `tools/content.py`, 
 
 ## Known weak points (the owner or a gate will judge)
 
-- Nobody has heard a sound. Worlds 2 and 3's kinds use world 1's events until packs S5 and S6 (which need the
-  owner's yes).
+- Nobody has heard a sound or a song. Every world's fauna has its own voices since 2026-11-28 (packs S4 to S13).
 - Every clip is procedural and was judged from single frames: seven new clip sets this run.
 - Permafrost from the play camera is mostly its head, shoulders and the top of its doors (`a6_boss.png`,
   `eng3_permafrost.png`): the core shows best when it kneels. Its doors are bones but nothing drops them yet.
@@ -413,5 +412,5 @@ Nothing here was changed in `src/`, `shaders/`, `scripts/`, `tools/content.py`, 
 |---|---|
 | With pack A3, later | Per-hero helmets and packs; the twelve affix marks of `affixes.json` |
 | Before P4's content | 58 weapons, `traits.json`, `mods.json`, `certs.json`, `mutators.json`, 29 power-ups, 11 gadgets, 9 suits; worlds 1 to 3's shop weapon models |
-| Packs S2 to S13 | Every remaining sound; the theme and ten songs in four layers (each needs the owner's yes) |
+| Packs S2 to S13 | Done 2026-11-28 by Opus as planner (the band and eleven songs; every world's fauna voices; the hazards' sounds): `docs/PROGRESS.md`. Unheard |
 | Packs A10 to A13 | Worlds 7 to 10, a world at a time, as A9 (world 9 has no sun: their arenas are lit by fixed lights alone); `worlds.json`; the concept pictures of worlds 5 to 10 |

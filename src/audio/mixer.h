@@ -5,6 +5,7 @@
 
 #include <atomic>
 
+#include "audio/band.h"
 #include "core/types.h"
 
 namespace sq::audio {
@@ -17,7 +18,12 @@ public:
     void init(int sampleRate) {
         rate_ = sampleRate;
         reverbInit();
+        band_.init(sampleRate);
     }
+    // The band (band.h): its songs and layers, set from the main thread.
+    Band& band() { return band_; }
+    // The local seat down (AUDIO_DIRECTION 5): the master low-passed for that player.
+    void setDown(bool down) { down_.store(down); }
     // The pack's "audio" and "snd" entries (tools/content.py); they must outlive the mixer.
     bool load(const void* audio, u32 audioSize, const void* snd, u32 sndSize);
     int rate() const { return rate_; }
@@ -106,6 +112,11 @@ private:
     u32 rng_ = 12345;
     float duck_ = 0, limGain_ = 1;
     float bus_[kBusCount][2 * 1024];
+    // the band: its music and its reverb send, a chunk at a time; the down's low-pass (two one-poles, its corner gliding)
+    Band band_;
+    float bandOut_[2 * 1024] = {}, bandSend_[2 * 1024] = {};
+    std::atomic<bool> down_{false};
+    float downHz_ = 20000.0f, downZ_[2][2] = {};
     // The room: RAVEFORM's and LIGHTWELL's feedback delay network (8 lines, a Hadamard mix, a damping low-pass each).
     static constexpr int kLines = 8, kLineMem = 26000;  // (the lines' lengths at up to 96 kHz)
     float lineMem_[kLineMem] = {};

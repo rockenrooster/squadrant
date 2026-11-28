@@ -39,11 +39,13 @@ struct EnemyView {
 WeaponView g_wv[kMaxWeapons];
 EnemyView g_evw[kMaxEnemyKinds];
 
+// (from sHzCrusher on: the hazards' own, packs S4 to S13)
 enum SoundId {
     sHitFlesh, sHitShell, sHitArmour, sHitShield, sDeathSmall, sDeathMedium, sDeathLarge, sDeathCrowd, sExplSmall, sExplMedium,
     sExplLarge, sSweep, sQuad1, sQuad2, sQuad3, sQuad4, sScrap, sHeavyAmmo, sCrate, sPuGuns, sPuBody, sPuSquad, sHurt, sDown, sRevive,
     sDash, sShieldBreak, sShieldBack, sOvertimeReady, sPodFall, sPodSlam, sPodHatch, sTeleGround, sTeleCharge, sTeleRing, sCasing,
-    sUiPress, sUiConfirm, sUiCash, sStep, sHitMetal, sCount
+    sUiPress, sUiConfirm, sUiCash, sStep, sHitMetal, sHzCrusher, sHzVent, sHzCrash, sHzIceCrack, sHzIceBreak, sHzThunder, sHzSplash, sHzGlint, sHzShatter, sHzSparks, sHzLaserWarn,
+    sHzLaserHit, sHzTurret, sHzTurretOurs, sHzTurretTheirs, sHzAir, sHzSeal, sHzTear, sHzGust, sHzThump, sHzEgg, sCount
 };
 const char* kSoundNames[sCount] = {"hit_flesh", "hit_shell", "hit_armour", "hit_shield", "death_small", "death_medium", "death_large",
                                    "death_crowd", "explosion_small", "explosion_medium", "explosion_large", "sweep_stab", "quadrant_1",
@@ -51,7 +53,10 @@ const char* kSoundNames[sCount] = {"hit_flesh", "hit_shell", "hit_armour", "hit_
                                    "powerup_body", "powerup_squad", "hero_hurt", "hero_down", "hero_revive", "hero_dash",
                                    "shield_break", "shield_return", "overtime_ready", "pod_fall", "pod_slam", "pod_hatch",
                                    "telegraph_ground", "telegraph_charge", "telegraph_ring", "casing_earth", "ui_press", "ui_confirm",
-                                   "ui_cash", "step_earth", "hit_metal"};
+                                   "ui_cash", "step_earth", "hit_metal", "hz_crusher", "hz_vent", "hz_crash", "hz_ice_crack",
+                                   "hz_ice_break", "hz_thunder", "hz_splash", "hz_glint", "hz_shatter", "hz_sparks", "hz_laser_warn",
+                                   "hz_laser_hit", "hz_turret", "hz_turret_ours", "hz_turret_theirs", "hz_air", "hz_seal", "hz_tear",
+                                   "hz_gust", "hz_thump", "hz_egg"};
 
 float angleRad(u16 a) { return float(a) * (2.0f * kPi / 65536.0f); }
 // The Sweep's rings (its white one and the seats') and the Nuke's, and hud.cpp's white overlay: GAME_DESIGN 14's flash
@@ -76,7 +81,7 @@ bool Game::worldToScreen(V3 p, V2& out) const {
     return true;
 }
 
-u32 Game::sound(int ev, V3 at, float gain, int seat) {
+u32 Game::sound(int ev, V3 at, float gain, int seat, float pitch) {
     if (ev < 0) return 0;
     V2 s;
     float pan = 0;
@@ -87,7 +92,7 @@ u32 Game::sound(int ev, V3 at, float gain, int seat) {
     const int bus = seat < 0 ? -1 : (seat == localSeat_ ? audio::kOwnGun : audio::kSquadGuns);
     // the squad's guns: low-passed by distance, 12 kHz at 5 m to 3 kHz at 25 m (AUDIO_DIRECTION 2)
     const float lp = bus == audio::kSquadGuns ? 12000.0f * std::pow(0.25f, clampv((d - 5.0f) / 20.0f, 0.0f, 1.0f)) : 0.0f;
-    return mixer_.post(ev, pan, gain, bus, 1.0f, lp);
+    return mixer_.post(ev, pan, gain, bus, pitch, lp);
 }
 
 void Game::shake(float amount, V3 at) {
@@ -149,6 +154,49 @@ void Game::resetView() {
             }
     }
     for (int s = 0; s < sCount; ++s) ev_[s] = mixer_.eventIndex(kSoundNames[s]);
+}
+
+// ---------------------------------------------------------------------------------------------------------------- music
+
+void Game::music(float dt) {
+    // AUDIO_DIRECTION 5: the theme on the screens and the pay stub; in a contract its world's song, Idle in the drop and the
+    // breathers (and the pause), Work in a Trickle or Build, Rush in a Peak, Siege or Ambush or at x4 pay and up, Boss while a
+    // supervisor or boss stands. A layer goes up on the next bar; down only after 4 s without its reason.
+    audio::Band& band = mixer_.band();
+    if (args_.musicSong >= 0) {  // --music S,L (the measures)
+        band.setSong(args_.musicSong);
+        band.setLayer(args_.musicLayer);
+        return;
+    }
+    const bool inContract = worldActive_ && mode_ == Mode::Play && screen_ != Screen::PayStub && screen_ != Screen::Requisition;
+    if (!inContract) {
+        band.setSong(0);
+        band.setLayer(audio::kIdle);
+        band.setDown(false);
+        mixer_.setDown(false);
+        for (int q = 0; q < 4; ++q) band.setQuadrant(q, 0);
+        musicLayer_ = audio::kIdle;
+        musicCalm_ = 0;
+        return;
+    }
+    band.setSong(world_ + 1);
+    int want = audio::kIdle;
+    const bool fighting = g_world.phase() == sim::Phase::Fight && screen_ == Screen::Fight;
+    if (fighting) {
+        const sim::Shape sh = g_world.beatShape();
+        if (g_world.bossKind() >= 0) want = audio::kBoss;
+        else if (sh == sim::Shape::Peak || sh == sim::Shape::Siege || sh == sim::Shape::Ambush || g_world.multiplierStep() >= 3)
+            want = audio::kRush;
+        else want = audio::kWork;
+    }
+    if (!fighting || want >= musicLayer_) musicLayer_ = want, musicCalm_ = 0;
+    else if ((musicCalm_ += dt) >= 4.0f) musicLayer_ = want, musicCalm_ = 0;
+    band.setLayer(musicLayer_);
+    const bool down = g_world.player(localSeat_).state == sim::PState::Down;
+    band.setDown(down);
+    mixer_.setDown(down);
+    const float window = float(maxv(1, g_content.t.sweepWindow));
+    for (int q = 0; q < 4; ++q) band.setQuadrant(q, clampv(float(g_world.quadrantTicks(q)) / window, 0.0f, 1.0f));
 }
 
 // ---------------------------------------------------------------------------------------------------------------- events
@@ -339,7 +387,8 @@ void Game::viewEvents() {
             case Ev::Sweep: {
                 const bool squared = e.flags & 1;
                 fx_.ring(simPos(e.x, e.y, 0.1f), squared ? 24.0f : 18.0f, V3{1, 1, 1} * (args_.reduceFlashing ? kSweepRingReduced : kSweepRing), 0.6f);
-                sound(ev_[sSweep], simPos(e.x, e.y), 1);
+                sound(ev_[sSweep], simPos(e.x, e.y), 1, -1, mixer_.band().keyRatioFromE());
+                mixer_.band().sweep();  // the band's chord on the next sixteenth (TECH_SPEC 7.4)
                 shake(squared ? 0.6f : 0.4f, simPos(e.x, e.y));
                 hitStop_ = maxv(hitStop_, squared ? 0.16f : 0.10f);
                 sweepFlash_ = 1;
@@ -358,7 +407,7 @@ void Game::viewEvents() {
                 break;
             }
             case Ev::Lit:
-                sound(ev_[sQuad1 + clampv(int(e.kind), 0, 3)], camTarget_, 0.8f);
+                sound(ev_[sQuad1 + clampv(int(e.kind), 0, 3)], camTarget_, 0.8f, -1, mixer_.band().keyRatioFromE());
                 break;
             case Ev::Pickup: {
                 const PickKind k = PickKind(e.kind);
@@ -375,7 +424,7 @@ void Game::viewEvents() {
             case Ev::Powerup: {
                 const char* fam = textf("powerups.%d.family", e.kind);
                 const int s = fam && !std::strcmp(fam, "guns") ? sPuGuns : (fam && !std::strcmp(fam, "body") ? sPuBody : sPuSquad);
-                sound(ev_[s], at, 1);
+                sound(ev_[s], at, 1, -1, mixer_.band().keyRatioFromE());
                 fx_.ring(simPos(e.x, e.y, 0.1f), 5.0f, {1, 1, 1}, 0.4f);
                 break;
             }
@@ -412,47 +461,48 @@ void Game::viewEvents() {
                     haptic(0.3f);
                 }
                 break;
-            case Ev::Hazard: {  // PLACEHOLDER: each hazard's look and sound are the planner's; existing ones stand in
+            case Ev::Hazard: {  // each hazard's look (PLACEHOLDER where it borrows an effect) and its own sound
                 const float r = float(e.value) / kOne;
                 switch (Hz(e.kind)) {
                     case Hz::Crusher:
                         fx_.smoke(at + V3{0, 0, 0.3f}, r * 0.4f, 1.0f, {0, 0, 0.6f});
-                        sound(ev_[sPodSlam], at, 1);
+                        sound(ev_[sHzCrusher], at, 1);
                         shake(0.5f, at);
                         break;
                     case Hz::Vent:
                         fx_.smoke(at + V3{0, 0, 0.4f}, r * 0.5f, 1.6f, {0, 0, 3.0f});
-                        sound(ev_[sExplSmall], at, 0.5f);
+                        sound(ev_[sHzVent], at, 1);
                         break;
                     case Hz::FallingProp:
                         fx_.smoke(at + V3{0, 0, 0.3f}, r * 0.5f, 1.0f, {0, 0, 0.5f});
-                        sound(ev_[sPodSlam], at, 0.7f);
+                        sound(ev_[sHzCrash], at, 1);
                         shake(0.3f, at);
                         break;
                     case Hz::ThinIce:
-                        if (e.flags == 3) fx_.sparks(at + V3{0, 0, 0.2f}, 10, {0.7f, 0.9f, 1.0f}, 3.0f), sound(ev_[sShieldBreak], at, 0.5f);
-                        if (e.flags == 0) fx_.splash(at + V3{0, 0, 0.2f}, {0.6f, 0.85f, 1.0f}, r), sound(ev_[sShieldBreak], at, 0.9f);
+                        if (e.flags == 3) fx_.sparks(at + V3{0, 0, 0.2f}, 10, {0.7f, 0.9f, 1.0f}, 3.0f), sound(ev_[sHzIceCrack], at, 1);
+                        if (e.flags == 0) fx_.splash(at + V3{0, 0, 0.2f}, {0.6f, 0.85f, 1.0f}, r), sound(ev_[sHzIceBreak], at, 1);
                         break;
                     case Hz::Lightning:  // the planner's: one white frame (a light, not a full-screen flash) and a scorch
                         fx_.light(at + V3{0, 0, 6.0f}, tunf(3, "look.worlds.%d.sun.lightningStrength", world_) * 4.0f, 6.0f, 30.0f, {0.85f, 0.9f, 1.0f}, 0.06f);
                         fx_.bolt(at + V3{0, 0, 14.0f}, at + V3{0, 0, 0.2f}, {0.85f, 0.9f, 1.0f});
                         fx_.stampScorch(simPos(e.x, e.y), r * 1.2f);
-                        sound(ev_[sExplMedium], at, 0.8f);
+                        sound(ev_[sHzThunder], at, 1);
                         shake(0.3f, at);
                         break;
                     case Hz::Edge:  // over the side
                         fx_.splash(at, {0.7f, 0.85f, 1.0f}, 1.5f);
+                        sound(ev_[sHzSplash], at, 1);
                         sound(ev_[sHurt], at, 0.6f);
                         break;
                     case Hz::Reflector:  // world 7's crystal: a glint where a shot glanced off it; broken (The Gem): shards
                         if (e.flags == 4) {
                             fx_.sparks(at + V3{0, 0, 1.0f}, 3, {0.8f, 0.9f, 1.0f}, 5.0f);
                             fx_.glow(at + V3{0, 0, 1.0f}, 0.8f, {0.8f, 0.9f, 1.0f}, 0.12f);
-                            if (rng_.f01() < 0.25f) sound(ev_[sHitShield], at, 0.35f);
+                            if (rng_.f01() < 0.25f) sound(ev_[sHzGlint], at, 0.8f);
                         } else if (e.flags == 0) {
                             fx_.sparks(at + V3{0, 0, 0.8f}, 24, {0.7f, 0.8f, 1.0f}, 7.0f);
                             fx_.smoke(at + V3{0, 0, 0.5f}, r, 1.0f, {0, 0, 0.6f});
-                            sound(ev_[sShieldBreak], at, 1);
+                            sound(ev_[sHzShatter], at, 1);
                             shake(0.3f, at);
                         }
                         break;
@@ -469,64 +519,65 @@ void Game::viewEvents() {
                     case Hz::FallingSign:  // a live sign comes down (PLACEHOLDER: sparks, a crash, the pod's slam)
                         fx_.sparks(at + V3{0, 0, 0.4f}, 18, {1.0f, 0.4f, 0.8f}, 6.0f);
                         fx_.smoke(at + V3{0, 0, 0.3f}, r * 0.5f, 0.8f, {0, 0, 0.5f});
-                        sound(ev_[sPodSlam], at, 0.7f);
+                        sound(ev_[sHzCrash], at, 0.9f);
+                        sound(ev_[sHzSparks], at, 0.8f);
                         shake(0.25f, at);
                         break;
                     case Hz::LaserGrid:  // world 10: a grid flickers (0.6 s to go), comes on, or catches a hero
-                        if (e.flags == 1) sound(ev_[sTeleCharge], at, 0.45f);
-                        if (e.flags == 0) fx_.sparks(at + V3{0, 0, 0.9f}, 10, {1.0f, 0.25f, 0.35f}, 5.0f), sound(ev_[sHitShield], at, 0.6f);
+                        if (e.flags == 1) sound(ev_[sHzLaserWarn], at, 0.8f);
+                        if (e.flags == 0) fx_.sparks(at + V3{0, 0, 0.9f}, 10, {1.0f, 0.25f, 0.35f}, 5.0f), sound(ev_[sHzLaserHit], at, 1);
                         break;
                     case Hz::Turret:  // world 10: a shot from its muzzle; turned to the squad (blue); back to security (red)
                         if (e.flags == 0) {
                             fx_.glow(at + V3{0, 0, 1.05f}, 0.6f, {1.0f, 0.3f, 0.4f}, 0.08f);
-                            if (rng_.f01() < 0.5f) sound(ev_[sHitMetal], at, 0.35f);
+                            sound(ev_[sHzTurret], at, 0.8f);
                         } else {
                             const V3 c = e.flags == 1 ? V3{0.35f, 0.75f, 1.0f} : V3{1.0f, 0.25f, 0.35f};
                             fx_.ring(simPos(e.x, e.y, 0.1f), 2.5f, c, 0.4f);
                             fx_.sparks(at + V3{0, 0, 1.0f}, 12, c, 4.0f);
-                            sound(ev_[e.flags == 1 ? sShieldBack : sShieldBreak], at, 0.7f);
+                            sound(ev_[e.flags == 1 ? sHzTurretOurs : sHzTurretTheirs], at, 1);
                         }
                         break;
                     case Hz::BreakableWall:  // shard cover broken: it shatters; a cocoon (world 9) splits, wet
-                        if (world_ == 10) {  // the tower's glass: out it goes (shards, a crack of air, the alarm); sealed, a white seam
+                        if (world_ == 9) {  // world 10's glass: out it goes (shards, a crack of air, the alarm); sealed, a white seam
                             if (e.flags == 0) {
                                 fx_.sparks(at + V3{0, 0, 1.6f}, 40, {0.8f, 0.9f, 1.0f}, 9.0f);
                                 fx_.smoke(at + V3{0, 0, 1.2f}, r, 0.7f, {0, 0, 0.5f});
                                 fx_.light(at + V3{0, 0, 2.0f}, 3.0f, 2.0f, 12.0f, {0.8f, 0.9f, 1.0f}, 0.2f);
-                                sound(ev_[sShieldBreak], at, 1);
-                                sound(ev_[sExplMedium], at, 0.5f);
+                                sound(ev_[sHzShatter], at, 1);
+                                sound(ev_[sHzAir], at, 0.9f);
                                 shake(0.35f, at);
                             } else if (e.flags == 2) {
                                 for (int k = 0; k < 6; ++k) fx_.glow(at + V3{rng_.range(-r, r), 0, rng_.range(0.3f, 4.0f)}, 0.9f, {0.9f, 0.95f, 1.0f}, 0.3f);
-                                sound(ev_[sShieldBack], at, 0.6f);
+                                sound(ev_[sHzSeal], at, 1);
                             }
                             break;
                         }
-                        if (world_ == 8) {
+                        if (world_ == 8) {  // world 9's cocoons
                             fx_.splash(at + V3{0, 0, 1.0f}, {0.85f, 0.72f, 0.5f}, 1.6f);
                             fx_.smoke(at + V3{0, 0, 0.8f}, r + 0.6f, 0.8f, {0, 0, 0.4f});
-                            sound(ev_[sShieldBreak], at, 0.6f);
+                            sound(ev_[sHzTear], at, 1);
                             break;
                         }
                         fx_.sparks(at + V3{0, 0, 0.8f}, 20, {0.75f, 0.6f, 1.0f}, 7.0f);
                         fx_.smoke(at + V3{0, 0, 0.5f}, r, 0.9f, {0, 0, 0.6f});
-                        sound(ev_[sShieldBreak], at, 0.9f);
+                        sound(ev_[sHzShatter], at, 0.8f);
                         shake(0.2f, at);
                         break;
-                    case Hz::Gust:  // PLACEHOLDER: the gust's warning is a rush of sand past the squad (hazardsFrame)
-                        if (e.flags == 5) sound(ev_[sDash], camTarget_, 0.5f);
+                    case Hz::Gust:  // the gust's warning: sand on the wind past the squad (its look: hazardsFrame)
+                        if (e.flags == 5) sound(ev_[sHzGust], camTarget_, 0.8f);
                         break;
                     case Hz::RhythmDoor:  // a sphincter: it twitches (a ring of flesh-light), shuts with a wet thump
                         if (e.flags == 5) fx_.decal("ring", 0, at + V3{0, 0, 0.05f}, 3.5f, 0, V3{1.0f, 0.3f, 0.4f} * 2.0f, 0.5f, true);
                         if (e.flags == 1) {
                             fx_.smoke(at + V3{0, 0, 0.6f}, 1.2f, 0.6f, {0, 0, 0.3f});
-                            if (length(at - camTarget_) < 18) sound(ev_[sPodSlam], at, 0.35f);
+                            if (length(at - camTarget_) < 18) sound(ev_[sHzThump], at, 1);
                         }
                         break;
                     case Hz::DropEgg:  // an egg from the roof lands
                         fx_.splash(at + V3{0, 0, 0.3f}, {0.85f, 0.7f, 0.45f}, r * 1.4f);
                         fx_.smoke(at + V3{0, 0, 0.3f}, r * 0.6f, 0.6f, {0, 0, 0.4f});
-                        sound(ev_[sPodSlam], at, 0.5f);
+                        sound(ev_[sHzEgg], at, 1);
                         shake(0.15f, at);
                         break;
                     default: break;
@@ -571,7 +622,7 @@ void Game::viewEvents() {
                 break;
             case Ev::Revive:
             case Ev::Insurance:
-                sound(ev_[sRevive], at, 1);
+                sound(ev_[sRevive], at, 1, -1, mixer_.band().keyRatioFromE());
                 fx_.ring(simPos(e.x, e.y, 0.1f), 4.0f, seat_[e.seat], 0.5f);
                 break;
             case Ev::Dash:

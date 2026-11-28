@@ -128,5 +128,5 @@ lists each event's layers, variations, bus, level, pitch range, priority and min
 |---|---|---|---|
 | **S1 First sounds** | P2 | The six P2 weapons, five hit and death groups, the Skitterkind's voices, explosion (three sizes), hero set, scrap, crate, the pod, the Sweep and the quadrant notes, the three telegraph cues, interface switches | Delivered 2026-11-27: 146 files, 69 events (`assets/README.md`). Built to the numbers of section 6; unheard |
 | **S2 The list** | P6 | Every weapon, gadget, power-up sting, Overtime, the interface set, the pay stub | Before P6 |
-| **S3 Songs** | P6 | The theme and the ten worlds' songs in four layers | Before P6 |
-| **S4 to S13** | P7, P8 | A world's fauna voices, hazards, boss and room tail | With that world's art pack |
+| **S3 Songs** | P6 | The theme and the ten worlds' songs in four layers | Delivered 2026-11-28 (Opus as planner): `design/songs.json`, the band in `src/audio/band.*`; levels by render. Unheard |
+| **S4 to S13** | P7, P8 | A world's fauna voices, hazards, boss and room tail | Delivered 2026-11-28 (Opus as planner): six voices a world for worlds 2 to 10, the hazards' own sounds (`tools/audio/make_sfx.py`); the room tails are `look.json`'s. Unheard |

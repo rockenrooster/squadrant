@@ -20,10 +20,11 @@ for contract index 1, a level 1 Issue weapon, one player.
 | `bosses.json` | Worlds 1 to 3: each supervisor's rule, each boss's three phases, arena rule and weak place | The rest with their worlds |
 | `powerups.json`, `gadgets.json`, `suits.json` | Three of 32, one of 12, one of 10 | P2's set; the rest in P4 |
 | `contracts.json` | Worlds 1 to 3: 36 contracts | The planner's bake is in `docs/FABLE_TODO.md`; worlds 4 to 10 with their packs |
-| `audio.json` | 69 events of pack S1 | Written by `tools/audio/make_sfx.py`: do not edit by hand |
+| `audio.json` | 146 events: pack S1, and packs S4 to S13 (the worlds' fauna voices, the hazards) | Written by `tools/audio/make_sfx.py`: do not edit by hand |
+| `songs.json` | The theme and ten songs (pack S3) | Made into `src/audio/songs.inc` by `tools/audio/make_songs.py`; its `level` rows by `tools/audio/music_levels.py` |
 
 Not written yet: `traits.json`, `mods.json`, `certs.json`, `mutators.json`, `worlds.json` (arenas and
-hazards a world; `look.json` already has each world's light), `songs/`. `docs/CONTENT.md` is the source for all of them.
+hazards a world; `look.json` already has each world's light). `docs/CONTENT.md` is the source for all of them.
 
 Verbs a row may use are `docs/CONTENT.md` 2's vocabulary and nothing else. In these first tables: fire patterns
 `auto`, `fan`, `spray`, `beam`, `spin-up`, `single`; projectiles `bullet`, `pellet`, `flame`, `arc`, `rocket`; enemy

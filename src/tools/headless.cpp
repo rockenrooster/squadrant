@@ -7,13 +7,17 @@
 //   squadrant_headless --sim hash [--ticks 3600] [--seed 7]   prints the world's hash (sim_hash)
 //   squadrant_headless --sim overtime [--players 4] [--level auto]   OVERTIME on 1.1: beats reached, the cap never exceeded
 //   squadrant_headless --sim daily [--days 30] [--from 20261127]      the DAILY of each date, baked by the bot
+//   squadrant_headless --render-music S,L [--seconds 20] --out x.wav   the band alone: song S (0 the theme) in layer L (0 Idle,
+//                      1 Work, 2 Rush, 3 Boss), at the mixer's make-up (TECH_SPEC 7.5); tools\wav_metrics.py for its numbers
 #include <algorithm>
 #include <chrono>
+#include <cmath>
 #include <cstdio>
 #include <cstdlib>
 #include <cstring>
 #include <memory>
 
+#include "audio/band.h"
 #include "content/pack.h"
 #include "core/log.h"
 #include "core/tuning.h"
@@ -32,6 +36,47 @@ const char* arg(int argc, char** argv, const char* name, const char* fallback) {
     for (int i = 1; i + 1 < argc; ++i)
         if (!std::strcmp(argv[i], name)) return argv[i + 1];
     return fallback;
+}
+
+// --render-music: the band alone into a 16-bit stereo WAV at 48 kHz
+int renderMusic(const char* songLayer, double seconds, const char* out) {
+    int song = 0, layer = 0;
+    if (std::sscanf(songLayer, "%d,%d", &song, &layer) != 2 || song < 0 || song >= audio::Band::songCount() || layer < 0 || layer > 3) {
+        std::fprintf(stderr, "headless: --render-music S,L: S 0..%d, L 0..3\n", audio::Band::songCount() - 1);
+        return 2;
+    }
+    FILE* f = std::fopen(out, "wb");
+    if (!f) return 1;
+    static audio::Band band;
+    band.init(48000);
+    band.setSong(song);
+    band.setLayer(layer);
+    static float buf[2 * 1024], send[2 * 1024];
+    static i16 pcm[2 * 1024];
+    const float makeup = std::pow(10.0f, 1.0f / 20.0f);  // the mixer's (mixer.cpp kMakeupDb)
+    const u32 frames = u32(seconds * 48000.0);
+    std::fseek(f, 44, SEEK_SET);
+    for (u32 done = 0; done < frames;) {
+        const int n = int(std::min<u32>(1024, frames - done));
+        std::memset(buf, 0, sizeof buf);
+        std::memset(send, 0, sizeof send);
+        band.render(buf, send, n);
+        for (int i = 0; i < 2 * n; ++i) {
+            const float v = buf[i] * makeup * 32767.0f;
+            pcm[i] = i16(v > 32767.0f ? 32767 : (v < -32768.0f ? -32768 : v));
+        }
+        std::fwrite(pcm, sizeof(i16), size_t(2 * n), f);
+        done += u32(n);
+    }
+    const u32 data = frames * 4, riff = 36 + data, fmtLen = 16, rate = 48000, byteRate = 48000 * 4;
+    const u16 fmt = 1, ch = 2, align = 4, bits = 16;
+    std::fseek(f, 0, SEEK_SET);
+    std::fwrite("RIFF", 1, 4, f), std::fwrite(&riff, 4, 1, f), std::fwrite("WAVEfmt ", 1, 8, f), std::fwrite(&fmtLen, 4, 1, f);
+    std::fwrite(&fmt, 2, 1, f), std::fwrite(&ch, 2, 1, f), std::fwrite(&rate, 4, 1, f), std::fwrite(&byteRate, 4, 1, f);
+    std::fwrite(&align, 2, 1, f), std::fwrite(&bits, 2, 1, f), std::fwrite("data", 1, 4, f), std::fwrite(&data, 4, 1, f);
+    std::fclose(f);
+    std::printf("render-music: %s, layer %d, %.0f s to %s\n", audio::Band::songName(song), layer, seconds, out);
+    return 0;
 }
 
 int g_level = 1;  // --level N, or 0 for auto
@@ -166,6 +211,8 @@ Run play(const Content& c, int contract, int players, BotPolicy policy, u64 seed
 }  // namespace
 
 int main(int argc, char** argv) {
+    if (const char* rm = arg(argc, argv, "--render-music", nullptr))
+        return renderMusic(rm, std::atof(arg(argc, argv, "--seconds", "20")), arg(argc, argv, "--out", "music.wav"));
     const char* packPath = arg(argc, argv, "--pack", "build/desktop-dev/squadrant.sqpack");
     FILE* f = std::fopen(packPath, "rb");
     if (!f) {

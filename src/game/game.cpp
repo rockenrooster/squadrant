@@ -733,6 +733,7 @@ void Game::update(float dt, float alpha) {
     }
     if (coopClient_) alpha_ = clampv(float(coop_.snapshotAge(double(net::wireNowUs()) * 1e-6) / 0.05), 0.0f, 1.0f);
     viewFrame(dt, alpha_);
+    music(dt);
     screenTime_ += dt;
     if (args_.flowTest) flowStep(dt);
     coopFrame(dt);

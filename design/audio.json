@@ -1698,6 +1698,1811 @@
     }
    ],
    "note": "the sad dip. One."
+  },
+  "w02_idle": {
+   "bus": "fauna",
+   "priority": 1,
+   "minGapMs": 400,
+   "layers": [
+    {
+     "files": [
+      "w02_idle_1.wav",
+      "w02_idle_2.wav",
+      "w02_idle_3.wav"
+     ],
+     "gainDb": -10,
+     "delayMs": 0,
+     "pitch": [
+      0.97,
+      1.03
+     ],
+     "levelDb": [
+      -1,
+      1
+     ]
+    }
+   ]
+  },
+  "w02_attack": {
+   "bus": "fauna",
+   "priority": 3,
+   "minGapMs": 80,
+   "layers": [
+    {
+     "files": [
+      "w02_attack_1.wav",
+      "w02_attack_2.wav",
+      "w02_attack_3.wav"
+     ],
+     "gainDb": -8,
+     "delayMs": 0,
+     "pitch": [
+      0.97,
+      1.03
+     ],
+     "levelDb": [
+      -1,
+      1
+     ]
+    }
+   ]
+  },
+  "w02_windup": {
+   "bus": "fauna",
+   "priority": 6,
+   "minGapMs": 0,
+   "layers": [
+    {
+     "files": [
+      "w02_windup_1.wav",
+      "w02_windup_2.wav"
+     ],
+     "gainDb": -6,
+     "delayMs": 0,
+     "pitch": [
+      0.97,
+      1.03
+     ],
+     "levelDb": [
+      -1,
+      1
+     ]
+    }
+   ]
+  },
+  "w02_spit": {
+   "bus": "fauna",
+   "priority": 5,
+   "minGapMs": 0,
+   "layers": [
+    {
+     "files": [
+      "w02_spit_1.wav",
+      "w02_spit_2.wav"
+     ],
+     "gainDb": -5,
+     "delayMs": 0,
+     "pitch": [
+      0.97,
+      1.03
+     ],
+     "levelDb": [
+      -1,
+      1
+     ]
+    }
+   ]
+  },
+  "w02_big_windup": {
+   "bus": "fauna",
+   "priority": 8,
+   "minGapMs": 0,
+   "layers": [
+    {
+     "files": [
+      "w02_big_windup_1.wav",
+      "w02_big_windup_2.wav"
+     ],
+     "gainDb": -2,
+     "delayMs": 0,
+     "pitch": [
+      0.97,
+      1.03
+     ],
+     "levelDb": [
+      -1,
+      1
+     ]
+    }
+   ],
+   "telegraph": true
+  },
+  "w02_big_roar": {
+   "bus": "fauna",
+   "priority": 8,
+   "minGapMs": 0,
+   "layers": [
+    {
+     "files": [
+      "w02_big_roar_1.wav",
+      "w02_big_roar_2.wav"
+     ],
+     "gainDb": 0,
+     "delayMs": 0,
+     "pitch": [
+      0.97,
+      1.03
+     ],
+     "levelDb": [
+      -1,
+      1
+     ]
+    }
+   ]
+  },
+  "w03_idle": {
+   "bus": "fauna",
+   "priority": 1,
+   "minGapMs": 400,
+   "layers": [
+    {
+     "files": [
+      "w03_idle_1.wav",
+      "w03_idle_2.wav",
+      "w03_idle_3.wav"
+     ],
+     "gainDb": -10,
+     "delayMs": 0,
+     "pitch": [
+      0.97,
+      1.03
+     ],
+     "levelDb": [
+      -1,
+      1
+     ]
+    }
+   ]
+  },
+  "w03_attack": {
+   "bus": "fauna",
+   "priority": 3,
+   "minGapMs": 80,
+   "layers": [
+    {
+     "files": [
+      "w03_attack_1.wav",
+      "w03_attack_2.wav",
+      "w03_attack_3.wav"
+     ],
+     "gainDb": -8,
+     "delayMs": 0,
+     "pitch": [
+      0.97,
+      1.03
+     ],
+     "levelDb": [
+      -1,
+      1
+     ]
+    }
+   ]
+  },
+  "w03_windup": {
+   "bus": "fauna",
+   "priority": 6,
+   "minGapMs": 0,
+   "layers": [
+    {
+     "files": [
+      "w03_windup_1.wav",
+      "w03_windup_2.wav"
+     ],
+     "gainDb": -6,
+     "delayMs": 0,
+     "pitch": [
+      0.97,
+      1.03
+     ],
+     "levelDb": [
+      -1,
+      1
+     ]
+    }
+   ]
+  },
+  "w03_spit": {
+   "bus": "fauna",
+   "priority": 5,
+   "minGapMs": 0,
+   "layers": [
+    {
+     "files": [
+      "w03_spit_1.wav",
+      "w03_spit_2.wav"
+     ],
+     "gainDb": -5,
+     "delayMs": 0,
+     "pitch": [
+      0.97,
+      1.03
+     ],
+     "levelDb": [
+      -1,
+      1
+     ]
+    }
+   ]
+  },
+  "w03_big_windup": {
+   "bus": "fauna",
+   "priority": 8,
+   "minGapMs": 0,
+   "layers": [
+    {
+     "files": [
+      "w03_big_windup_1.wav",
+      "w03_big_windup_2.wav"
+     ],
+     "gainDb": -2,
+     "delayMs": 0,
+     "pitch": [
+      0.97,
+      1.03
+     ],
+     "levelDb": [
+      -1,
+      1
+     ]
+    }
+   ],
+   "telegraph": true
+  },
+  "w03_big_roar": {
+   "bus": "fauna",
+   "priority": 8,
+   "minGapMs": 0,
+   "layers": [
+    {
+     "files": [
+      "w03_big_roar_1.wav",
+      "w03_big_roar_2.wav"
+     ],
+     "gainDb": 0,
+     "delayMs": 0,
+     "pitch": [
+      0.97,
+      1.03
+     ],
+     "levelDb": [
+      -1,
+      1
+     ]
+    }
+   ]
+  },
+  "w04_idle": {
+   "bus": "fauna",
+   "priority": 1,
+   "minGapMs": 400,
+   "layers": [
+    {
+     "files": [
+      "w04_idle_1.wav",
+      "w04_idle_2.wav",
+      "w04_idle_3.wav"
+     ],
+     "gainDb": -10,
+     "delayMs": 0,
+     "pitch": [
+      0.97,
+      1.03
+     ],
+     "levelDb": [
+      -1,
+      1
+     ]
+    }
+   ]
+  },
+  "w04_attack": {
+   "bus": "fauna",
+   "priority": 3,
+   "minGapMs": 80,
+   "layers": [
+    {
+     "files": [
+      "w04_attack_1.wav",
+      "w04_attack_2.wav",
+      "w04_attack_3.wav"
+     ],
+     "gainDb": -8,
+     "delayMs": 0,
+     "pitch": [
+      0.97,
+      1.03
+     ],
+     "levelDb": [
+      -1,
+      1
+     ]
+    }
+   ]
+  },
+  "w04_windup": {
+   "bus": "fauna",
+   "priority": 6,
+   "minGapMs": 0,
+   "layers": [
+    {
+     "files": [
+      "w04_windup_1.wav",
+      "w04_windup_2.wav"
+     ],
+     "gainDb": -6,
+     "delayMs": 0,
+     "pitch": [
+      0.97,
+      1.03
+     ],
+     "levelDb": [
+      -1,
+      1
+     ]
+    }
+   ]
+  },
+  "w04_spit": {
+   "bus": "fauna",
+   "priority": 5,
+   "minGapMs": 0,
+   "layers": [
+    {
+     "files": [
+      "w04_spit_1.wav",
+      "w04_spit_2.wav"
+     ],
+     "gainDb": -5,
+     "delayMs": 0,
+     "pitch": [
+      0.97,
+      1.03
+     ],
+     "levelDb": [
+      -1,
+      1
+     ]
+    }
+   ]
+  },
+  "w04_big_windup": {
+   "bus": "fauna",
+   "priority": 8,
+   "minGapMs": 0,
+   "layers": [
+    {
+     "files": [
+      "w04_big_windup_1.wav",
+      "w04_big_windup_2.wav"
+     ],
+     "gainDb": -2,
+     "delayMs": 0,
+     "pitch": [
+      0.97,
+      1.03
+     ],
+     "levelDb": [
+      -1,
+      1
+     ]
+    }
+   ],
+   "telegraph": true
+  },
+  "w04_big_roar": {
+   "bus": "fauna",
+   "priority": 8,
+   "minGapMs": 0,
+   "layers": [
+    {
+     "files": [
+      "w04_big_roar_1.wav",
+      "w04_big_roar_2.wav"
+     ],
+     "gainDb": 0,
+     "delayMs": 0,
+     "pitch": [
+      0.97,
+      1.03
+     ],
+     "levelDb": [
+      -1,
+      1
+     ]
+    }
+   ]
+  },
+  "w05_idle": {
+   "bus": "fauna",
+   "priority": 1,
+   "minGapMs": 400,
+   "layers": [
+    {
+     "files": [
+      "w05_idle_1.wav",
+      "w05_idle_2.wav",
+      "w05_idle_3.wav"
+     ],
+     "gainDb": -10,
+     "delayMs": 0,
+     "pitch": [
+      0.97,
+      1.03
+     ],
+     "levelDb": [
+      -1,
+      1
+     ]
+    }
+   ]
+  },
+  "w05_attack": {
+   "bus": "fauna",
+   "priority": 3,
+   "minGapMs": 80,
+   "layers": [
+    {
+     "files": [
+      "w05_attack_1.wav",
+      "w05_attack_2.wav",
+      "w05_attack_3.wav"
+     ],
+     "gainDb": -8,
+     "delayMs": 0,
+     "pitch": [
+      0.97,
+      1.03
+     ],
+     "levelDb": [
+      -1,
+      1
+     ]
+    }
+   ]
+  },
+  "w05_windup": {
+   "bus": "fauna",
+   "priority": 6,
+   "minGapMs": 0,
+   "layers": [
+    {
+     "files": [
+      "w05_windup_1.wav",
+      "w05_windup_2.wav"
+     ],
+     "gainDb": -6,
+     "delayMs": 0,
+     "pitch": [
+      0.97,
+      1.03
+     ],
+     "levelDb": [
+      -1,
+      1
+     ]
+    }
+   ]
+  },
+  "w05_spit": {
+   "bus": "fauna",
+   "priority": 5,
+   "minGapMs": 0,
+   "layers": [
+    {
+     "files": [
+      "w05_spit_1.wav",
+      "w05_spit_2.wav"
+     ],
+     "gainDb": -5,
+     "delayMs": 0,
+     "pitch": [
+      0.97,
+      1.03
+     ],
+     "levelDb": [
+      -1,
+      1
+     ]
+    }
+   ]
+  },
+  "w05_big_windup": {
+   "bus": "fauna",
+   "priority": 8,
+   "minGapMs": 0,
+   "layers": [
+    {
+     "files": [
+      "w05_big_windup_1.wav",
+      "w05_big_windup_2.wav"
+     ],
+     "gainDb": -2,
+     "delayMs": 0,
+     "pitch": [
+      0.97,
+      1.03
+     ],
+     "levelDb": [
+      -1,
+      1
+     ]
+    }
+   ],
+   "telegraph": true
+  },
+  "w05_big_roar": {
+   "bus": "fauna",
+   "priority": 8,
+   "minGapMs": 0,
+   "layers": [
+    {
+     "files": [
+      "w05_big_roar_1.wav",
+      "w05_big_roar_2.wav"
+     ],
+     "gainDb": 0,
+     "delayMs": 0,
+     "pitch": [
+      0.97,
+      1.03
+     ],
+     "levelDb": [
+      -1,
+      1
+     ]
+    }
+   ]
+  },
+  "w06_idle": {
+   "bus": "fauna",
+   "priority": 1,
+   "minGapMs": 400,
+   "layers": [
+    {
+     "files": [
+      "w06_idle_1.wav",
+      "w06_idle_2.wav",
+      "w06_idle_3.wav"
+     ],
+     "gainDb": -10,
+     "delayMs": 0,
+     "pitch": [
+      0.97,
+      1.03
+     ],
+     "levelDb": [
+      -1,
+      1
+     ]
+    }
+   ]
+  },
+  "w06_attack": {
+   "bus": "fauna",
+   "priority": 3,
+   "minGapMs": 80,
+   "layers": [
+    {
+     "files": [
+      "w06_attack_1.wav",
+      "w06_attack_2.wav",
+      "w06_attack_3.wav"
+     ],
+     "gainDb": -8,
+     "delayMs": 0,
+     "pitch": [
+      0.97,
+      1.03
+     ],
+     "levelDb": [
+      -1,
+      1
+     ]
+    }
+   ]
+  },
+  "w06_windup": {
+   "bus": "fauna",
+   "priority": 6,
+   "minGapMs": 0,
+   "layers": [
+    {
+     "files": [
+      "w06_windup_1.wav",
+      "w06_windup_2.wav"
+     ],
+     "gainDb": -6,
+     "delayMs": 0,
+     "pitch": [
+      0.97,
+      1.03
+     ],
+     "levelDb": [
+      -1,
+      1
+     ]
+    }
+   ]
+  },
+  "w06_spit": {
+   "bus": "fauna",
+   "priority": 5,
+   "minGapMs": 0,
+   "layers": [
+    {
+     "files": [
+      "w06_spit_1.wav",
+      "w06_spit_2.wav"
+     ],
+     "gainDb": -5,
+     "delayMs": 0,
+     "pitch": [
+      0.97,
+      1.03
+     ],
+     "levelDb": [
+      -1,
+      1
+     ]
+    }
+   ]
+  },
+  "w06_big_windup": {
+   "bus": "fauna",
+   "priority": 8,
+   "minGapMs": 0,
+   "layers": [
+    {
+     "files": [
+      "w06_big_windup_1.wav",
+      "w06_big_windup_2.wav"
+     ],
+     "gainDb": -2,
+     "delayMs": 0,
+     "pitch": [
+      0.97,
+      1.03
+     ],
+     "levelDb": [
+      -1,
+      1
+     ]
+    }
+   ],
+   "telegraph": true
+  },
+  "w06_big_roar": {
+   "bus": "fauna",
+   "priority": 8,
+   "minGapMs": 0,
+   "layers": [
+    {
+     "files": [
+      "w06_big_roar_1.wav",
+      "w06_big_roar_2.wav"
+     ],
+     "gainDb": 0,
+     "delayMs": 0,
+     "pitch": [
+      0.97,
+      1.03
+     ],
+     "levelDb": [
+      -1,
+      1
+     ]
+    }
+   ]
+  },
+  "w07_idle": {
+   "bus": "fauna",
+   "priority": 1,
+   "minGapMs": 400,
+   "layers": [
+    {
+     "files": [
+      "w07_idle_1.wav",
+      "w07_idle_2.wav",
+      "w07_idle_3.wav"
+     ],
+     "gainDb": -10,
+     "delayMs": 0,
+     "pitch": [
+      0.97,
+      1.03
+     ],
+     "levelDb": [
+      -1,
+      1
+     ]
+    }
+   ]
+  },
+  "w07_attack": {
+   "bus": "fauna",
+   "priority": 3,
+   "minGapMs": 80,
+   "layers": [
+    {
+     "files": [
+      "w07_attack_1.wav",
+      "w07_attack_2.wav",
+      "w07_attack_3.wav"
+     ],
+     "gainDb": -8,
+     "delayMs": 0,
+     "pitch": [
+      0.97,
+      1.03
+     ],
+     "levelDb": [
+      -1,
+      1
+     ]
+    }
+   ]
+  },
+  "w07_windup": {
+   "bus": "fauna",
+   "priority": 6,
+   "minGapMs": 0,
+   "layers": [
+    {
+     "files": [
+      "w07_windup_1.wav",
+      "w07_windup_2.wav"
+     ],
+     "gainDb": -6,
+     "delayMs": 0,
+     "pitch": [
+      0.97,
+      1.03
+     ],
+     "levelDb": [
+      -1,
+      1
+     ]
+    }
+   ]
+  },
+  "w07_spit": {
+   "bus": "fauna",
+   "priority": 5,
+   "minGapMs": 0,
+   "layers": [
+    {
+     "files": [
+      "w07_spit_1.wav",
+      "w07_spit_2.wav"
+     ],
+     "gainDb": -5,
+     "delayMs": 0,
+     "pitch": [
+      0.97,
+      1.03
+     ],
+     "levelDb": [
+      -1,
+      1
+     ]
+    }
+   ]
+  },
+  "w07_big_windup": {
+   "bus": "fauna",
+   "priority": 8,
+   "minGapMs": 0,
+   "layers": [
+    {
+     "files": [
+      "w07_big_windup_1.wav",
+      "w07_big_windup_2.wav"
+     ],
+     "gainDb": -2,
+     "delayMs": 0,
+     "pitch": [
+      0.97,
+      1.03
+     ],
+     "levelDb": [
+      -1,
+      1
+     ]
+    }
+   ],
+   "telegraph": true
+  },
+  "w07_big_roar": {
+   "bus": "fauna",
+   "priority": 8,
+   "minGapMs": 0,
+   "layers": [
+    {
+     "files": [
+      "w07_big_roar_1.wav",
+      "w07_big_roar_2.wav"
+     ],
+     "gainDb": 0,
+     "delayMs": 0,
+     "pitch": [
+      0.97,
+      1.03
+     ],
+     "levelDb": [
+      -1,
+      1
+     ]
+    }
+   ]
+  },
+  "w08_idle": {
+   "bus": "fauna",
+   "priority": 1,
+   "minGapMs": 400,
+   "layers": [
+    {
+     "files": [
+      "w08_idle_1.wav",
+      "w08_idle_2.wav",
+      "w08_idle_3.wav"
+     ],
+     "gainDb": -10,
+     "delayMs": 0,
+     "pitch": [
+      0.97,
+      1.03
+     ],
+     "levelDb": [
+      -1,
+      1
+     ]
+    }
+   ]
+  },
+  "w08_attack": {
+   "bus": "fauna",
+   "priority": 3,
+   "minGapMs": 80,
+   "layers": [
+    {
+     "files": [
+      "w08_attack_1.wav",
+      "w08_attack_2.wav",
+      "w08_attack_3.wav"
+     ],
+     "gainDb": -8,
+     "delayMs": 0,
+     "pitch": [
+      0.97,
+      1.03
+     ],
+     "levelDb": [
+      -1,
+      1
+     ]
+    }
+   ]
+  },
+  "w08_windup": {
+   "bus": "fauna",
+   "priority": 6,
+   "minGapMs": 0,
+   "layers": [
+    {
+     "files": [
+      "w08_windup_1.wav",
+      "w08_windup_2.wav"
+     ],
+     "gainDb": -6,
+     "delayMs": 0,
+     "pitch": [
+      0.97,
+      1.03
+     ],
+     "levelDb": [
+      -1,
+      1
+     ]
+    }
+   ]
+  },
+  "w08_spit": {
+   "bus": "fauna",
+   "priority": 5,
+   "minGapMs": 0,
+   "layers": [
+    {
+     "files": [
+      "w08_spit_1.wav",
+      "w08_spit_2.wav"
+     ],
+     "gainDb": -5,
+     "delayMs": 0,
+     "pitch": [
+      0.97,
+      1.03
+     ],
+     "levelDb": [
+      -1,
+      1
+     ]
+    }
+   ]
+  },
+  "w08_big_windup": {
+   "bus": "fauna",
+   "priority": 8,
+   "minGapMs": 0,
+   "layers": [
+    {
+     "files": [
+      "w08_big_windup_1.wav",
+      "w08_big_windup_2.wav"
+     ],
+     "gainDb": -2,
+     "delayMs": 0,
+     "pitch": [
+      0.97,
+      1.03
+     ],
+     "levelDb": [
+      -1,
+      1
+     ]
+    }
+   ],
+   "telegraph": true
+  },
+  "w08_big_roar": {
+   "bus": "fauna",
+   "priority": 8,
+   "minGapMs": 0,
+   "layers": [
+    {
+     "files": [
+      "w08_big_roar_1.wav",
+      "w08_big_roar_2.wav"
+     ],
+     "gainDb": 0,
+     "delayMs": 0,
+     "pitch": [
+      0.97,
+      1.03
+     ],
+     "levelDb": [
+      -1,
+      1
+     ]
+    }
+   ]
+  },
+  "w09_idle": {
+   "bus": "fauna",
+   "priority": 1,
+   "minGapMs": 400,
+   "layers": [
+    {
+     "files": [
+      "w09_idle_1.wav",
+      "w09_idle_2.wav",
+      "w09_idle_3.wav"
+     ],
+     "gainDb": -10,
+     "delayMs": 0,
+     "pitch": [
+      0.97,
+      1.03
+     ],
+     "levelDb": [
+      -1,
+      1
+     ]
+    }
+   ]
+  },
+  "w09_attack": {
+   "bus": "fauna",
+   "priority": 3,
+   "minGapMs": 80,
+   "layers": [
+    {
+     "files": [
+      "w09_attack_1.wav",
+      "w09_attack_2.wav",
+      "w09_attack_3.wav"
+     ],
+     "gainDb": -8,
+     "delayMs": 0,
+     "pitch": [
+      0.97,
+      1.03
+     ],
+     "levelDb": [
+      -1,
+      1
+     ]
+    }
+   ]
+  },
+  "w09_windup": {
+   "bus": "fauna",
+   "priority": 6,
+   "minGapMs": 0,
+   "layers": [
+    {
+     "files": [
+      "w09_windup_1.wav",
+      "w09_windup_2.wav"
+     ],
+     "gainDb": -6,
+     "delayMs": 0,
+     "pitch": [
+      0.97,
+      1.03
+     ],
+     "levelDb": [
+      -1,
+      1
+     ]
+    }
+   ]
+  },
+  "w09_spit": {
+   "bus": "fauna",
+   "priority": 5,
+   "minGapMs": 0,
+   "layers": [
+    {
+     "files": [
+      "w09_spit_1.wav",
+      "w09_spit_2.wav"
+     ],
+     "gainDb": -5,
+     "delayMs": 0,
+     "pitch": [
+      0.97,
+      1.03
+     ],
+     "levelDb": [
+      -1,
+      1
+     ]
+    }
+   ]
+  },
+  "w09_big_windup": {
+   "bus": "fauna",
+   "priority": 8,
+   "minGapMs": 0,
+   "layers": [
+    {
+     "files": [
+      "w09_big_windup_1.wav",
+      "w09_big_windup_2.wav"
+     ],
+     "gainDb": -2,
+     "delayMs": 0,
+     "pitch": [
+      0.97,
+      1.03
+     ],
+     "levelDb": [
+      -1,
+      1
+     ]
+    }
+   ],
+   "telegraph": true
+  },
+  "w09_big_roar": {
+   "bus": "fauna",
+   "priority": 8,
+   "minGapMs": 0,
+   "layers": [
+    {
+     "files": [
+      "w09_big_roar_1.wav",
+      "w09_big_roar_2.wav"
+     ],
+     "gainDb": 0,
+     "delayMs": 0,
+     "pitch": [
+      0.97,
+      1.03
+     ],
+     "levelDb": [
+      -1,
+      1
+     ]
+    }
+   ]
+  },
+  "w10_idle": {
+   "bus": "fauna",
+   "priority": 1,
+   "minGapMs": 400,
+   "layers": [
+    {
+     "files": [
+      "w10_idle_1.wav",
+      "w10_idle_2.wav",
+      "w10_idle_3.wav"
+     ],
+     "gainDb": -10,
+     "delayMs": 0,
+     "pitch": [
+      0.97,
+      1.03
+     ],
+     "levelDb": [
+      -1,
+      1
+     ]
+    }
+   ]
+  },
+  "w10_attack": {
+   "bus": "fauna",
+   "priority": 3,
+   "minGapMs": 80,
+   "layers": [
+    {
+     "files": [
+      "w10_attack_1.wav",
+      "w10_attack_2.wav",
+      "w10_attack_3.wav"
+     ],
+     "gainDb": -8,
+     "delayMs": 0,
+     "pitch": [
+      0.97,
+      1.03
+     ],
+     "levelDb": [
+      -1,
+      1
+     ]
+    }
+   ]
+  },
+  "w10_windup": {
+   "bus": "fauna",
+   "priority": 6,
+   "minGapMs": 0,
+   "layers": [
+    {
+     "files": [
+      "w10_windup_1.wav",
+      "w10_windup_2.wav"
+     ],
+     "gainDb": -6,
+     "delayMs": 0,
+     "pitch": [
+      0.97,
+      1.03
+     ],
+     "levelDb": [
+      -1,
+      1
+     ]
+    }
+   ]
+  },
+  "w10_spit": {
+   "bus": "fauna",
+   "priority": 5,
+   "minGapMs": 0,
+   "layers": [
+    {
+     "files": [
+      "w10_spit_1.wav",
+      "w10_spit_2.wav"
+     ],
+     "gainDb": -5,
+     "delayMs": 0,
+     "pitch": [
+      0.97,
+      1.03
+     ],
+     "levelDb": [
+      -1,
+      1
+     ]
+    }
+   ]
+  },
+  "w10_big_windup": {
+   "bus": "fauna",
+   "priority": 8,
+   "minGapMs": 0,
+   "layers": [
+    {
+     "files": [
+      "w10_big_windup_1.wav",
+      "w10_big_windup_2.wav"
+     ],
+     "gainDb": -2,
+     "delayMs": 0,
+     "pitch": [
+      0.97,
+      1.03
+     ],
+     "levelDb": [
+      -1,
+      1
+     ]
+    }
+   ],
+   "telegraph": true
+  },
+  "w10_big_roar": {
+   "bus": "fauna",
+   "priority": 8,
+   "minGapMs": 0,
+   "layers": [
+    {
+     "files": [
+      "w10_big_roar_1.wav",
+      "w10_big_roar_2.wav"
+     ],
+     "gainDb": 0,
+     "delayMs": 0,
+     "pitch": [
+      0.97,
+      1.03
+     ],
+     "levelDb": [
+      -1,
+      1
+     ]
+    }
+   ]
+  },
+  "w08_bot_windup": {
+   "bus": "fauna",
+   "priority": 8,
+   "minGapMs": 0,
+   "layers": [
+    {
+     "files": [
+      "w08_bot_windup_1.wav",
+      "w08_bot_windup_2.wav"
+     ],
+     "gainDb": -4,
+     "delayMs": 0,
+     "pitch": [
+      0.97,
+      1.03
+     ],
+     "levelDb": [
+      -1,
+      1
+     ]
+    }
+   ],
+   "telegraph": true,
+   "note": "world 8's Riot Bots speak in a buzzer"
+  },
+  "w08_bot_buzz": {
+   "bus": "fauna",
+   "priority": 8,
+   "minGapMs": 0,
+   "layers": [
+    {
+     "files": [
+      "w08_bot_buzz_1.wav",
+      "w08_bot_buzz_2.wav"
+     ],
+     "gainDb": -3,
+     "delayMs": 0,
+     "pitch": [
+      0.97,
+      1.03
+     ],
+     "levelDb": [
+      -1,
+      1
+     ]
+    }
+   ]
+  },
+  "hz_crusher": {
+   "bus": "big",
+   "priority": 9,
+   "minGapMs": 0,
+   "layers": [
+    {
+     "files": [
+      "hz_crusher.wav"
+     ],
+     "gainDb": -2,
+     "delayMs": 0,
+     "pitch": [
+      0.97,
+      1.03
+     ],
+     "levelDb": [
+      -1,
+      1
+     ]
+    }
+   ],
+   "note": "a press comes down: the slam, its ring, the hydraulics letting go"
+  },
+  "hz_vent": {
+   "bus": "big",
+   "priority": 8,
+   "minGapMs": 0,
+   "layers": [
+    {
+     "files": [
+      "hz_vent_1.wav",
+      "hz_vent_2.wav"
+     ],
+     "gainDb": -4,
+     "delayMs": 0,
+     "pitch": [
+      0.97,
+      1.03
+     ],
+     "levelDb": [
+      -1,
+      1
+     ]
+    }
+   ]
+  },
+  "hz_crash": {
+   "bus": "big",
+   "priority": 9,
+   "minGapMs": 0,
+   "layers": [
+    {
+     "files": [
+      "hz_crash_1.wav",
+      "hz_crash_2.wav"
+     ],
+     "gainDb": -2,
+     "delayMs": 0,
+     "pitch": [
+      0.97,
+      1.03
+     ],
+     "levelDb": [
+      -1,
+      1
+     ]
+    }
+   ],
+   "note": "a prop or a sign comes down"
+  },
+  "hz_ice_crack": {
+   "bus": "impact",
+   "priority": 6,
+   "minGapMs": 60,
+   "layers": [
+    {
+     "files": [
+      "hz_ice_crack_1.wav",
+      "hz_ice_crack_2.wav",
+      "hz_ice_crack_3.wav"
+     ],
+     "gainDb": -4,
+     "delayMs": 0,
+     "pitch": [
+      0.97,
+      1.03
+     ],
+     "levelDb": [
+      -1,
+      1
+     ]
+    }
+   ]
+  },
+  "hz_ice_break": {
+   "bus": "big",
+   "priority": 9,
+   "minGapMs": 0,
+   "layers": [
+    {
+     "files": [
+      "hz_ice_break.wav"
+     ],
+     "gainDb": -2,
+     "delayMs": 0,
+     "pitch": [
+      0.97,
+      1.03
+     ],
+     "levelDb": [
+      -1,
+      1
+     ]
+    }
+   ]
+  },
+  "hz_thunder": {
+   "bus": "big",
+   "priority": 9,
+   "minGapMs": 0,
+   "layers": [
+    {
+     "files": [
+      "hz_thunder_1.wav",
+      "hz_thunder_2.wav"
+     ],
+     "gainDb": 0,
+     "delayMs": 0,
+     "pitch": [
+      0.97,
+      1.03
+     ],
+     "levelDb": [
+      -1,
+      1
+     ]
+    }
+   ]
+  },
+  "hz_splash": {
+   "bus": "impact",
+   "priority": 7,
+   "minGapMs": 0,
+   "layers": [
+    {
+     "files": [
+      "hz_splash_1.wav",
+      "hz_splash_2.wav"
+     ],
+     "gainDb": -4,
+     "delayMs": 0,
+     "pitch": [
+      0.97,
+      1.03
+     ],
+     "levelDb": [
+      -1,
+      1
+     ]
+    }
+   ]
+  },
+  "hz_glint": {
+   "bus": "impact",
+   "priority": 2,
+   "minGapMs": 60,
+   "layers": [
+    {
+     "files": [
+      "hz_glint_1.wav",
+      "hz_glint_2.wav",
+      "hz_glint_3.wav"
+     ],
+     "gainDb": -10,
+     "delayMs": 0,
+     "pitch": [
+      0.97,
+      1.03
+     ],
+     "levelDb": [
+      -1,
+      1
+     ]
+    }
+   ]
+  },
+  "hz_shatter": {
+   "bus": "big",
+   "priority": 9,
+   "minGapMs": 0,
+   "layers": [
+    {
+     "files": [
+      "hz_shatter_1.wav",
+      "hz_shatter_2.wav"
+     ],
+     "gainDb": -1,
+     "delayMs": 0,
+     "pitch": [
+      0.97,
+      1.03
+     ],
+     "levelDb": [
+      -1,
+      1
+     ]
+    }
+   ]
+  },
+  "hz_sparks": {
+   "bus": "impact",
+   "priority": 6,
+   "minGapMs": 0,
+   "layers": [
+    {
+     "files": [
+      "hz_sparks_1.wav",
+      "hz_sparks_2.wav"
+     ],
+     "gainDb": -5,
+     "delayMs": 0,
+     "pitch": [
+      0.97,
+      1.03
+     ],
+     "levelDb": [
+      -1,
+      1
+     ]
+    }
+   ]
+  },
+  "hz_laser_warn": {
+   "bus": "fauna",
+   "priority": 10,
+   "minGapMs": 0,
+   "layers": [
+    {
+     "files": [
+      "hz_laser_warn.wav"
+     ],
+     "gainDb": -4,
+     "delayMs": 0,
+     "pitch": [
+      0.97,
+      1.03
+     ],
+     "levelDb": [
+      -1,
+      1
+     ]
+    }
+   ],
+   "telegraph": true,
+   "note": "a laser grid flickers before it comes on"
+  },
+  "hz_laser_hit": {
+   "bus": "impact",
+   "priority": 7,
+   "minGapMs": 60,
+   "layers": [
+    {
+     "files": [
+      "hz_laser_hit_1.wav",
+      "hz_laser_hit_2.wav",
+      "hz_laser_hit_3.wav"
+     ],
+     "gainDb": -4,
+     "delayMs": 0,
+     "pitch": [
+      0.97,
+      1.03
+     ],
+     "levelDb": [
+      -1,
+      1
+     ]
+    }
+   ]
+  },
+  "hz_turret": {
+   "bus": "impact",
+   "priority": 4,
+   "minGapMs": 70,
+   "layers": [
+    {
+     "files": [
+      "hz_turret_1.wav",
+      "hz_turret_2.wav",
+      "hz_turret_3.wav"
+     ],
+     "gainDb": -8,
+     "delayMs": 0,
+     "pitch": [
+      0.97,
+      1.03
+     ],
+     "levelDb": [
+      -1,
+      1
+     ]
+    }
+   ]
+  },
+  "hz_turret_ours": {
+   "bus": "impact",
+   "priority": 8,
+   "minGapMs": 0,
+   "layers": [
+    {
+     "files": [
+      "hz_turret_ours.wav"
+     ],
+     "gainDb": -4,
+     "delayMs": 0,
+     "pitch": [
+      0.97,
+      1.03
+     ],
+     "levelDb": [
+      -1,
+      1
+     ]
+    }
+   ],
+   "note": "a turret turned to the squad: its chirp goes up"
+  },
+  "hz_turret_theirs": {
+   "bus": "impact",
+   "priority": 8,
+   "minGapMs": 0,
+   "layers": [
+    {
+     "files": [
+      "hz_turret_theirs.wav"
+     ],
+     "gainDb": -4,
+     "delayMs": 0,
+     "pitch": [
+      0.97,
+      1.03
+     ],
+     "levelDb": [
+      -1,
+      1
+     ]
+    }
+   ],
+   "note": "back to security: down"
+  },
+  "hz_air": {
+   "bus": "big",
+   "priority": 8,
+   "minGapMs": 0,
+   "layers": [
+    {
+     "files": [
+      "hz_air.wav"
+     ],
+     "gainDb": -3,
+     "delayMs": 0,
+     "pitch": [
+      0.97,
+      1.03
+     ],
+     "levelDb": [
+      -1,
+      1
+     ]
+    }
+   ],
+   "note": "a pane out: the rush of air past it"
+  },
+  "hz_seal": {
+   "bus": "impact",
+   "priority": 7,
+   "minGapMs": 0,
+   "layers": [
+    {
+     "files": [
+      "hz_seal.wav"
+     ],
+     "gainDb": -4,
+     "delayMs": 0,
+     "pitch": [
+      0.97,
+      1.03
+     ],
+     "levelDb": [
+      -1,
+      1
+     ]
+    }
+   ]
+  },
+  "hz_tear": {
+   "bus": "impact",
+   "priority": 7,
+   "minGapMs": 0,
+   "layers": [
+    {
+     "files": [
+      "hz_tear_1.wav",
+      "hz_tear_2.wav"
+     ],
+     "gainDb": -3,
+     "delayMs": 0,
+     "pitch": [
+      0.97,
+      1.03
+     ],
+     "levelDb": [
+      -1,
+      1
+     ]
+    }
+   ]
+  },
+  "hz_gust": {
+   "bus": "impact",
+   "priority": 7,
+   "minGapMs": 0,
+   "layers": [
+    {
+     "files": [
+      "hz_gust.wav"
+     ],
+     "gainDb": -4,
+     "delayMs": 0,
+     "pitch": [
+      0.97,
+      1.03
+     ],
+     "levelDb": [
+      -1,
+      1
+     ]
+    }
+   ],
+   "note": "sand on the wind, before the gust"
+  },
+  "hz_thump": {
+   "bus": "impact",
+   "priority": 6,
+   "minGapMs": 120,
+   "layers": [
+    {
+     "files": [
+      "hz_thump_1.wav",
+      "hz_thump_2.wav",
+      "hz_thump_3.wav"
+     ],
+     "gainDb": -3,
+     "delayMs": 0,
+     "pitch": [
+      0.97,
+      1.03
+     ],
+     "levelDb": [
+      -1,
+      1
+     ]
+    }
+   ]
+  },
+  "hz_egg": {
+   "bus": "impact",
+   "priority": 6,
+   "minGapMs": 0,
+   "layers": [
+    {
+     "files": [
+      "hz_egg_1.wav",
+      "hz_egg_2.wav"
+     ],
+     "gainDb": -3,
+     "delayMs": 0,
+     "pitch": [
+      0.97,
+      1.03
+     ],
+     "levelDb": [
+      -1,
+      1
+     ]
+    }
+   ]
   }
  }
 }

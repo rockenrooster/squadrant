@@ -18,9 +18,9 @@ import os
 ROOT = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 D = os.path.join(ROOT, 'design')
 WORLD = 10
-SND_S = dict(idle='skitter_idle', attack='skitter_attack', death='death_small')
-SND_M = dict(windup='spitter_windup', attack='spitter_spit', death='death_medium')
-SND_L = dict(windup='maul_windup', attack='maul_roar', step='maul_step', death='explosion_medium')
+SND_S = dict(idle='w10_idle', attack='w10_attack', death='death_small')
+SND_M = dict(windup='w10_windup', attack='w10_spit', death='death_medium')
+SND_L = dict(windup='w10_big_windup', attack='w10_big_roar', step='maul_step', death='explosion_medium')
 
 # ------------------------------------------------------------------ enemies
 E = [
@@ -92,7 +92,7 @@ E = [
                   dict(verb='beam', damage=20, range=30, width=1.4, windup=1.4, lockSeconds=0.35, cooldown=6.0,
                        telegraph=dict(kind='line', length=30, width=1.4, color='white'), clip='windup', releaseClip='attack',
                        note='Severance: its laser follows you, holds, fires')],
-         sound=dict(windup='spitter_windup', attack='spitter_spit', death='explosion_large'), hit='metal', gooScale=0.0, scrap=1000, shake=0.5),
+         sound=dict(windup='w10_windup', attack='w10_spit', death='explosion_large'), hit='metal', gooScale=0.0, scrap=1000, shake=0.5),
 ]
 
 SUP = dict(id='vp_of_people', name='Vice President of People', title='Site Supervisor', world=10, contract='10.11', enemy='vp_of_people', **{'is': 'hr_mech'},

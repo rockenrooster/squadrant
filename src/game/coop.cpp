@@ -277,7 +277,7 @@ int CoopSession::encodeSnapshot(const World& wc, int clientSeat, u8* out, int ca
     o.u8v(kWorld);
     o.u32v(w.tickCount());
     o.u8v(u8(w.phase()));
-    o.u8v(u8(w.wave()));
+    o.u8v(u8(w.wave() | (w.beatIndex() << 4)));  // (kMaxWaves 8, kMaxBeats 6: a nibble each)
     o.u8v(u8(w.multiplierStep()));
     o.u16v(u16(w.sweeps()));
     o.i32v(w.contractTicks());
@@ -414,6 +414,8 @@ bool CoopSession::applySnapshot(const u8* d, u32 n, World& w) {
     } h{};
     h.tick = r.u32v();
     h.phase = u8(r.u8v()), h.wave = u8(r.u8v()), h.mult = u8(r.u8v());
+    const int beat = h.wave >> 4;
+    h.wave &= 15;
     h.sweeps = u16(r.u16v());
     h.fight = r.i32v(), h.drop = r.i32v();
     i32 qt[4];
@@ -431,6 +433,7 @@ bool CoopSession::applySnapshot(const u8* d, u32 n, World& w) {
                 (siteFlags & 2) != 0, sx, sy);
     w.netHazards(hazards);
     w.netBeacon(bx, by);
+    w.netBeat(beat);
     // the heroes
     Player* ps = WorldAccess::players(w);
     const u32 np = r.u8v();

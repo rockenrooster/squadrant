@@ -270,6 +270,13 @@ public:
     u32 tickCount() const { return tick_; }
     Phase phase() const { return phase_; }
     int wave() const { return wave_; }
+    // the director's beat in its wave; its shape drives the band's layer (AUDIO_DIRECTION 5); co-op sends the index
+    int beatIndex() const { return beat_; }
+    Shape beatShape() const {
+        const WaveDef& w = k_->waves[wave_];
+        return w.beatCount > 0 ? w.beats[clampv(beat_, 0, w.beatCount - 1)].shape : Shape::Trickle;
+    }
+    void netBeat(int beat) { beat_ = clampv(beat, 0, kMaxBeats - 1); }
     int waveCount() const { return k_->waveCount; }
 
     Player& player(int s) { return p_[s]; }
