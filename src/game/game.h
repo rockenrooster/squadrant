@@ -270,7 +270,7 @@ private:
     V2 goboDrift_;
     CompositeParams grade_;
     FxLook fxLook_;
-    float stickRadiusDp_ = 56, deadZone_ = 0.12f, fireThreshold_ = 0.35f;
+    float stickRadiusDp_ = 56, deadZone_ = 0.12f;
 
     // The simulation and its seats.
     int contract_ = 0;

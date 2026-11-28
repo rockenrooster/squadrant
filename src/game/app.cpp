@@ -489,9 +489,12 @@ void App::handleEvent(const SDL_Event& e) {
             break;
         case SDL_EVENT_FINGER_DOWN:
         case SDL_EVENT_FINGER_MOTION:
-        case SDL_EVENT_FINGER_UP: {
+        case SDL_EVENT_FINGER_UP:
+        case SDL_EVENT_FINGER_CANCELED: {  // a cancelled touch (a system gesture) lets go like a lifted finger
             PointerEvent p;
-            p.type = e.type == SDL_EVENT_FINGER_DOWN ? PtrType::Down : e.type == SDL_EVENT_FINGER_UP ? PtrType::Up : PtrType::Move;
+            p.type = e.type == SDL_EVENT_FINGER_DOWN ? PtrType::Down
+                     : (e.type == SDL_EVENT_FINGER_UP || e.type == SDL_EVENT_FINGER_CANCELED) ? PtrType::Up
+                                                                                                : PtrType::Move;
             p.id = i64(e.tfinger.fingerID);
             p.x = e.tfinger.x * float(frameW_);
             p.y = e.tfinger.y * float(frameH_);

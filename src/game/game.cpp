@@ -199,7 +199,6 @@ void Game::readLook(int world) {
     fxLook_.flashGain = tun("look.hdr.flashGain");
     stickRadiusDp_ = tun("hero.stickRadiusDp");
     deadZone_ = tun("hero.stickDeadZone");
-    fireThreshold_ = tun("hero.fireStickThreshold");
 }
 
 bool Game::init(const Args& args, const GameEnv& env) {
@@ -563,13 +562,12 @@ sim::Input Game::localInput() {
     in.moveX = i16(std::lround(mv.x * 1024));
     in.moveY = i16(std::lround(mv.y * 1024));
     if (aim_.on) {
+        // a finger on the aim stick fires, whatever the knob's travel (the owner, 2026-11-27: "if the right thumbstick is
+        // being touched, then it should be shooting period"); the knob aims once it is off the middle, else the aim holds
         const V2 d = aim_.knob - aim_.base;
         const float l = std::sqrt(d.x * d.x + d.y * d.y);
-        if (l > radius * deadZone_) {
-            in.aim = sim::atan2A(i32(std::lround(-d.y * 64)), i32(std::lround(d.x * 64)));
-            in.buttons |= sim::kAiming;
-            if (l > radius * fireThreshold_) in.buttons |= sim::kFire;
-        }
+        in.aim = l > radius * deadZone_ ? sim::atan2A(i32(std::lround(-d.y * 64)), i32(std::lround(d.x * 64))) : me.aim;
+        in.buttons |= sim::kAiming | sim::kFire;
     } else if (mouseAim_) {
         // the pointer aims from the hero's place on the screen; the left button fires
         V2 hs;

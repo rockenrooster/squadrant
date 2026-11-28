@@ -42,13 +42,14 @@ void formatThousands(long long v, char* buf, int n) {
 
 Rect Game::buttonRect(int i) const {
     // four buttons in an arc over the right thumb (GAME_DESIGN 2), 64 dp each
+    // centred on the aim stick and clear of its ring at any STICK SIZE (they overlapped above 100%)
     const Layout& L = layout_;
     const float s = L.px(64);
-    const V2 c{float(L.w) - L.safe.right - L.px(70), L.bottom() - L.px(70)};
-    const float r = L.px(150);
+    const V2 c = stickBase(&aim_);  // (on the left when left-handed)
+    const float r = maxv(L.px(150), L.px(stickRadiusDp_ * float(save_.stickPct) / 100.0f) + s * 0.5f + L.px(12));
     const float a = (100.0f + 32.0f * float(i)) * kPi / 180.0f;
     Rect out{c.x + std::cos(a) * r - s * 0.5f, c.y - std::sin(a) * r - s * 0.5f, s, s};
-    if (save_.leftHanded) out.x = float(L.w) - out.x - s;  // the left-handed layout mirrors it
+    if (save_.leftHanded) out.x = 2 * c.x - out.x - s;  // the left-handed layout mirrors it round its stick
     return out;
 }
 
@@ -258,7 +259,9 @@ void Game::drawHud() {
     if (g_world.contract().guideLines && g_world.phase() != Phase::Done) {
         const int hint = clampv(int(g_world.contractTicks() / (60 * 8)), 0, 2);
         const char* h = textf("contracts.%d.firstTime.hints.%d", contract_, hint);
-        if (h && g_world.contractTicks() < 60 * 24) ui_.text(h, float(L.w) * 0.5f, float(L.h) * 0.24f, 16, kWhite);
+        // under the Sweep ring and any boss bar (it ran over the ring)
+        const float hy = L.top() + L.px(44) + L.px(30) + L.px(g_world.bossHealthShare() >= 0 ? 66 : 26);
+        if (h && g_world.contractTicks() < 60 * 24) ui_.text(h, float(L.w) * 0.5f, hy, 16, kWhite);
     }
     if (g_world.phase() == Phase::Drop) {
         st.cap = L.px(26);
