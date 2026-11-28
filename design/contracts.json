@@ -1775,6 +1775,263 @@
      "crate": "powerup"}
    ],
    "ends": "boss-dead", "extract": false,
-   "firstTime": {"guideLines": false, "hints": ["ITS BEAM NEVER STOPS. SHOOT THE MIRRORS ROUND UNTIL IT COMES BACK ON ITSELF."]}}
+   "firstTime": {"guideLines": false, "hints": ["ITS BEAM NEVER STOPS. SHOOT THE MIRRORS ROUND UNTIL IT COMES BACK ON ITSELF."]}},
+
+  {"id": "8.1", "world": 8, "number": 1, "index": 85, "type": "sweep", "arena": "w08_crossroads", "name": "Street Cred",
+   "clause": "Clause 9: the client is not liable for the client.", "par": 230, "sweepsForStar": 3,
+   "mutators": [],
+   "waves": [
+    {"name": "Wave 1", "beats": [
+      {"shape": "trickle", "seconds": 10, "budget": 4, "mix": {"hound": 1}},
+      {"shape": "build", "seconds": 22, "budget": 14, "mix": {"hound": 6, "hound_alpha": 1}},
+      {"shape": "peak", "seconds": 10, "budget": 10, "mix": {"hound": 6, "hound_alpha": 1}}]},
+    {"name": "Wave 2", "beats": [
+      {"shape": "trickle", "seconds": 8, "budget": 3, "mix": {"hound": 1}},
+      {"shape": "build", "seconds": 26, "budget": 20, "mix": {"hound": 6, "hound_alpha": 1, "creeper": 2}},
+      {"shape": "peak", "seconds": 12, "budget": 15, "mix": {"hound": 6, "hound_alpha": 1, "creeper": 2}}],
+     "crate": "heavy_ammo"},
+    {"name": "Wave 3", "beats": [
+      {"shape": "ambush", "seconds": 6, "budget": 8, "mix": {"hound": 1}, "from": ["left", "right"]},
+      {"shape": "build", "seconds": 28, "budget": 23, "mix": {"hound": 6, "hound_alpha": 1, "creeper": 2, "stalker": 1, "riotbot": 1}},
+      {"shape": "peak", "seconds": 14, "budget": 20, "mix": {"hound": 6, "hound_alpha": 1, "creeper": 2, "stalker": 1, "riotbot": 1}, "elites": {"hound": 3}, "eliteAffixes": ["swift"]}],
+     "crate": "powerup"},
+    {"name": "Wave 4", "beats": [
+      {"shape": "build", "seconds": 24, "budget": 25, "mix": {"hound": 6, "hound_alpha": 1, "creeper": 2, "stalker": 1, "riotbot": 1}},
+      {"shape": "peak", "seconds": 24, "budget": 24, "mix": {"hound": 6, "hound_alpha": 1, "creeper": 2, "stalker": 1, "riotbot": 1}}]}
+   ],
+   "ends": "last-enemy-dead", "extract": false,
+   "firstTime": {"guideLines": false, "hints": ["A HOUND PACK COMES ROUND BOTH SIDES. THE ONE WITH THE COLLAR LIGHT MAKES THEM FAST.", "A CREEPER COMES UP UNDER YOU. DASH OUT OF ITS VINE."]}},
+
+  {"id": "8.2", "world": 8, "number": 2, "index": 86, "type": "hold", "arena": "w08_arcade_row", "name": "Shopfront Security",
+   "clause": "Clause 12: ammunition is billed at cost. Our cost.", "par": 130, "sweepsForStar": 3,
+   "mutators": [],
+   "objectiveSeconds": 95,
+   "waves": [
+    {"name": "Uplink 1", "beats": [
+      {"shape": "siege", "seconds": 20, "budget": 15, "mix": {"hound": 6, "hound_alpha": 1}},
+      {"shape": "build", "seconds": 20, "budget": 21, "mix": {"hound": 6, "hound_alpha": 1, "riotbot": 1}},
+      {"shape": "peak", "seconds": 12, "budget": 18, "mix": {"hound": 6, "hound_alpha": 1, "riotbot": 1}}]},
+    {"name": "Uplink 2", "beats": [
+      {"shape": "siege", "seconds": 22, "budget": 24, "mix": {"hound": 6, "hound_alpha": 1, "creeper": 2, "stalker": 1, "riotbot": 1}},
+      {"shape": "build", "seconds": 24, "budget": 30, "mix": {"hound": 6, "hound_alpha": 1, "creeper": 2, "stalker": 1, "riotbot": 1}},
+      {"shape": "peak", "seconds": 14, "budget": 24, "mix": {"hound": 6, "hound_alpha": 1, "creeper": 2, "stalker": 1, "riotbot": 1}, "elites": {"hound": 3}, "eliteAffixes": ["swift"]}],
+     "crate": "heavy_ammo"},
+    {"name": "Uplink 3", "beats": [
+      {"shape": "ambush", "seconds": 6, "budget": 12, "mix": {"hound": 1}, "from": ["up", "down"]},
+      {"shape": "siege", "seconds": 26, "budget": 36, "mix": {"hound": 6, "hound_alpha": 1, "creeper": 2, "stalker": 1, "riotbot": 1}},
+      {"shape": "peak", "seconds": 14, "budget": 30, "mix": {"hound": 6, "hound_alpha": 1, "creeper": 2, "stalker": 1, "riotbot": 1}, "elites": {"riotbot": 1}, "eliteAffixes": ["shielded"]}],
+     "crate": "powerup"}
+   ],
+   "ends": "upload-complete", "extract": false,
+   "firstTime": {"guideLines": false, "hints": ["A RIOTBOT'S SHIELD TAKES EVERYTHING FROM THE FRONT. GO ROUND, OR BREAK IT."]}},
+
+  {"id": "8.3", "world": 8, "number": 3, "index": 87, "type": "hunt", "arena": "w08_parking_structure", "name": "Pay and Display",
+   "clause": "Clause 14: 'cleared' means cleared.", "par": 115, "sweepsForStar": 3,
+   "mutators": [],
+   "marks": 4,
+   "waves": [
+    {"name": "Wave 1", "beats": [
+      {"shape": "trickle", "seconds": 12, "budget": 5, "mix": {"hound": 1}},
+      {"shape": "build", "seconds": 26, "budget": 21, "mix": {"hound": 6, "hound_alpha": 1, "stalker": 1}},
+      {"shape": "peak", "seconds": 12, "budget": 16, "mix": {"hound": 6, "hound_alpha": 1, "stalker": 1}}]},
+    {"name": "Wave 2", "beats": [
+      {"shape": "build", "seconds": 26, "budget": 28, "mix": {"hound": 6, "hound_alpha": 1, "creeper": 2, "stalker": 1, "riotbot": 1}},
+      {"shape": "peak", "seconds": 14, "budget": 24, "mix": {"hound": 6, "hound_alpha": 1, "creeper": 2, "stalker": 1, "riotbot": 1}}],
+     "crate": "heavy_ammo"},
+    {"name": "Wave 3", "beats": [
+      {"shape": "build", "seconds": 26, "budget": 33, "mix": {"hound": 6, "hound_alpha": 1, "creeper": 2, "stalker": 1, "riotbot": 1}},
+      {"shape": "peak", "seconds": 14, "budget": 30, "mix": {"hound": 6, "hound_alpha": 1, "creeper": 2, "stalker": 1, "riotbot": 1}, "elites": {"stalker": 1}, "eliteAffixes": ["swift"]}],
+     "crate": "powerup"}
+   ],
+   "ends": "last-mark-dead", "extract": false,
+   "firstTime": {"guideLines": false, "hints": ["A STALKER SHOWS ONLY UP CLOSE. LISTEN, THEN TURN ROUND.", "A SHOT CAR BURNS, THEN GOES UP. STAND BACK FROM IT."]}},
+
+  {"id": "8.4", "world": 8, "number": 4, "index": 88, "type": "salvage", "arena": "w08_the_plaza", "name": "Public Works",
+   "clause": "Clause 16: the site is as described. The description may vary.", "par": 180, "sweepsForStar": 3,
+   "mutators": [],
+   "salvage": {"quota": 5, "crates": 5, "carrySpeedTimes": 0.8, "throwMetres": 5},
+   "waves": [
+    {"name": "Wave 1", "beats": [
+      {"shape": "trickle", "seconds": 10, "budget": 5, "mix": {"hound": 1}},
+      {"shape": "build", "seconds": 24, "budget": 22, "mix": {"hound": 6, "hound_alpha": 1, "creeper": 2, "stalker": 1, "riotbot": 1, "podmortar": 1}},
+      {"shape": "peak", "seconds": 12, "budget": 18, "mix": {"hound": 6, "hound_alpha": 1, "creeper": 2, "stalker": 1, "riotbot": 1, "podmortar": 1}}]},
+    {"name": "Wave 2", "beats": [
+      {"shape": "ambush", "seconds": 6, "budget": 10, "mix": {"hound": 1}, "from": ["right"]},
+      {"shape": "build", "seconds": 26, "budget": 30, "mix": {"hound": 6, "hound_alpha": 1, "creeper": 2, "stalker": 1, "riotbot": 1, "podmortar": 1}},
+      {"shape": "peak", "seconds": 14, "budget": 26, "mix": {"hound": 6, "hound_alpha": 1, "creeper": 2, "stalker": 1, "riotbot": 1, "podmortar": 1}, "elites": {"riotbot": 1}, "eliteAffixes": ["shielded"]}],
+     "crate": "heavy_ammo"},
+    {"name": "Wave 3", "beats": [
+      {"shape": "build", "seconds": 26, "budget": 34, "mix": {"hound": 6, "hound_alpha": 1, "creeper": 2, "stalker": 1, "riotbot": 1, "podmortar": 1}},
+      {"shape": "peak", "seconds": 14, "budget": 32, "mix": {"hound": 6, "hound_alpha": 1, "creeper": 2, "stalker": 1, "riotbot": 1, "podmortar": 1}}],
+     "crate": "powerup"},
+    {"name": "Wave 4", "beats": [
+      {"shape": "build", "seconds": 24, "budget": 38, "mix": {"hound": 6, "hound_alpha": 1, "creeper": 2, "stalker": 1, "riotbot": 1, "podmortar": 1}},
+      {"shape": "peak", "seconds": 22, "budget": 36, "mix": {"hound": 6, "hound_alpha": 1, "creeper": 2, "stalker": 1, "riotbot": 1, "podmortar": 1}, "elites": {"hound": 3}, "eliteAffixes": ["volatile"]}]}
+   ],
+   "ends": "quota-in", "extract": false,
+   "firstTime": {"guideLines": false, "hints": ["SHOOT THE SEEDS IN THE AIR. WHERE ONE LANDS, A CREEPER COMES UP."]}},
+
+  {"id": "8.5", "world": 8, "number": 5, "index": 89, "type": "rush", "arena": "w08_metro_mouth", "name": "Rush Hour",
+   "clause": "Clause 19: remains found on site become site property.", "par": 172, "sweepsForStar": 3,
+   "mutators": [],
+   "objectiveSeconds": 145,
+   "spike": true,
+   "rush": {"gates": 3, "killsToOpen": [30, 40, 50], "hordeEverySeconds": 5},
+   "waves": [
+    {"name": "The run", "beats": [
+      {"shape": "siege", "seconds": 30, "budget": 23, "mix": {"hound": 6, "hound_alpha": 1}},
+      {"shape": "siege", "seconds": 30, "budget": 29, "mix": {"hound": 6, "hound_alpha": 1, "creeper": 2, "stalker": 1, "riotbot": 1}},
+      {"shape": "siege", "seconds": 30, "budget": 34, "mix": {"hound": 6, "hound_alpha": 1, "creeper": 2, "stalker": 1, "riotbot": 1}, "elites": {"hound": 3}, "eliteAffixes": ["volatile"]},
+      {"shape": "siege", "seconds": 30, "budget": 36, "mix": {"hound": 6, "hound_alpha": 1, "creeper": 2, "stalker": 1, "riotbot": 1}, "elites": {"riotbot": 1}, "eliteAffixes": ["swift"]},
+      {"shape": "peak", "seconds": 25, "budget": 34, "mix": {"hound": 6, "hound_alpha": 1, "creeper": 2, "stalker": 1, "riotbot": 1}}],
+     "crate": "heavy_ammo"}
+   ],
+   "ends": "everyone-in-the-pod", "extract": true,
+   "firstTime": {"guideLines": false, "hints": ["THE SIGNS ARE LIVE. A RED CIRCLE UNDER ONE MEANS IT IS COMING DOWN."]}},
+
+  {"id": "8.6", "world": 8, "number": 6, "index": 90, "type": "payday", "arena": "w08_crossroads", "name": "Cash Flow",
+   "clause": "Clause 21: do not read clause 22.", "par": 80, "sweepsForStar": 1,
+   "mutators": [],
+   "objectiveSeconds": 75,
+   "light": {"name": "neon", "sunTimes": 0.6, "ambientTimes": 1.3, "fixedLightTimes": 1.4, "weather": "rain"},
+   "waves": [
+    {"name": "Payday", "beats": [
+      {"shape": "trickle", "seconds": 75, "budget": 45, "mix": {"hound": 6, "skitter": 3}}]}
+   ],
+   "ends": "clock", "extract": false},
+
+  {"id": "8.7", "world": 8, "number": 7, "index": 91, "type": "blackout", "arena": "w08_parking_structure", "name": "Lights Out",
+   "clause": "Clause 27: supervisors are fauna. Fauna are not supervisors. Usually.", "par": 110, "sweepsForStar": 3,
+   "mutators": [],
+   "blackout": {"lamps": 6, "relightSeconds": 10.0, "safeMetres": 6.0, "heroConeMetres": 9.0},
+   "light": {"name": "power cut", "sunTimes": 0.0, "ambientTimes": 0.5, "fixedLightTimes": 1.0, "weather": "rain"},
+   "waves": [
+    {"name": "Wave 1", "beats": [
+      {"shape": "trickle", "seconds": 10, "budget": 5, "mix": {"hound": 1}},
+      {"shape": "build", "seconds": 22, "budget": 18, "mix": {"hound": 6, "hound_alpha": 1, "stalker": 1}},
+      {"shape": "peak", "seconds": 10, "budget": 14, "mix": {"hound": 6, "hound_alpha": 1, "stalker": 1}}]},
+    {"name": "Wave 2", "beats": [
+      {"shape": "trickle", "seconds": 8, "budget": 4, "mix": {"hound": 1}},
+      {"shape": "build", "seconds": 26, "budget": 26, "mix": {"hound": 6, "hound_alpha": 1, "creeper": 2, "stalker": 1, "riotbot": 1}},
+      {"shape": "peak", "seconds": 12, "budget": 20, "mix": {"hound": 6, "hound_alpha": 1, "creeper": 2, "stalker": 1, "riotbot": 1}}],
+     "crate": "heavy_ammo"},
+    {"name": "Wave 3", "beats": [
+      {"shape": "ambush", "seconds": 6, "budget": 10, "mix": {"hound": 1}, "from": ["up", "down"]},
+      {"shape": "build", "seconds": 28, "budget": 30, "mix": {"hound": 6, "hound_alpha": 1, "creeper": 2, "stalker": 1, "riotbot": 1}},
+      {"shape": "peak", "seconds": 14, "budget": 26, "mix": {"hound": 6, "hound_alpha": 1, "creeper": 2, "stalker": 1, "riotbot": 1}, "elites": {"stalker": 1}, "eliteAffixes": ["swift"]}],
+     "crate": "powerup"},
+    {"name": "Wave 4", "beats": [
+      {"shape": "build", "seconds": 24, "budget": 33, "mix": {"hound": 6, "hound_alpha": 1, "creeper": 2, "stalker": 1, "riotbot": 1}},
+      {"shape": "peak", "seconds": 24, "budget": 32, "mix": {"hound": 6, "hound_alpha": 1, "creeper": 2, "stalker": 1, "riotbot": 1}}]}
+   ],
+   "ends": "last-lamp-lit", "extract": false,
+   "firstTime": {"guideLines": false, "hints": ["RELIGHT THE LAMPS. A STALKER IN THE LIGHT CANNOT HIDE."]}},
+
+  {"id": "8.8", "world": 8, "number": 8, "index": 92, "type": "nest", "arena": "w08_rooftop_garden", "name": "Green Roof Initiative",
+   "clause": "Clause 30: overtime is mandatory and unpaid, except where it is neither.", "par": 215, "sweepsForStar": 3,
+   "mutators": [],
+   "nest": {"count": 4, "health": 1400, "spawnEverySeconds": 5, "spawn": {"hound": 4, "creeper": 1}, "armourTimes": 0.25, "glowArcDegrees": 120, "glowTurnDegreesPerSecond": 70},
+   "waves": [
+    {"name": "Wave 1", "beats": [
+      {"shape": "trickle", "seconds": 12, "budget": 4, "mix": {"hound": 1}},
+      {"shape": "build", "seconds": 24, "budget": 17, "mix": {"hound": 6, "hound_alpha": 1, "creeper": 2, "stalker": 1, "riotbot": 1}},
+      {"shape": "peak", "seconds": 12, "budget": 14, "mix": {"hound": 6, "hound_alpha": 1, "creeper": 2, "stalker": 1, "riotbot": 1}}]},
+    {"name": "Wave 2", "beats": [
+      {"shape": "build", "seconds": 26, "budget": 23, "mix": {"hound": 6, "hound_alpha": 1, "creeper": 2, "stalker": 1, "riotbot": 1}},
+      {"shape": "peak", "seconds": 14, "budget": 21, "mix": {"hound": 6, "hound_alpha": 1, "creeper": 2, "stalker": 1, "riotbot": 1}}],
+     "crate": "heavy_ammo"},
+    {"name": "Wave 3", "beats": [
+      {"shape": "ambush", "seconds": 6, "budget": 10, "mix": {"hound": 1}, "from": ["up", "down"]},
+      {"shape": "build", "seconds": 26, "budget": 29, "mix": {"hound": 6, "hound_alpha": 1, "creeper": 2, "stalker": 1, "riotbot": 1}},
+      {"shape": "peak", "seconds": 14, "budget": 26, "mix": {"hound": 6, "hound_alpha": 1, "creeper": 2, "stalker": 1, "riotbot": 1}, "elites": {"riotbot": 1}, "eliteAffixes": ["regenerating"]}],
+     "crate": "powerup"}
+   ],
+   "ends": "last-nest-bursts", "extract": false,
+   "firstTime": {"guideLines": false, "hints": ["THE ROOF HAS NO RAIL. MIND THE EDGE."]}},
+
+  {"id": "8.9", "world": 8, "number": 9, "index": 93, "type": "haul", "arena": "w08_metro_mouth", "name": "Last Train",
+   "clause": "Clause 41: the pod leaves on time. You may not.", "par": 175, "sweepsForStar": 3,
+   "mutators": [],
+   "spike": true,
+   "haul": {"speed": 1.5, "withinMetres": 5, "stops": 3, "stopSeconds": 14},
+   "light": {"name": "the late shift", "sunTimes": 0.3, "ambientTimes": 1.2, "fixedLightTimes": 1.3, "weather": "rain"},
+   "waves": [
+    {"name": "Leg 1", "beats": [
+      {"shape": "trickle", "seconds": 10, "budget": 5, "mix": {"hound": 1}},
+      {"shape": "build", "seconds": 24, "budget": 24, "mix": {"hound": 6, "hound_alpha": 1, "creeper": 2, "stalker": 1, "riotbot": 1, "podmortar": 1}},
+      {"shape": "peak", "seconds": 12, "budget": 20, "mix": {"hound": 6, "hound_alpha": 1, "creeper": 2, "stalker": 1, "riotbot": 1, "podmortar": 1}}]},
+    {"name": "Leg 2", "beats": [
+      {"shape": "build", "seconds": 26, "budget": 30, "mix": {"hound": 6, "hound_alpha": 1, "creeper": 2, "stalker": 1, "riotbot": 1, "podmortar": 1}},
+      {"shape": "peak", "seconds": 14, "budget": 26, "mix": {"hound": 6, "hound_alpha": 1, "creeper": 2, "stalker": 1, "riotbot": 1, "podmortar": 1}, "elites": {"stalker": 1}, "eliteAffixes": ["shielded"]}],
+     "crate": "heavy_ammo"},
+    {"name": "Leg 3", "beats": [
+      {"shape": "ambush", "seconds": 6, "budget": 12, "mix": {"hound": 1}, "from": ["left", "right"]},
+      {"shape": "build", "seconds": 26, "budget": 34, "mix": {"hound": 6, "hound_alpha": 1, "creeper": 2, "stalker": 1, "riotbot": 1, "podmortar": 1}},
+      {"shape": "peak", "seconds": 14, "budget": 32, "mix": {"hound": 6, "hound_alpha": 1, "creeper": 2, "stalker": 1, "riotbot": 1, "podmortar": 1}, "elites": {"riotbot": 1}, "eliteAffixes": ["swift"]}],
+     "crate": "powerup"}
+   ],
+   "ends": "hauler-arrives", "extract": false},
+
+  {"id": "8.10", "world": 8, "number": 10, "index": 94, "type": "last-call", "arena": "w08_arcade_row", "name": "Closing Time",
+   "clause": "Clause 50: thank you for choosing to have been chosen.", "par": 198, "sweepsForStar": 3,
+   "mutators": [],
+   "objectiveSeconds": 175,
+   "light": {"name": "downpour", "sunTimes": 0.3, "ambientTimes": 1.0, "fogTimes": 2.2, "weather": "rain"},
+   "waves": [
+    {"name": "The long wait", "beats": [
+      {"shape": "siege", "seconds": 30, "budget": 20, "mix": {"hound": 6, "hound_alpha": 1, "podmortar": 1}},
+      {"shape": "siege", "seconds": 30, "budget": 26, "mix": {"hound": 6, "hound_alpha": 1, "creeper": 2, "stalker": 1, "riotbot": 1, "podmortar": 1}},
+      {"shape": "siege", "seconds": 30, "budget": 32, "mix": {"hound": 6, "hound_alpha": 1, "creeper": 2, "stalker": 1, "riotbot": 1, "podmortar": 1}, "elites": {"hound": 3}, "eliteAffixes": ["volatile"]},
+      {"shape": "siege", "seconds": 30, "budget": 35, "mix": {"hound": 6, "hound_alpha": 1, "creeper": 2, "stalker": 1, "riotbot": 1, "podmortar": 1}, "elites": {"riotbot": 1}, "eliteAffixes": ["shielded"]},
+      {"shape": "siege", "seconds": 30, "budget": 37, "mix": {"hound": 6, "hound_alpha": 1, "creeper": 2, "stalker": 1, "riotbot": 1, "podmortar": 1}, "elites": {"stalker": 1}, "eliteAffixes": ["regenerating"]},
+      {"shape": "peak", "seconds": 20, "budget": 31, "mix": {"hound": 6, "hound_alpha": 1, "creeper": 2, "stalker": 1, "riotbot": 1, "podmortar": 1}, "elites": {"hound_alpha": 1}, "eliteAffixes": ["swift"]}],
+     "crate": "heavy_ammo"}
+   ],
+   "ends": "clock-then-pod", "extract": true,
+   "firstTime": {"guideLines": false, "hints": ["THE POD LANDS WHERE THE RING IS. BE IN IT."]}},
+
+  {"id": "8.11", "world": 8, "number": 11, "index": 95, "type": "boss", "arena": "w08_rooftop_garden", "name": "Top Dog",
+   "clause": "Clause 3: fauna is the contractor's problem.", "par": 140, "sweepsForStar": 3,
+   "mutators": [],
+   "boss": {"kind": "alpha", "supervisor": true, "affixes": ["giant", "frenzied"], "arriveSeconds": 6},
+   "waves": [
+    {"name": "Pack 1", "beats": [
+      {"shape": "trickle", "seconds": 10, "budget": 3, "mix": {"hound": 1}},
+      {"shape": "build", "seconds": 26, "budget": 11, "mix": {"hound": 6, "hound_alpha": 1}},
+      {"shape": "peak", "seconds": 14, "budget": 10, "mix": {"hound": 6, "hound_alpha": 1}}]},
+    {"name": "Pack 2", "beats": [
+      {"shape": "build", "seconds": 26, "budget": 14, "mix": {"hound": 6, "hound_alpha": 1}},
+      {"shape": "peak", "seconds": 14, "budget": 12, "mix": {"hound": 6, "hound_alpha": 1}}],
+     "crate": "heavy_ammo"},
+    {"name": "Pack 3", "beats": [
+      {"shape": "build", "seconds": 26, "budget": 15, "mix": {"hound": 6, "hound_alpha": 1, "creeper": 2}},
+      {"shape": "peak", "seconds": 14, "budget": 14, "mix": {"hound": 6, "hound_alpha": 1, "creeper": 2}}],
+     "crate": "health"}
+   ],
+   "ends": "boss-dead", "extract": false,
+   "firstTime": {"guideLines": false, "hints": ["KILL A PACK'S COLLAR LIGHT FIRST. ITS PACK STOPS DEAD."]}},
+
+  {"id": "8.12", "world": 8, "number": 12, "index": 96, "type": "boss", "arena": "w08_the_plaza", "name": "Hostile Takeover",
+   "clause": "Clause 7: hazard pay is void if the hazard is survived.", "par": 250, "sweepsForStar": 3,
+   "mutators": [],
+   "boss": {"kind": "topiary", "supervisor": false, "affixes": [], "arriveSeconds": 6, "at": "sites.boss.at"},
+   "light": {"name": "the neon dies", "sunTimes": 0.4, "ambientTimes": 1.2, "fixedLightTimes": 1.5, "weather": "rain"},
+   "waves": [
+    {"name": "Phase 1", "beats": [
+      {"shape": "trickle", "seconds": 14, "budget": 2, "mix": {"hound": 1}},
+      {"shape": "build", "seconds": 26, "budget": 9, "mix": {"hound": 6, "hound_alpha": 1}},
+      {"shape": "peak", "seconds": 12, "budget": 7, "mix": {"hound": 6, "hound_alpha": 1}}],
+     "crate": "heavy_ammo"},
+    {"name": "Phase 2", "beats": [
+      {"shape": "build", "seconds": 26, "budget": 10, "mix": {"hound": 6, "hound_alpha": 1, "creeper": 1}},
+      {"shape": "peak", "seconds": 14, "budget": 10, "mix": {"hound": 6, "hound_alpha": 1, "creeper": 1}}],
+     "crate": "health"},
+    {"name": "Phase 3", "beats": [
+      {"shape": "build", "seconds": 26, "budget": 12, "mix": {"hound": 6, "hound_alpha": 1, "stalker": 1}},
+      {"shape": "peak", "seconds": 14, "budget": 11, "mix": {"hound": 6, "hound_alpha": 1, "stalker": 1}}],
+     "crate": "powerup"}
+   ],
+   "ends": "boss-dead", "extract": false,
+   "firstTime": {"guideLines": false, "hints": ["CUT THREE VINE ARMS AND THE HEART OPENS. THEN EVERYTHING ON THE HEART."]}}
  ]
 }

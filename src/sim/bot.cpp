@@ -25,7 +25,7 @@ Input Bot::think(const World& w) {
     const i32 range = held.def >= 0 ? maxv(c.weapons[held.def].range, kOne * 6) : kOne * 10;
     for (int i = 0; i < kMaxEnemies; ++i) {
         const Enemy& e = w.enemy(i);
-        if (e.state == EState::Dead || e.state == EState::Arriving) continue;
+        if (e.state == EState::Dead || e.state == EState::Arriving || e.hidden) continue;  // (a hidden Stalker it cannot see)
         const i32 dx = e.x - me.x, dy = e.y - me.y;
         const i32 d = maxv(kOne / 4, length(dx, dy));
         if (d < kOne * 9) ++crowd;
@@ -183,6 +183,13 @@ Input Bot::think(const World& w) {
         const Enemy& e = w.enemy(best);
         fx += (e.x - me.x) / 2;
         fy += (e.y - me.y) / 2;
+    }
+    // world 8: held by a Creeper's vine: tear out with a dash, away from it (careful; the novice waits it out)
+    if (me.held > 0 && careful && me.dashCharges > 0 && me.heldBy >= 0) {
+        const Enemy& c = w.enemy(me.heldBy);
+        const u16 away = atan2A(me.y - c.y, me.x - c.x);
+        in.buttons |= kDash, in.aim = away;
+        fx = dirX(away, kOne * 8), fy = dirY(away, kOne * 8);
     }
     const i32 fl = length(i32(clampv<i64>(fx, -(1 << 28), 1 << 28)), i32(clampv<i64>(fy, -(1 << 28), 1 << 28)));
     if (fl > kOne / 2) {

@@ -433,6 +433,22 @@ void Game::viewEvents() {
                             shake(0.3f, at);
                         }
                         break;
+                    case Hz::ExplodingProp:  // a car goes up (PLACEHOLDER look: the effect atlas's big explosion, fire and smoke)
+                        fx_.explosion(at + V3{0, 0, 0.8f}, r * 0.5f);
+                        fx_.stampScorch(simPos(e.x, e.y), r * 1.2f);
+                        for (int k = 0; k < 6; ++k) fx_.glow(at + V3{rng_.range(-1.5f, 1.5f), rng_.range(-1.0f, 1.0f), rng_.range(0.5f, 2.0f)}, 1.4f, {1.0f, 0.5f, 0.12f}, 0.6f);
+                        fx_.smoke(at + V3{0, 0, 1.5f}, 2.0f, 2.5f, {0, 0, 1.2f});
+                        fx_.light(at + V3{0, 0, 2.0f}, 4.0f, 2.0f, 12.0f, {1.0f, 0.55f, 0.2f}, 0.5f);
+                        sound(ev_[sExplLarge], at, 1);
+                        shake(0.5f, at);
+                        if (length(at - camTarget_) < 12) haptic(0.7f);
+                        break;
+                    case Hz::FallingSign:  // a live sign comes down (PLACEHOLDER: sparks, a crash, the pod's slam)
+                        fx_.sparks(at + V3{0, 0, 0.4f}, 18, {1.0f, 0.4f, 0.8f}, 6.0f);
+                        fx_.smoke(at + V3{0, 0, 0.3f}, r * 0.5f, 0.8f, {0, 0, 0.5f});
+                        sound(ev_[sPodSlam], at, 0.7f);
+                        shake(0.25f, at);
+                        break;
                     case Hz::BreakableWall:  // shard cover broken: it shatters
                         fx_.sparks(at + V3{0, 0, 0.8f}, 20, {0.75f, 0.6f, 1.0f}, 7.0f);
                         fx_.smoke(at + V3{0, 0, 0.5f}, r, 0.9f, {0, 0, 0.6f});
@@ -621,6 +637,18 @@ void Game::syncActors(float alpha, float dt) {
         a.pos = lerpPos(e.px, e.py, e.x, e.y, 0);
         a.z = float(e.z) / kOne;
         a.scale = float(e.scaleQ8) / 256.0f;  // (a Barnacle grows)
+        if (g_content.enemies[e.kind].revealDist > 0) {
+            // a Stalker out of sight: only a shimmer where it is (the same rule as the simulation's: within revealDist of
+            // a hero, or just hit; a co-op client has no burn or shock ticks, so those show it only on the host)
+            bool seen = e.flash > 0 || e.state == EState::Attacking || e.state == EState::Windup;
+            for (int s = 0; s < players_ && !seen; ++s)
+                seen = g_world.player(s).state == PState::Standing &&
+                       within(g_world.player(s).x, g_world.player(s).y, e.x, e.y, g_content.enemies[e.kind].revealDist);
+            if (!seen) {
+                a.scale = 0.001f;
+                if (rng_.f01() < 0.3f) fx_.glow(a.pos + V3{rng_.range(-0.4f, 0.4f), rng_.range(-0.4f, 0.4f), rng_.range(0.4f, 1.1f)}, 0.35f, {0.6f, 0.75f, 0.7f}, 0.12f);
+            }
+        }
         if (e.state == EState::Arriving && e.arrival == 0) a.z = -0.9f * float(e.timer) / 24.0f;  // out of its burrow
         a.yaw = a.aim = angleRad(e.yaw);
         const bool moving = e.state == EState::Moving || e.state == EState::Charging;
@@ -714,7 +742,8 @@ void Game::hazardsFrame() {
             }
             case Hz::ChainExplosive:
             case Hz::BreakableWall:
-            case Hz::Reflector:  // (a broken crystal or shard cover leaves the props too)
+            case Hz::ExplodingProp:
+            case Hz::Reflector:  // (a broken crystal, shard cover or a car gone up leaves the props too)
                 capsChanged |= on != (((capsSeen_ >> i) & 1) != 0);
                 break;
             case Hz::Gust:  // PLACEHOLDER look: sand streaming downwind past the camera's spot while it blows
@@ -729,6 +758,17 @@ void Game::hazardsFrame() {
                 break;
             default: break;
         }
+    }
+    // a Creeper's vine round the hero it holds (PLACEHOLDER look: a green line and a few leaves)
+    for (int s = 0; s < players_; ++s) {
+        const Player& p = g_world.player(s);
+        if (p.held <= 0 || p.heldBy < 0 || p.heldBy >= kMaxEnemies) continue;
+        const Enemy& c = g_world.enemy(p.heldBy);
+        if (c.state == EState::Dead) continue;
+        const V3 a = simPos(c.x, c.y, 0.9f), b = simPos(p.x, p.y, 0.6f);
+        const float len = length(b - a), ang = std::atan2(b.y - a.y, b.x - a.x);
+        fx_.decalRect("telegraph_line", (a + b) * 0.5f, 0.35f, len, ang - kPi * 0.5f, V3{0.25f, 0.7f, 0.2f} * 1.4f, 0.9f, false);
+        if (rng_.f01() < 0.2f) fx_.glow(a + (b - a) * rng_.f01(), 0.4f, {0.4f, 0.9f, 0.3f}, 0.2f);
     }
     // Facet's beams: each frame from its place, facing and the pillars (the same trace as the simulation's)
     for (int i = 0; i < kMaxEnemies; ++i) {
@@ -800,7 +840,7 @@ void Game::hazardsFrame() {
     if (capsChanged) {
         for (int i = 0; i < ar.hazardCount; ++i) {
             const HazardDef& h = ar.hazards[i];
-            if (h.kind != u8(Hz::ChainExplosive) && h.kind != u8(Hz::BreakableWall) && h.kind != u8(Hz::Reflector)) continue;
+            if (h.kind != u8(Hz::ChainExplosive) && h.kind != u8(Hz::BreakableWall) && h.kind != u8(Hz::Reflector) && h.kind != u8(Hz::ExplodingProp)) continue;
             const float x = float(h.x) / kOne, y = float(h.y) / kOne, tol = h.kind == u8(Hz::ChainExplosive) ? 0.25f : 0.6f;
             for (int k = 0; k < propCount_; ++k) {
                 StaticInst& s = props_[k];

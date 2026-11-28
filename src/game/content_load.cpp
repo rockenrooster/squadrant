@@ -365,6 +365,12 @@ void loadAttack(const char* base, AttackDef& a) {
     a.rolls = rnd(tunf(0, "%s.rolls", base));
     a.openTicks = ticks(tunf(0, "%s.thenOpenSeconds", base));
     a.wallStun = ticks(tunf(0, "%s.wallStunSeconds", base));
+    // world 8: a backstab, a stagger, a grab's hold, a seed that sprouts (its kind by id once every kind is loaded)
+    a.backstab = hp(tunf(0, "%s.backstabDamage", base));
+    a.stunTicks = ticks(tunf(0, "%s.stunSeconds", base));
+    a.shootable = tunf(0, "%s.shootable", base) > 0.5f;
+    if (a.verb == Atk::Grab) a.hold = ticks(tunf(2, "%s.holdSeconds", base));
+    a.sprouts = textf("%s.sprouts", base) ? -2 : -1;
 }
 
 void loadEnemy(int i, EnemyDef& e) {
@@ -482,6 +488,24 @@ void loadEnemy(int i, EnemyDef& e) {
             for (int p = 0; p < 3; ++p) e.phaseBeams[p] = 1, e.phaseSweep[p] = e.attacks[k].sweep;
     }
     e.openTimesQ8 = q8(tunf(0, "enemies.%d.defence.openDamageTimes", i));
+    // world 8: where a Creeper rises, a Stalker's cover, a howl's reach, a pack's pause, a riot shield
+    const char* rises = textf("enemies.%d.rises", i);
+    e.risesNearHero = rises && !std::strcmp(rises, "near-a-hero");
+    e.revealDist = e.defence == Def::Invisible ? metres(tunf(4, "enemies.%d.defence.revealMetres", i)) : 0;
+    e.revealTicks = ticks(tunf(1, "enemies.%d.defence.revealSeconds", i));
+    e.auraOf = e.hesitateOf = -1;
+    for (int k = 0; k < e.attackCount; ++k)
+        if (e.attacks[k].verb == Atk::Aura && textf("enemies.%d.attacks.%d.of", i, k)) {
+            e.auraOf = -2;  // by id once every kind is loaded (loadContent)
+            e.auraEnemyRadius = metres(tunf(10, "enemies.%d.attacks.%d.radius", i, k));
+            e.auraEnemySpeedQ8 = q8(tunf(1, "enemies.%d.attacks.%d.enemySpeedTimes", i, k));
+        }
+    if (textf("enemies.%d.onDeath.hesitate.of", i)) {
+        e.hesitateOf = -2;
+        e.hesitateRadius = metres(tunf(15, "enemies.%d.onDeath.hesitate.radius", i));
+        e.hesitateTicks = ticks(tunf(2, "enemies.%d.onDeath.hesitate.seconds", i));
+    }
+    e.shieldHealth = hp(tunf(0, "enemies.%d.defence.shieldHealth", i));
     e.turnStep = angle(tunf(0, "enemies.%d.turn.degrees", i));
     e.turnPerDamage = hp(tunf(0, "enemies.%d.turn.perDamage", i));
     e.flashRadius = metres(tunf(0, "enemies.%d.onDeath.flash.radius", i));
@@ -827,6 +851,18 @@ bool loadContent(const Pack& pack, Content& c) {
                     if (!std::strcmp(c.enemies[o].id, to)) e.tetherKind = o;
             }
         }
+        // world 8's kinds named by id: a seed's sprout, a howl's pack, a death's pause
+        auto byId = [&](const char* id) {
+            for (int o = 0; id && o < c.enemyCount; ++o)
+                if (!std::strcmp(c.enemies[o].id, id)) return o;
+            return -1;
+        };
+        for (int j = 0; j < e.attackCount; ++j)
+            if (e.attacks[j].sprouts == -2) e.attacks[j].sprouts = byId(textf("enemies.%d.attacks.%d.sprouts", k, j));
+        if (e.auraOf == -2)
+            for (int j = 0; j < e.attackCount; ++j)
+                if (e.attacks[j].verb == Atk::Aura && textf("enemies.%d.attacks.%d.of", k, j)) e.auraOf = byId(textf("enemies.%d.attacks.%d.of", k, j));
+        if (e.hesitateOf == -2) e.hesitateOf = byId(textf("enemies.%d.onDeath.hesitate.of", k));
         e.broodKind = -1, e.broodCount = e.broodEvery = e.sacs = 0, e.sacShareQ8 = 256;
         for (int j = 0; j < e.attackCount; ++j) {
             if (e.attacks[j].verb != Atk::Spawn) continue;

@@ -163,6 +163,7 @@ int World::spawnEnemy(int kind, i32 x, i32 y, u16 affixes, bool elite, u8 arriva
         e.hitRadius = i32(i64(maxv(d.hitRadius, d.radius)) * e.scaleQ8 / 256);
         e.damageQ8 = damageScaleQ8();
         e.bubble = (affixes & kShielded) ? e.maxHealth * c_->t.shieldedQ8 / 256 : 0;
+        e.shieldHp = d.shieldHealth;  // a Riotbot's riot shield
         e.hurtTick = tick_;
         e.blinkCd = c_->t.phaseTicks;
         e.addsNextQ8 = d.addsKind >= 0 ? d.addsFromQ8 : 0;
@@ -285,6 +286,13 @@ void World::killEnemy(int i, int seat, i32 pushX, i32 pushY, bool lights) {
     }
     // a Shardling's shatter: everything within, next tick (tickEnemies)
     if (d.shatterRadius > 0 && shatterCount_ < 32) shatter_[shatterCount_++] = {x, y, d.shatterRadius, d.shatterDamage, seat};
+    // world 8: its vine lets go; an Alpha Hound's pack stops dead
+    for (int s = 0; s < cfg_.players; ++s)
+        if (p_[s].heldBy == i) p_[s].held = 0, p_[s].heldBy = -1;
+    if (d.hesitateOf >= 0)
+        for (Enemy& o : e_)
+            if (o.state != EState::Dead && o.state != EState::Arriving && o.kind == d.hesitateOf && within(o.x, o.y, x, y, d.hesitateRadius))
+                o.state = EState::Stunned, o.timer = maxv(o.timer, d.hesitateTicks);
     if (e.affixes & kClone) return;  // a Mirage's copy leaves nothing
     // scrap: each player's own copy; an elite's is x10
     i32 scrap = d.scrap * (e.elite ? c_->t.eliteScrap : 1);
@@ -353,6 +361,10 @@ void World::tickEnemies() {
             const Shatter& s = now[k];
             emit({Ev::Explosion, u8(s.seat < 0 ? 255 : s.seat), 3, 0, s.x, s.y, 0, 0, s.r});
             blast(s.x, s.y, s.r, s.dmg, 0, kOne / 2, s.seat, true, i32(i64(s.dmg) * damageScaleQ8() / 256));
+            for (int h = 0; h < a_->hazardCount; ++h)  // the props round it take it too (a car chain)
+                if ((a_->hazards[h].kind == u8(Hz::ExplodingProp) || a_->hazards[h].kind == u8(Hz::BreakableWall)) &&
+                    within(a_->hazards[h].x, a_->hazards[h].y, s.x, s.y, s.r + a_->hazards[h].a))
+                    hitProp(h, s.dmg, s.seat);
         }
     }
     // arrivals scheduled by the director
@@ -367,6 +379,9 @@ void World::tickEnemies() {
     }
     commanders_ = false;
     for (const Enemy& e : e_) commanders_ |= e.state != EState::Dead && (e.affixes & kCommanding);
+    howlerCount_ = 0;  // world 8: the Alpha Hounds (and the Alpha) whose howl speeds their pack
+    for (int i = 0; i < kMaxEnemies && howlerCount_ < 8; ++i)
+        if (e_[i].state != EState::Dead && e_[i].state != EState::Arriving && c_->enemies[e_[i].kind].auraOf >= 0) howlers_[howlerCount_++] = i;
     for (int s = 0; s < cfg_.players; ++s)  // move.target "fired-last" (the Glowmoth)
         if (p_[s].state == PState::Standing && p_[s].slots[p_[s].active].firing) lastFired_ = s;
     // linked regeneration (the Rootling): back where it fell unless no partner within reach lived through the wait
@@ -466,6 +481,12 @@ void World::tickEnemy(int i, bool think) {
     }
     if (e.curlWait > 0) --e.curlWait;
     if (e.curl > 0) --e.curl;  // curled (Def::Curl): Stunned meanwhile (still, the `special` clip); shots come back
+    if (d.revealDist > 0) {
+        // a Stalker: out of sight but within revealDist of a hero, while it burns or is shocked, or just after a hit
+        bool seen = e.burnTicks > 0 || e.shockTicks > 0 || tick_ - e.hurtTick <= u32(d.revealTicks);
+        for (int s = 0; s < cfg_.players && !seen; ++s) seen = p_[s].state == PState::Standing && within(p_[s].x, p_[s].y, e.x, e.y, d.revealDist);
+        e.hidden = !seen;
+    }
     // open (a Geode after its rolls; Facet struck by its own beam): when it closes, Facet's pillars all turn anew
     if (e.open > 0 && --e.open == 0 && d.selfShareQ8 > 0) turnPillars(0, true);
     // `clone` (the Mirage): cloneCount copies each cloneEvery that die in one hit and do cloneDamageShare of its damage;
@@ -741,6 +762,14 @@ void World::tickEnemy(int i, bool think) {
                 speed = speed * c_->t.commandQ8 / 256;
                 break;
             }
+    for (int h = 0; h < howlerCount_; ++h) {  // a howl within reach (world 8: the Alpha Hound's)
+        const Enemy& o = e_[howlers_[h]];
+        const EnemyDef& od = c_->enemies[o.kind];
+        if (howlers_[h] != i && od.auraOf == e.kind && o.state != EState::Dead && within(o.x, o.y, e.x, e.y, od.auraEnemyRadius)) {
+            speed = i32(i64(speed) * od.auraEnemySpeedQ8 / 256);
+            break;
+        }
+    }
     u16 dir = toTarget;
     bool move = true;
     switch (d.move) {
@@ -771,6 +800,7 @@ void World::tickEnemy(int i, bool think) {
             break;
         }
         case Move::Flank:  // comes on sideways, sideDegrees off the line to its target (half of them each way), then closes
+        case Move::Pack:   // (a Hound pack: half round one side, half round the other)
             if (dist > kOne * 4) {
                 bool ok = false;
                 const u16 f = flowDir(e.target, e.x, e.y, ok);
@@ -1003,8 +1033,12 @@ void World::enemyAttack(int i) {
                 if (within(p_[s].x, p_[s].y, e.x, e.y, a.range + e.radius + c_->t.heroRadius + kOne / 3)) {
                     const i32 da = angleDiff(e.yaw, atan2A(p_[s].y - e.y, p_[s].x - e.x));
                     if ((da < 0 ? -da : da) < 12000) {
-                        hurtPlayer(s, dmg, e.x, e.y);
+                        // a backstab (the Stalker): from more than 120 degrees off where the hero aims
+                        const i32 back = angleDiff(p_[s].aim, atan2A(e.y - p_[s].y, e.x - p_[s].x));
+                        const bool behind = a.backstab > 0 && (back < 0 ? -back : back) > 21845;
+                        hurtPlayer(s, behind ? i32(i64(a.backstab) * e.damageQ8 / 256) : dmg, e.x, e.y);
                         if (a.status == Status::Frost) frostPlayer(s, a.stacks);
+                        if (a.status == Status::Stagger) staggerPlayer(s, a.stunTicks);
                     }
                 }
             break;
@@ -1062,6 +1096,7 @@ void World::enemyAttack(int i) {
                 p.poolRadius = a.poolRadius, p.poolTicks = a.poolTicks, p.poolDps = i32(i64(a.poolDps) * e.damageQ8 / 256);
                 p.poolTractionQ8 = a.poolTractionQ8, p.inkTicks = a.inkTicks, p.inkQ8 = a.inkQ8;  // the Inker's
                 p.src = i, p.maxPools = a.maxPools;  // the Ladler's
+                p.sprout = a.sprouts, p.shootable = a.shootable;  // the Podmortar's seed
             }
             break;
         }
@@ -1088,6 +1123,25 @@ void World::enemyAttack(int i) {
                 if (within(p_[s].x, p_[s].y, e.x, e.y, a.radius)) hurtPlayer(s, dmg, e.x, e.y);
             if (a.diesAfter) killEnemy(i, -1, 0, 0, false);
             break;
+        case Atk::Grab: {
+            // the Creeper's vine round a hero within reach: held `hold` (no moving) at its damage a second; a dash out of it
+            // or any hit on the Creeper frees them (world.cpp, weapons.cpp)
+            int pick = -1;
+            i64 best = sq64(a.range + e.radius + c_->t.heroRadius) + 1;
+            for (int s = 0; s < cfg_.players; ++s) {
+                const Player& p = p_[s];
+                if (p.state != PState::Standing || p.held > 0 || p.safeTicks > 0) continue;
+                const i64 d2 = dist2(p.x, p.y, e.x, e.y);
+                if (d2 < best) best = d2, pick = s;
+            }
+            if (pick >= 0) {
+                Player& p = p_[pick];
+                p.held = maxv(1, a.hold), p.heldBy = i, p.heldDps = i32(i64(a.dps) * e.damageQ8 / 256);
+                p.vx = p.vy = 0;
+                hurtPlayer(pick, dmg, e.x, e.y);
+            }
+            break;
+        }
         case Atk::Beam: {
             // the Lancer's beam along its locked line: `damage` to every hero within width of it; off a crystal when the
             // row says so (PLACEHOLDER: two bends at most); a wall stops it; a dash (safe ticks) goes through it
@@ -1156,6 +1210,18 @@ bool World::pickSpawn(const BeatDef& b, int kind, i32& x, i32& y, u8& arrival) {
     if (b.shape == Shape::Build || b.shape == Shape::Peak)
         for (int q = 0; q < 4; ++q)
             if (quadEmpty_[q] >= c_->t.emptyQuadTicks && ((b.fromMask >> q) & 1)) forced = q;
+    if (d.risesNearHero)  // the Creeper comes up out of a crack 4 to 7 m from a hero, where the horde is going
+        for (int tries = 0; tries < 16; ++tries) {
+            const int s = dirRng_.range(0, cfg_.players - 1);
+            if (p_[s].state != PState::Standing) continue;
+            const u16 a = u16(dirRng_.next());
+            const i32 r = dirRng_.range(kOne * 4, kOne * 7);
+            const i32 sx = p_[s].x + dirX(a, r), sy = p_[s].y + dirY(a, r);
+            if (sx < -a_->sizeX / 2 + kOne * 2 || sx > a_->sizeX / 2 - kOne * 2 || sy < -a_->sizeY / 2 + kOne * 2 || sy > a_->sizeY / 2 - kOne * 2) continue;
+            if (blocked(sx, sy, d.radius + kOne / 4)) continue;
+            x = sx, y = sy, arrival = 0;
+            return true;
+        }
     for (int tries = 0; tries < 24; ++tries) {
         const int si = dirRng_.range(0, a_->spawnerCount - 1);
         const ArenaDef::Spawner& sp = a_->spawners[si];

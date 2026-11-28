@@ -307,6 +307,13 @@ void World::tickPlayer(int s) {
         }
         speed = p.frozen > 0 ? 0 : i32(i64(speed) * maxv(0, 256 - p.frost * t.frostSlowQ8) / 256);
     }
+    if (p.held > 0) {  // world 8: a Creeper's vine holds the hero where they stand (a dash breaks it), its damage a second
+        --p.held;
+        speed = 0, p.vx = p.vy = 0;
+        if (tick_ % 6 == 0) hurtPlayer(s, p.heldDps / 10, p.x, p.y);
+        if (p.held == 0) p.heldBy = -1;
+    }
+    if (p.stagger > 0) --p.stagger, speed = 0;  // a Riotbot's baton
     // the ground (hazards.cpp): mud slows, ice and oil take longer to get going and to stop
     const HazardDef* ground = groundHazard(p.x, p.y);
     if (ground && ground->kind == u8(Hz::SlowGround)) speed = i32(i64(speed) * ground->valueQ8 / 256);
@@ -331,8 +338,9 @@ void World::tickPlayer(int s) {
         ++p.dashCharges;
         p.dashRecharge = 0;
     }
-    if (edge(p, kDash) && p.dashCharges > 0 && p.dashTicks == 0 && p.frozen == 0) {
+    if (edge(p, kDash) && p.dashCharges > 0 && p.dashTicks == 0 && p.frozen == 0 && p.stagger == 0) {
         --p.dashCharges;
+        p.held = 0, p.heldBy = -1;  // a dash tears out of a Creeper's vine
         const u16 a = ml > 64 ? atan2A(my, mx) : p.aim;
         p.dashTicks = t.dashTicks;
         p.safeTicks = maxv(p.safeTicks, t.dashSafeTicks);
@@ -419,6 +427,13 @@ void World::frostPlayer(int s, i32 stacks) {
     emit({Ev::Frost, u8(s), u8(p.frozen > 0 ? 1 : 0), 0, p.x, p.y, 0, 0, p.frost});
 }
 
+void World::staggerPlayer(int s, i32 ticks) {
+    Player& p = p_[s];
+    if (p.state != PState::Standing || p.safeTicks > 0 || ticks <= 0) return;
+    p.stagger = maxv(p.stagger, ticks);
+    p.vx = p.vy = 0;
+}
+
 void World::hurtPlayer(int s, i32 dmg, i32 fromX, i32 fromY) {
     Player& p = p_[s];
     if (p.state != PState::Standing || p.safeTicks > 0 || dmg <= 0) return;
@@ -460,6 +475,7 @@ void World::hurtPlayer(int s, i32 dmg, i32 fromX, i32 fromY) {
     p.bleed = c_->t.bleedTicks;
     p.reviveProgress = 0;
     p.vx = p.vy = 0;
+    p.held = p.stagger = 0, p.heldBy = -1;
     p.slots[0].firing = p.slots[1].firing = false;
     p.otTicks = 0;
     if (p.claims > 0) {

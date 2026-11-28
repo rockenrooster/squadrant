@@ -356,6 +356,24 @@ elif SHEET == 'a10_props':
         add(n, at=(x, y), yaw=yaw)
     add('hero', 'idle', 0, at=(11.5, -8.0), yaw=0.5, seat=2, weapon='wpn_timecard')
     target, dist = V((0.0, 2.0, 1.0)), 58.0
+elif SHEET == 'a11_fauna':                    # world 8's kinds, the Alpha, Topiary and a vine arm, a hero for size
+    row = [('creeper', 'idle', 0), ('creeper', 'attack', 4), ('stalker', 'run', 3), ('hound', 'run', 2), ('hound_alpha', 'special', 12),
+           ('riotbot', 'run', 5), ('riotbot', 'attack', 6), ('podmortar', 'windup', 20)]
+    for i, (n, c, f) in enumerate(row):
+        add(n, c, f, at=(-12.0 + i * 3.4, 3.5), yaw=0.6)
+    add('hound_alpha', 'run', 4, at=(-10.0, -2.5), yaw=0.6)
+    add('hero', 'idle', 0, at=(-12.0, -2.5), yaw=0.6, seat=1, weapon='wpn_timecard')
+    add('vine_arm', 'windup', 20, at=(-4.0, -3.0), yaw=0.5)
+    add('topiary', 'idle', 0, at=(4.5, -4.0), yaw=0.4)
+    add('topiary', 'special', 60, at=(14.0, -4.0), yaw=0.4)
+    target, dist = V((1.0, 0.0, 1.6)), 40.0
+elif SHEET == 'a11_props':                    # the city's props
+    for i, n in enumerate(('w08_car', 'w08_wreck', 'w08_sign', 'w08_lamp', 'w08_planter', 'w08_hedge', 'w08_bench', 'w08_statue', 'w08_pillar', 'w08_barrier', 'w08_ac')):
+        add(n, at=(-15.0 + (i % 6) * 6.0, 3.0 - (i // 6) * 6.0), yaw=0.4)
+    for i, n in enumerate(('w08_vines', 'w08_crack', 'w08_rubble', 'w08_kiosk', 'w08_stairs')):
+        add(n, at=(-15.0 + i * 7.0, -9.0), yaw=0.3)
+    add('hero', 'idle', 0, at=(17.0, -3.0), yaw=0.5, seat=2, weapon='wpn_timecard')
+    target, dist = V((0.0, -2.0, 1.0)), 44.0
 elif SHEET == 'hero_moves':                   # the hero's legs: run and backpedal side on, the two shuffles face on
     for row, (clip, n, yaw) in enumerate((('run', 20, 0.0), ('back', 20, 0.0), ('strafe_l', 18, -1.5708), ('strafe_r', 18, -1.5708))):
         for k in range(5):

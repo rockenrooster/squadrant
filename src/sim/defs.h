@@ -93,6 +93,11 @@ struct AttackDef {
     i32 dps = 0;                   // an endless beam's damage a second
     i32 sweep = 0;                 // an endless beam's turn (angle units a tick)
     i32 rolls = 0, openTicks = 0, wallStun = 0;  // a roll: after `rolls` charges (or one into a wall) it lies open
+    // world 8
+    i32 backstab = 0;              // a bite from behind (over 120 degrees off the hero's aim) does this instead
+    i32 stunTicks = 0;             // status stagger: the hero can neither move nor fire this long
+    int sprouts = -1;              // a lob's glob grows into this kind where it lands (the Podmortar's Creeper)
+    u8 shootable = 0;              // ... and a hero's shot through it in the air bursts it
 };
 
 struct EnemyDef {
@@ -182,6 +187,14 @@ struct EnemyDef {
     u16 phaseSpitSpread[3];
     i32 pillarTurnEvery[3];             // every pillar turns an eighth this often (0 never)
     i32 selfShareQ8;                    // its own beam on it: this share of its health, then stunTicks open
+    // world 8
+    u8 risesNearHero;                   // a burrower that comes up 4 to 7 m from a hero (the Creeper), not at a spawner
+    i32 revealDist, revealTicks;        // defence invisible: seen within revealDist of a hero, or revealTicks after a hit
+    int auraOf;                         // attack aura on its own: enemies of this kind within auraEnemyRadius run faster
+    i32 auraEnemyRadius, auraEnemySpeedQ8;
+    int hesitateOf;                     // onDeath.hesitate: enemies of this kind within hesitateRadius stand stunned a while
+    i32 hesitateRadius, hesitateTicks;
+    i32 shieldHealth;                   // defence.shieldHealth: its front armour holds until this much has hit it
 };
 
 struct BeatDef {

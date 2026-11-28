@@ -21,7 +21,7 @@ int World::aimTarget(int s, u16 aim, u16 cone, i32 range) const {
     i64 bestD = sq64(range);
     for (int i = 0; i < kMaxEnemies; ++i) {
         const Enemy& e = e_[i];
-        if (e.state == EState::Dead || e.state == EState::Arriving || e.z > kOne * 2 || e.curl > 0) continue;  // not a curled one
+        if (e.state == EState::Dead || e.state == EState::Arriving || e.z > kOne * 2 || e.curl > 0 || e.hidden) continue;  // not a curled or unseen one
         const i64 d2 = dist2(e.x, e.y, p.x, p.y);
         if (d2 >= bestD) continue;
         const i32 da = angleDiff(aim, atan2A(e.y - p.y, e.x - p.x));
@@ -86,7 +86,7 @@ void World::fire(int s, i32) {
     }
     if (w.def < 0) return;
     const WeaponDef& d = c_->weapons[w.def];
-    bool want = (p.in.buttons & kFire) && p.state == PState::Standing && (phase_ == Phase::Fight || phase_ == Phase::Breather);
+    bool want = (p.in.buttons & kFire) && p.state == PState::Standing && (phase_ == Phase::Fight || phase_ == Phase::Breather) && p.stagger == 0;
     if (p.vent > 0) {
         if (--p.vent == 0) w.heat = 0;
         want = false;
@@ -264,8 +264,17 @@ i32 World::damageEnemy(int i, i32 dmg, int seat, Status st, i32 fromX, i32 fromY
     // front armour (the kind's defence, the Armoured affix): blasts go round it, and the weak point; flame or arc too
     // when the kind's defence says so (ignoredBy)
     const bool around = (st == Status::Burn && (d.armourIgnore & 2)) || (st == Status::Shock && (d.armourIgnore & 4));
+    for (int s = 0; s < cfg_.players; ++s)  // a hit on a Creeper frees whoever its vine holds
+        if (p_[s].heldBy == i) p_[s].held = 0, p_[s].heldBy = -1;
     if (!blastDamage && !weak && !opened && !around) {
-        if (d.defence == Def::FrontArmour && aoff <= d.defenceArc / 2) dmg = i32(i64(dmg) * d.defenceTimesQ8 / 256);
+        const bool shield = d.shieldHealth > 0;  // a riot shield: the front armour holds only while it has some left
+        if (d.defence == Def::FrontArmour && aoff <= d.defenceArc / 2 && (!shield || e.shieldHp > 0)) {
+            if (shield) {
+                e.shieldHp -= dmg;
+                if (e.shieldHp <= 0) emit({Ev::Attack, 255, u8(Atk::Shield), u8(e.kind), e.x, e.y, 0, 0, 0, e.yaw, u16(i)});  // it breaks
+            }
+            dmg = i32(i64(dmg) * d.defenceTimesQ8 / 256);
+        }
         if ((e.affixes & kArmoured) && aoff <= c_->t.armouredArc / 2) dmg = i32(i64(dmg) * c_->t.armouredQ8 / 256);
     }
     if (st == Status::Shock && e.bubble > 0) e.bubble = 0, e.bubbleWait = c_->t.shieldedReturnTicks;  // Shock strips a bubble
@@ -312,6 +321,17 @@ i32 World::damageEnemy(int i, i32 dmg, int seat, Status st, i32 fromX, i32 fromY
         e.burnBy = seat;
     } else if (st == Status::Shock && e.shockTicks <= 0) {
         e.shockTicks = c_->t.shockStun;
+        // world 8: a flooded street carries it: everything else standing in the water within 6 m is shocked too
+        const HazardDef* g = e.z == 0 ? groundHazard(e.x, e.y) : nullptr;
+        if (g && (g->flags & 16))
+            for (int j = 0; j < kMaxEnemies; ++j) {
+                Enemy& o = e_[j];
+                if (j == i || o.state == EState::Dead || o.state == EState::Arriving || o.z != 0 || o.shockTicks > 0 || !within(o.x, o.y, e.x, e.y, kOne * 6))
+                    continue;
+                if (groundHazard(o.x, o.y) != g) continue;
+                o.shockTicks = c_->t.shockStun;
+                emit({Ev::Bolt, u8(seat < 0 ? 255 : seat), 0, 0, e.x, e.y, o.x, o.y});
+            }
     }
     emit({Ev::Hit, u8(seat < 0 ? 255 : seat), u8((crit ? 1 : 0) | (aoff <= d.defenceArc / 2 && d.defence == Def::FrontArmour ? 2 : 0)),
           u8(e.kind), e.x, e.y, 0, 0, dmg, from, u16(i)});
@@ -338,6 +358,11 @@ void World::tickProjectiles() {
             // traction); an ink glob covers part of the screen of a hero it hits
             if (--p.ticks > 0) continue;
             p.alive = false;
+            if (p.sprout >= 0) {  // the Podmortar's seed: a Creeper comes up where it lands
+                i32 sx = p.x, sy = p.y;
+                pushOut(sx, sy, c_->enemies[p.sprout].radius);
+                spawnEnemy(p.sprout, sx, sy, 0, false, 0);
+            }
             for (int s = 0; s < cfg_.players; ++s)
                 if (within(p_[s].x, p_[s].y, p.x, p.y, p.radius)) {
                     hurtPlayer(s, p.damage, p.x, p.y);
@@ -399,20 +424,24 @@ void World::tickProjectiles() {
             }
         bool done = --p.ticks <= 0 || blocked(p.x, p.y, 0, true);
         if (done && p.ticks > 0) {
-            // into a wall: shard cover takes the shot's damage; at none it breaks (its prop and blocker go) and shatters
+            // into a wall: shard cover or a live car takes the shot's damage (hitProp: at none it breaks or goes up)
             for (int h = 0; h < a_->hazardCount; ++h) {
                 const HazardDef& hz = a_->hazards[h];
-                if (hz.kind != u8(Hz::BreakableWall) || ((hzMask_ >> h) & 1) || !within(p.x, p.y, hz.x, hz.y, hz.a + kOne / 2)) continue;
-                hz_[h].t -= p.damage;
-                if (hz_[h].t <= 0) {
-                    hzMask_ |= 1u << h;
-                    breakBlockerAt(hz.x, hz.y, hz.a + kOne / 4);
-                    emit({Ev::Hazard, u8(p.owner), 0, hz.kind, hz.x, hz.y, 0, 0, hz.a, 0, u16(h)});
-                    if (shatterCount_ < 32) shatter_[shatterCount_++] = {hz.x, hz.y, hz.chain, hz.damage, int(p.owner)};
-                }
+                if ((hz.kind != u8(Hz::BreakableWall) && hz.kind != u8(Hz::ExplodingProp)) || ((hzMask_ >> h) & 1) ||
+                    !within(p.x, p.y, hz.x, hz.y, hz.a + (hz.kind == u8(Hz::ExplodingProp) ? kOne * 2 : kOne / 2)))
+                    continue;
+                hitProp(h, p.damage, p.owner);
                 break;
             }
         }
+        if (!done)  // world 8: a shot through a Podmortar's seed in the air bursts it (and the shot)
+            for (Projectile& q : pr_) {
+                if (!q.alive || !q.shootable || segDist2(ox, oy, p.x, p.y, q.x, q.y) > sq64(p.radius + kOne / 2)) continue;
+                q.alive = false;
+                emit({Ev::Explosion, u8(p.owner), 4, 0, q.x, q.y, 0, 0, kOne / 2});
+                done = true;
+                break;
+            }
         if (!done && p.bounced)  // sent back off a crystal: it hits a hero as well as an enemy
             for (int s = 0; s < cfg_.players && !done; ++s)
                 if (p_[s].state == PState::Standing && segDist2(ox, oy, p.x, p.y, p_[s].x, p_[s].y) <= sq64(c_->t.heroRadius + p.radius)) {

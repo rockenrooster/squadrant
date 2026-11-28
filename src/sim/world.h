@@ -58,6 +58,9 @@ struct Player {
     i32 quietTicks = 0;
     i32 hurtFlash = 0;
     i32 frost = 0, frostTicks = 0, frozen = 0;  // frost stacks, ticks till they melt, ticks frozen in place (a full stack)
+    i32 held = 0, heldDps = 0;    // world 8: held by a Creeper's vine this long (a dash or a hit on it frees), its damage a second
+    int heldBy = -1;
+    i32 stagger = 0;              // staggered (a Riotbot's baton): neither moving nor firing this long
     u8 inLava = 0;                // in molten metal (pushed or carried over a lip): the lips do not hold it till it is out
     u8 buttonsPrev = 0;
     Input in;
@@ -85,6 +88,8 @@ struct Enemy {
     u8 rolls = 0;                 // a roller's charges since it last lay open
     i32 open = 0;                 // ticks it lies open (a Geode after its rolls: openDamageTimes; Facet struck by its beam)
     i32 turnAcc = 0;              // a mirror pillar: damage toward its next turn
+    i32 shieldHp = 0;             // a Riotbot's shield left (front armour until it is gone)
+    u8 hidden = 0;                // a Stalker out of sight (defence invisible)
     i32 scaleQ8 = 256;
     i32 timer = 0;                // the state's ticks left
     int attack = 0;               // which attack the windup is for
@@ -137,6 +142,8 @@ struct Projectile {
     u8 crit = 0, pierce = 0;
     u16 hitMask = 0;              // pierced enemies (low bits of index), so one is hit once
     u8 bounced = 0;               // a hero's shot sent back off a crystal: it can hit heroes too
+    int sprout = -1;              // an enemy's glob that grows into this kind where it lands
+    u8 shootable = 0;             // ... and that a hero's shot bursts in the air
 };
 
 // A beam's path (traceBeam): straight segments, bent at mirror pillars and (when it may) the arena's crystals.
@@ -319,6 +326,10 @@ private:
     void facetBeam(int i, u16 toTarget);     // Facet's endless beams (enemies.cpp)
     void turnPillars(u16 by, bool random);   // every mirror pillar turns `by` (or a random eighth each)
     void breakBlockerAt(i32 x, i32 y, i32 r);  // the blockers within r of (x, y) go (and the flow fields' cells)
+    void hitProp(int h, i32 dmg, int seat);  // shard cover or a live car takes damage; at none it breaks (hazards.cpp)
+    void staggerPlayer(int s, i32 ticks);
+    int howlers_[8] = {};                    // world 8: this tick's enemies whose aura speeds their kind (tickEnemies)
+    int howlerCount_ = 0;
     struct Shatter { i32 x, y, r, dmg; int seat; } shatter_[32];  // shatters waiting for the next tick (a chain ripples)
     int shatterCount_ = 0;
     u64 blockerOff_ = 0;

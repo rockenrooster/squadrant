@@ -69,8 +69,21 @@ void World::initHazards() {
         hz_[i].offset = h.kind == u8(Hz::Vent) ? 0 : cycle * seen[k] / maxv(1, total[k]);
         ++seen[k];
         if (h.phase >= 0 && cycle > 0) hz_[i].offset = ((cycle - h.phase) % cycle + cycle) % cycle;  // phaseSeconds: off at that time
-        if (h.kind == u8(Hz::BreakableWall)) hz_[i].t = maxv(kHp, h.valueQ8 * kHp / 256);  // its health (hp units)
+        if (h.kind == u8(Hz::BreakableWall) || h.kind == u8(Hz::ExplodingProp)) hz_[i].t = maxv(kHp, h.valueQ8 * kHp / 256);  // its health (hp)
     }
+}
+
+void World::hitProp(int h, i32 dmg, int seat) {
+    // shard cover (world 7) or a live car (world 8) takes damage; at none it breaks: its prop and blocker go, and it
+    // shatters or goes up (the next tick: tickEnemies' shatters, which hit the props round it in turn)
+    const HazardDef& hz = a_->hazards[h];
+    if ((hzMask_ >> h) & 1) return;
+    hz_[h].t -= dmg;
+    if (hz_[h].t > 0) return;
+    hzMask_ |= 1u << h;
+    breakBlockerAt(hz.x, hz.y, hz.a + kOne / 4);
+    emit({Ev::Hazard, u8(seat < 0 || seat > 3 ? 255 : seat), 0, hz.kind, hz.x, hz.y, 0, 0, hz.chain, 0, u16(h)});
+    if (shatterCount_ < 32) shatter_[shatterCount_++] = {hz.x, hz.y, hz.chain, hz.damage, seat < 0 || seat > 3 ? -1 : seat};
 }
 
 void World::lightPuffCap(int i, int seat, i32 fuse) {
@@ -107,6 +120,20 @@ void World::tickHazards() {
                 for (int e = 0; e < kMaxEnemies; ++e)
                     if (e_[e].state != EState::Dead && e_[e].state != EState::Arriving && e_[e].z == 0 && within(e_[e].x, e_[e].y, h.x, h.y, h.a))
                         damageEnemy(e, h.damage / 10, -1, Status::None, h.x, h.y, 0, false, true);
+                break;
+            }
+            case Hz::FallingSign: {
+                // a live sign (world 8): on its clock (phaseSeconds) a red disc warnSeconds ahead, then it comes down:
+                // `damage` to heroes under it, the same to enemies. PLACEHOLDER: it comes down again each cycle (no
+                // fallen-sign prop yet)
+                const i32 every = maxv(1, h.every);
+                const i32 at = (fightTicks_ + st.offset) % every;
+                if (h.warn > 0 && at == every - h.warn) telegraph(Telegraph::Disc, h.x, h.y, h.a, h.warn);
+                if (at != 0 || fightTicks_ < h.warn) break;
+                emit({Ev::Hazard, 255, 0, h.kind, h.x, h.y, 0, 0, h.a, 0, u16(i)});
+                for (int s = 0; s < cfg_.players; ++s)
+                    if (within(p_[s].x, p_[s].y, h.x, h.y, h.a + t.heroRadius)) hurtPlayer(s, h.damage, h.x, h.y);
+                blast(h.x, h.y, h.a, h.damage, 0, kOne, -1, false, 0);
                 break;
             }
             case Hz::Gust: {

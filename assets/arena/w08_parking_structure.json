@@ -1,0 +1,1175 @@
+{
+ "_schema": "TECH_SPEC 9.3: an arena. Metres; x right, y away from the camera; the origin is the middle. A blocker with \"low\" stops feet, not shots (water, a trench lip): the game does not read it yet. sites, hazards and weather are for the mission rules and are not packed yet.",
+ "name": "Parking Structure",
+ "world": 8,
+ "size": [
+  64.0,
+  48.0
+ ],
+ "bounds": {
+  "kind": "ellipse",
+  "rx": 25.0,
+  "ry": 18.0
+ },
+ "splat": "w08_parking_structure_splat.png",
+ "ground": [
+  "w08_albedo_%d.png",
+  "w08_nrh_%d.png"
+ ],
+ "gobo": "w08_gobo.png",
+ "pod": {
+  "x": -4.5,
+  "y": -4.5,
+  "yaw": 0.0
+ },
+ "sites": {
+  "beacon": [
+   0.0,
+   0.5
+  ],
+  "nests": [
+   [
+    -16,
+    2
+   ],
+   [
+    16,
+    -1
+   ],
+   [
+    6,
+    12.5
+   ],
+   [
+    -8,
+    -12.5
+   ]
+  ],
+  "crates": [
+   [
+    -8,
+    7.5
+   ],
+   [
+    7,
+    6.5
+   ],
+   [
+    10,
+    -6
+   ],
+   [
+    -8,
+    -5
+   ]
+  ],
+  "haul": [
+   [
+    22,
+    0
+   ],
+   [
+    13,
+    0
+   ],
+   [
+    5,
+    0.5
+   ],
+   [
+    -2,
+    1
+   ]
+  ],
+  "hunt": [
+   [
+    -21,
+    7
+   ],
+   [
+    21,
+    9
+   ],
+   [
+    19,
+    -10
+   ],
+   [
+    -19,
+    -10
+   ]
+  ],
+  "podReturn": [
+   [
+    4,
+    3
+   ],
+   [
+    0,
+    -6
+   ],
+   [
+    -14,
+    0
+   ]
+  ],
+  "lamps": [
+   [
+    -18.0,
+    4.5
+   ],
+   [
+    -4.5,
+    9.0
+   ],
+   [
+    9.0,
+    4.5
+   ],
+   [
+    18.0,
+    -4.5
+   ],
+   [
+    4.5,
+    -9.0
+   ],
+   [
+    -13.5,
+    -9.0
+   ]
+  ],
+  "cars": [
+   [
+    -13.5,
+    5.5
+   ],
+   [
+    4.5,
+    5.0
+   ],
+   [
+    13.5,
+    -5.2
+   ],
+   [
+    -13.5,
+    -5.5
+   ],
+   [
+    13.5,
+    5.6
+   ],
+   [
+    -4.5,
+    11.0
+   ]
+  ],
+  "signs": []
+ },
+ "spawners": [
+  {
+   "kind": "burrow",
+   "x": 21.64,
+   "y": 4.04,
+   "quadrant": "right"
+  },
+  {
+   "kind": "burrow",
+   "x": 15.84,
+   "y": 11.03,
+   "quadrant": "right"
+  },
+  {
+   "kind": "burrow",
+   "x": 5.8,
+   "y": 15.07,
+   "quadrant": "up"
+  },
+  {
+   "kind": "burrow",
+   "x": -5.8,
+   "y": 15.07,
+   "quadrant": "up"
+  },
+  {
+   "kind": "burrow",
+   "x": -15.84,
+   "y": 11.03,
+   "quadrant": "left"
+  },
+  {
+   "kind": "burrow",
+   "x": -21.64,
+   "y": 4.04,
+   "quadrant": "left"
+  },
+  {
+   "kind": "burrow",
+   "x": -21.64,
+   "y": -4.04,
+   "quadrant": "left"
+  },
+  {
+   "kind": "burrow",
+   "x": -15.84,
+   "y": -11.03,
+   "quadrant": "left"
+  },
+  {
+   "kind": "burrow",
+   "x": -5.8,
+   "y": -15.07,
+   "quadrant": "down"
+  },
+  {
+   "kind": "burrow",
+   "x": 5.8,
+   "y": -15.07,
+   "quadrant": "down"
+  },
+  {
+   "kind": "burrow",
+   "x": 15.84,
+   "y": -11.03,
+   "quadrant": "right"
+  },
+  {
+   "kind": "burrow",
+   "x": 21.64,
+   "y": -4.04,
+   "quadrant": "right"
+  },
+  {
+   "kind": "edge",
+   "x": -30.0,
+   "y": 0.0
+  },
+  {
+   "kind": "edge",
+   "x": 30.0,
+   "y": 0.0
+  },
+  {
+   "kind": "edge",
+   "x": 0.0,
+   "y": -22.0
+  },
+  {
+   "kind": "edge",
+   "x": 0.0,
+   "y": 22.0
+  }
+ ],
+ "props": [
+  {
+   "mesh": "w08_pillar",
+   "x": -18.0,
+   "y": -9.0,
+   "yaw": 0.0,
+   "scale": 1.0
+  },
+  {
+   "mesh": "w08_pillar",
+   "x": -18.0,
+   "y": 0.0,
+   "yaw": 0.0,
+   "scale": 1.0
+  },
+  {
+   "mesh": "w08_pillar",
+   "x": -18.0,
+   "y": 9.0,
+   "yaw": 0.0,
+   "scale": 1.0
+  },
+  {
+   "mesh": "w08_pillar",
+   "x": -9.0,
+   "y": -9.0,
+   "yaw": 0.0,
+   "scale": 1.0
+  },
+  {
+   "mesh": "w08_pillar",
+   "x": -9.0,
+   "y": 0.0,
+   "yaw": 0.0,
+   "scale": 1.0
+  },
+  {
+   "mesh": "w08_pillar",
+   "x": -9.0,
+   "y": 9.0,
+   "yaw": 0.0,
+   "scale": 1.0
+  },
+  {
+   "mesh": "w08_pillar",
+   "x": 0.0,
+   "y": -9.0,
+   "yaw": 0.0,
+   "scale": 1.0
+  },
+  {
+   "mesh": "w08_pillar",
+   "x": 0.0,
+   "y": 0.0,
+   "yaw": 0.0,
+   "scale": 1.0
+  },
+  {
+   "mesh": "w08_pillar",
+   "x": 0.0,
+   "y": 9.0,
+   "yaw": 0.0,
+   "scale": 1.0
+  },
+  {
+   "mesh": "w08_pillar",
+   "x": 9.0,
+   "y": -9.0,
+   "yaw": 0.0,
+   "scale": 1.0
+  },
+  {
+   "mesh": "w08_pillar",
+   "x": 9.0,
+   "y": 0.0,
+   "yaw": 0.0,
+   "scale": 1.0
+  },
+  {
+   "mesh": "w08_pillar",
+   "x": 9.0,
+   "y": 9.0,
+   "yaw": 0.0,
+   "scale": 1.0
+  },
+  {
+   "mesh": "w08_pillar",
+   "x": 18.0,
+   "y": -9.0,
+   "yaw": 0.0,
+   "scale": 1.0
+  },
+  {
+   "mesh": "w08_pillar",
+   "x": 18.0,
+   "y": 0.0,
+   "yaw": 0.0,
+   "scale": 1.0
+  },
+  {
+   "mesh": "w08_pillar",
+   "x": 18.0,
+   "y": 9.0,
+   "yaw": 0.0,
+   "scale": 1.0
+  },
+  {
+   "mesh": "w08_car",
+   "x": -13.5,
+   "y": 5.5,
+   "yaw": 1.57,
+   "scale": 1.0
+  },
+  {
+   "mesh": "w08_car",
+   "x": 4.5,
+   "y": 5.0,
+   "yaw": 1.62,
+   "scale": 1.0
+  },
+  {
+   "mesh": "w08_car",
+   "x": 13.5,
+   "y": -5.2,
+   "yaw": 1.52,
+   "scale": 1.0
+  },
+  {
+   "mesh": "w08_car",
+   "x": -13.5,
+   "y": -5.5,
+   "yaw": 1.6,
+   "scale": 1.0
+  },
+  {
+   "mesh": "w08_car",
+   "x": 13.5,
+   "y": 5.6,
+   "yaw": 1.5,
+   "scale": 1.0
+  },
+  {
+   "mesh": "w08_car",
+   "x": -4.5,
+   "y": 11.0,
+   "yaw": 1.57,
+   "scale": 1.0
+  },
+  {
+   "mesh": "w08_wreck",
+   "x": 22.0,
+   "y": 0.0,
+   "yaw": 0.1,
+   "scale": 1.0
+  },
+  {
+   "mesh": "w08_wreck",
+   "x": -22.5,
+   "y": 1.5,
+   "yaw": 3.1,
+   "scale": 1.0
+  },
+  {
+   "mesh": "w08_lamp",
+   "x": -18.0,
+   "y": 4.5,
+   "yaw": 0.0,
+   "scale": 0.8
+  },
+  {
+   "mesh": "w08_lamp",
+   "x": -4.5,
+   "y": 9.0,
+   "yaw": 0.0,
+   "scale": 0.8
+  },
+  {
+   "mesh": "w08_lamp",
+   "x": 9.0,
+   "y": 4.5,
+   "yaw": 0.0,
+   "scale": 0.8
+  },
+  {
+   "mesh": "w08_lamp",
+   "x": 18.0,
+   "y": -4.5,
+   "yaw": 0.0,
+   "scale": 0.8
+  },
+  {
+   "mesh": "w08_lamp",
+   "x": 4.5,
+   "y": -9.0,
+   "yaw": 0.0,
+   "scale": 0.8
+  },
+  {
+   "mesh": "w08_lamp",
+   "x": -13.5,
+   "y": -9.0,
+   "yaw": 0.0,
+   "scale": 0.8
+  },
+  {
+   "mesh": "w08_barrier",
+   "x": 25.14,
+   "y": 14.59,
+   "yaw": 2.52,
+   "scale": 1.11
+  },
+  {
+   "mesh": "w08_barrier",
+   "x": 25.84,
+   "y": 12.09,
+   "yaw": 3.48,
+   "scale": 0.91
+  },
+  {
+   "mesh": "w08_barrier",
+   "x": 9.21,
+   "y": -18.31,
+   "yaw": 2.93,
+   "scale": 1.19
+  },
+  {
+   "mesh": "w08_barrier",
+   "x": -18.83,
+   "y": -16.99,
+   "yaw": 4.48,
+   "scale": 1.04
+  },
+  {
+   "mesh": "w08_barrier",
+   "x": 29.75,
+   "y": -9.24,
+   "yaw": 2.45,
+   "scale": 1.08
+  },
+  {
+   "mesh": "w08_barrier",
+   "x": 30.42,
+   "y": 6.8,
+   "yaw": 5.84,
+   "scale": 1.2
+  },
+  {
+   "mesh": "w08_barrier",
+   "x": 26.6,
+   "y": -8.86,
+   "yaw": 0.21,
+   "scale": 0.99
+  },
+  {
+   "mesh": "w08_barrier",
+   "x": -28.75,
+   "y": -12.23,
+   "yaw": 1.3,
+   "scale": 1.03
+  },
+  {
+   "mesh": "w08_barrier",
+   "x": -22.25,
+   "y": 9.44,
+   "yaw": 4.92,
+   "scale": 0.95
+  },
+  {
+   "mesh": "w08_barrier",
+   "x": -14.22,
+   "y": -21.39,
+   "yaw": 2.73,
+   "scale": 1.0
+  },
+  {
+   "mesh": "w08_rubble",
+   "x": 17.68,
+   "y": 14.16,
+   "yaw": 1.75,
+   "scale": 0.93
+  },
+  {
+   "mesh": "w08_rubble",
+   "x": 12.41,
+   "y": -18.38,
+   "yaw": 5.58,
+   "scale": 0.96
+  },
+  {
+   "mesh": "w08_rubble",
+   "x": 13.07,
+   "y": 19.4,
+   "yaw": 3.08,
+   "scale": 1.26
+  },
+  {
+   "mesh": "w08_rubble",
+   "x": -23.22,
+   "y": -14.66,
+   "yaw": 4.81,
+   "scale": 1.01
+  },
+  {
+   "mesh": "w08_rubble",
+   "x": 20.13,
+   "y": 17.35,
+   "yaw": 2.16,
+   "scale": 0.99
+  },
+  {
+   "mesh": "w08_rubble",
+   "x": -10.37,
+   "y": 21.59,
+   "yaw": 0.13,
+   "scale": 1.15
+  },
+  {
+   "mesh": "w08_vines",
+   "x": -29.62,
+   "y": 2.68,
+   "yaw": 2.42,
+   "scale": 1.28
+  },
+  {
+   "mesh": "w08_vines",
+   "x": -5.74,
+   "y": -22.76,
+   "yaw": 2.79,
+   "scale": 1.09
+  },
+  {
+   "mesh": "w08_vines",
+   "x": -24.22,
+   "y": 9.29,
+   "yaw": 6.26,
+   "scale": 1.11
+  },
+  {
+   "mesh": "w08_vines",
+   "x": -20.66,
+   "y": -22.81,
+   "yaw": 0.82,
+   "scale": 1.03
+  },
+  {
+   "mesh": "w08_vines",
+   "x": 4.61,
+   "y": 21.79,
+   "yaw": 4.68,
+   "scale": 1.27
+  },
+  {
+   "mesh": "w08_vines",
+   "x": -27.73,
+   "y": -16.26,
+   "yaw": 1.88,
+   "scale": 1.29
+  },
+  {
+   "mesh": "w08_vines",
+   "x": 4.0,
+   "y": 18.94,
+   "yaw": 2.44,
+   "scale": 0.88
+  },
+  {
+   "mesh": "w08_vines",
+   "x": 28.69,
+   "y": -5.89,
+   "yaw": 2.67,
+   "scale": 1.17
+  },
+  {
+   "mesh": "w08_vines",
+   "x": -18.07,
+   "y": 18.72,
+   "yaw": 2.11,
+   "scale": 1.25
+  },
+  {
+   "mesh": "w08_vines",
+   "x": -27.61,
+   "y": -15.95,
+   "yaw": 1.87,
+   "scale": 1.13
+  },
+  {
+   "mesh": "w08_vines",
+   "x": -24.26,
+   "y": 4.22,
+   "yaw": 3.65,
+   "scale": 0.75
+  },
+  {
+   "mesh": "w08_vines",
+   "x": -7.1,
+   "y": -17.19,
+   "yaw": 2.82,
+   "scale": 0.77
+  },
+  {
+   "mesh": "w08_vines",
+   "x": -22.64,
+   "y": 11.54,
+   "yaw": 2.8,
+   "scale": 0.82
+  },
+  {
+   "mesh": "w08_vines",
+   "x": -24.53,
+   "y": 8.81,
+   "yaw": 6.06,
+   "scale": 1.06
+  },
+  {
+   "mesh": "w08_vines",
+   "x": -23.81,
+   "y": 13.14,
+   "yaw": 4.11,
+   "scale": 0.82
+  },
+  {
+   "mesh": "w08_vines",
+   "x": -22.91,
+   "y": 16.33,
+   "yaw": 4.41,
+   "scale": 0.91
+  },
+  {
+   "mesh": "w08_crack",
+   "x": 21.64,
+   "y": 4.04,
+   "yaw": 4.48,
+   "scale": 1.0
+  },
+  {
+   "mesh": "w08_crack",
+   "x": 15.84,
+   "y": 11.03,
+   "yaw": 3.98,
+   "scale": 1.0
+  },
+  {
+   "mesh": "w08_crack",
+   "x": 5.8,
+   "y": 15.07,
+   "yaw": 0.69,
+   "scale": 1.0
+  },
+  {
+   "mesh": "w08_crack",
+   "x": -5.8,
+   "y": 15.07,
+   "yaw": 1.27,
+   "scale": 1.0
+  },
+  {
+   "mesh": "w08_crack",
+   "x": -15.84,
+   "y": 11.03,
+   "yaw": 4.54,
+   "scale": 1.0
+  },
+  {
+   "mesh": "w08_crack",
+   "x": -21.64,
+   "y": 4.04,
+   "yaw": 0.76,
+   "scale": 1.0
+  },
+  {
+   "mesh": "w08_crack",
+   "x": -21.64,
+   "y": -4.04,
+   "yaw": 6.26,
+   "scale": 1.0
+  },
+  {
+   "mesh": "w08_crack",
+   "x": -15.84,
+   "y": -11.03,
+   "yaw": 0.03,
+   "scale": 1.0
+  },
+  {
+   "mesh": "w08_crack",
+   "x": -5.8,
+   "y": -15.07,
+   "yaw": 4.14,
+   "scale": 1.0
+  },
+  {
+   "mesh": "w08_crack",
+   "x": 5.8,
+   "y": -15.07,
+   "yaw": 5.85,
+   "scale": 1.0
+  },
+  {
+   "mesh": "w08_crack",
+   "x": 15.84,
+   "y": -11.03,
+   "yaw": 3.79,
+   "scale": 1.0
+  },
+  {
+   "mesh": "w08_crack",
+   "x": 21.64,
+   "y": -4.04,
+   "yaw": 3.46,
+   "scale": 1.0
+  }
+ ],
+ "blockers": [
+  {
+   "kind": "circle",
+   "x": -18,
+   "y": -9,
+   "r": 0.55
+  },
+  {
+   "kind": "circle",
+   "x": -18,
+   "y": 0,
+   "r": 0.55
+  },
+  {
+   "kind": "circle",
+   "x": -18,
+   "y": 9,
+   "r": 0.55
+  },
+  {
+   "kind": "circle",
+   "x": -9,
+   "y": -9,
+   "r": 0.55
+  },
+  {
+   "kind": "circle",
+   "x": -9,
+   "y": 0,
+   "r": 0.55
+  },
+  {
+   "kind": "circle",
+   "x": -9,
+   "y": 9,
+   "r": 0.55
+  },
+  {
+   "kind": "circle",
+   "x": 0,
+   "y": -9,
+   "r": 0.55
+  },
+  {
+   "kind": "circle",
+   "x": 0,
+   "y": 0,
+   "r": 0.55
+  },
+  {
+   "kind": "circle",
+   "x": 0,
+   "y": 9,
+   "r": 0.55
+  },
+  {
+   "kind": "circle",
+   "x": 9,
+   "y": -9,
+   "r": 0.55
+  },
+  {
+   "kind": "circle",
+   "x": 9,
+   "y": 0,
+   "r": 0.55
+  },
+  {
+   "kind": "circle",
+   "x": 9,
+   "y": 9,
+   "r": 0.55
+  },
+  {
+   "kind": "circle",
+   "x": 18,
+   "y": -9,
+   "r": 0.55
+  },
+  {
+   "kind": "circle",
+   "x": 18,
+   "y": 0,
+   "r": 0.55
+  },
+  {
+   "kind": "circle",
+   "x": 18,
+   "y": 9,
+   "r": 0.55
+  },
+  {
+   "kind": "box",
+   "x": -13.5,
+   "y": 5.5,
+   "yaw": 1.571,
+   "w": 4.2,
+   "d": 1.9
+  },
+  {
+   "kind": "box",
+   "x": 4.5,
+   "y": 5.0,
+   "yaw": 1.62,
+   "w": 4.2,
+   "d": 1.9
+  },
+  {
+   "kind": "box",
+   "x": 13.5,
+   "y": -5.2,
+   "yaw": 1.52,
+   "w": 4.2,
+   "d": 1.9
+  },
+  {
+   "kind": "box",
+   "x": -13.5,
+   "y": -5.5,
+   "yaw": 1.6,
+   "w": 4.2,
+   "d": 1.9
+  },
+  {
+   "kind": "box",
+   "x": 13.5,
+   "y": 5.6,
+   "yaw": 1.5,
+   "w": 4.2,
+   "d": 1.9
+  },
+  {
+   "kind": "box",
+   "x": -4.5,
+   "y": 11.0,
+   "yaw": 1.571,
+   "w": 4.2,
+   "d": 1.9
+  },
+  {
+   "kind": "box",
+   "x": 22.0,
+   "y": 0.0,
+   "yaw": 0.1,
+   "w": 4.2,
+   "d": 1.9
+  },
+  {
+   "kind": "box",
+   "x": -22.5,
+   "y": 1.5,
+   "yaw": 3.1,
+   "w": 4.2,
+   "d": 1.9
+  },
+  {
+   "kind": "circle",
+   "x": 25.14,
+   "y": 14.59,
+   "r": 1.11
+  },
+  {
+   "kind": "circle",
+   "x": 25.84,
+   "y": 12.09,
+   "r": 0.91
+  },
+  {
+   "kind": "circle",
+   "x": 9.21,
+   "y": -18.31,
+   "r": 1.19
+  },
+  {
+   "kind": "circle",
+   "x": -18.83,
+   "y": -16.99,
+   "r": 1.04
+  },
+  {
+   "kind": "circle",
+   "x": 29.75,
+   "y": -9.24,
+   "r": 1.08
+  },
+  {
+   "kind": "circle",
+   "x": 30.42,
+   "y": 6.8,
+   "r": 1.2
+  },
+  {
+   "kind": "circle",
+   "x": 26.6,
+   "y": -8.86,
+   "r": 0.99
+  },
+  {
+   "kind": "circle",
+   "x": -28.75,
+   "y": -12.23,
+   "r": 1.03
+  },
+  {
+   "kind": "circle",
+   "x": -22.25,
+   "y": 9.44,
+   "r": 0.95
+  },
+  {
+   "kind": "circle",
+   "x": -14.22,
+   "y": -21.39,
+   "r": 1.0
+  },
+  {
+   "kind": "circle",
+   "x": 17.68,
+   "y": 14.16,
+   "r": 0.93
+  },
+  {
+   "kind": "circle",
+   "x": 12.41,
+   "y": -18.38,
+   "r": 0.96
+  },
+  {
+   "kind": "circle",
+   "x": 13.07,
+   "y": 19.4,
+   "r": 1.26
+  },
+  {
+   "kind": "circle",
+   "x": -23.22,
+   "y": -14.66,
+   "r": 1.01
+  },
+  {
+   "kind": "circle",
+   "x": 20.13,
+   "y": 17.35,
+   "r": 0.99
+  },
+  {
+   "kind": "circle",
+   "x": -10.37,
+   "y": 21.59,
+   "r": 1.15
+  }
+ ],
+ "lights": [
+  {
+   "x": -18.0,
+   "y": 4.5,
+   "z": 3.2,
+   "color": "#D8EEFF",
+   "strength": 4.5,
+   "range": 9.0
+  },
+  {
+   "x": -4.5,
+   "y": 9.0,
+   "z": 3.2,
+   "color": "#D8EEFF",
+   "strength": 4.5,
+   "range": 9.0
+  },
+  {
+   "x": 9.0,
+   "y": 4.5,
+   "z": 3.2,
+   "color": "#D8EEFF",
+   "strength": 4.5,
+   "range": 9.0
+  },
+  {
+   "x": 18.0,
+   "y": -4.5,
+   "z": 3.2,
+   "color": "#D8EEFF",
+   "strength": 4.5,
+   "range": 9.0
+  },
+  {
+   "x": 4.5,
+   "y": -9.0,
+   "z": 3.2,
+   "color": "#D8EEFF",
+   "strength": 4.5,
+   "range": 9.0
+  },
+  {
+   "x": -13.5,
+   "y": -9.0,
+   "z": 3.2,
+   "color": "#D8EEFF",
+   "strength": 4.5,
+   "range": 9.0
+  }
+ ],
+ "hazards": [
+  {
+   "kind": "slow-ground",
+   "where": "splat.flood > 0.5",
+   "speed": 0.8,
+   "conducts": true,
+   "note": "a flooded street (CONTENT 1): 0.8 of the speed, and a shock on anything standing in it jumps to everything else in the same water within 6 m"
+  },
+  {
+   "kind": "dark",
+   "note": "under the deck above: no moon, the heroes carry their lamps (as a cave)"
+  },
+  {
+   "kind": "exploding-prop",
+   "x": -13.5,
+   "y": 5.5,
+   "radius": 1.2,
+   "health": 60,
+   "mesh": "w08_car",
+   "shatter": {
+    "radius": 4.0,
+    "damage": 40
+   },
+   "note": "a car that goes up when it is shot to nothing: its blocker goes, and 40 to everything within 4 m"
+  },
+  {
+   "kind": "exploding-prop",
+   "x": 4.5,
+   "y": 5.0,
+   "radius": 1.2,
+   "health": 60,
+   "mesh": "w08_car",
+   "shatter": {
+    "radius": 4.0,
+    "damage": 40
+   },
+   "note": "a car that goes up when it is shot to nothing: its blocker goes, and 40 to everything within 4 m"
+  },
+  {
+   "kind": "exploding-prop",
+   "x": 13.5,
+   "y": -5.2,
+   "radius": 1.2,
+   "health": 60,
+   "mesh": "w08_car",
+   "shatter": {
+    "radius": 4.0,
+    "damage": 40
+   },
+   "note": "a car that goes up when it is shot to nothing: its blocker goes, and 40 to everything within 4 m"
+  },
+  {
+   "kind": "exploding-prop",
+   "x": -13.5,
+   "y": -5.5,
+   "radius": 1.2,
+   "health": 60,
+   "mesh": "w08_car",
+   "shatter": {
+    "radius": 4.0,
+    "damage": 40
+   },
+   "note": "a car that goes up when it is shot to nothing: its blocker goes, and 40 to everything within 4 m"
+  },
+  {
+   "kind": "exploding-prop",
+   "x": 13.5,
+   "y": 5.6,
+   "radius": 1.2,
+   "health": 60,
+   "mesh": "w08_car",
+   "shatter": {
+    "radius": 4.0,
+    "damage": 40
+   },
+   "note": "a car that goes up when it is shot to nothing: its blocker goes, and 40 to everything within 4 m"
+  },
+  {
+   "kind": "exploding-prop",
+   "x": -4.5,
+   "y": 11.0,
+   "radius": 1.2,
+   "health": 60,
+   "mesh": "w08_car",
+   "shatter": {
+    "radius": 4.0,
+    "damage": 40
+   },
+   "note": "a car that goes up when it is shot to nothing: its blocker goes, and 40 to everything within 4 m"
+  }
+ ],
+ "weather": {
+  "kind": "rain",
+  "density": 1.0,
+  "color": "#9AB4D8"
+ }
+}

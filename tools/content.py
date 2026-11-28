@@ -428,7 +428,8 @@ HAZARD_KINDS = {'slow-ground': 1, 'cloud': 2, 'falling-prop': 3, 'deep-water': 4
                 'low-gravity': 29, 'breakable-wall': 30}
 # a splat map's channels by the names `where` uses (assets/README.md: each world's splat)
 SPLAT_CHANNELS = {'moss': 0, 'mud': 1, 'litter': 2, 'rust': 0, 'oil': 1, 'plate': 2, 'ice': 0, 'concrete': 1, 'grating': 2,
-                  'wet': 3, 'water': 2, 'paint': 1, 'slag': 0, 'walkway': 1, 'lava': 2}  # w4: red mycelium, green glow moss, blue
+                  'wet': 3, 'water': 2, 'paint': 1, 'slag': 0, 'walkway': 1, 'lava': 2,
+                  'paving': 0, 'steel': 1, 'flood': 2}  # w8: red paving, green tram steel, blue flood. w4: red mycelium, green glow moss, blue
 # black water; w5: green paint; w6: red slag, green walkway, blue lava
 
 
@@ -463,7 +464,7 @@ def hazard_entries():
             if h['kind'] == 'cloud' and 'x' not in h:
                 continue  # shootable pods named by mesh: not a place (the code has no shootable props yet)
             flags = (1 if h.get('liftsEnemies') else 0) | (2 if h.get('bendsBullets') else 0) | \
-                (4 if h.get('litBy') == 'burn' else 0) | (8 if h.get('heals') == 'enemies' else 0)
+                (4 if h.get('litBy') == 'burn' else 0) | (8 if h.get('heals') == 'enemies' else 0) | (16 if h.get('conducts') else 0)
             value = h.get('speed', h.get('traction', h.get('dragHeroes', h.get('healPerSecond', h.get('steps', h.get('viewMetres',
                           h.get('pushMetres', h.get('pushLight', h.get('keepsDamageShare', h.get('health', 0))))))))))
             # a gust's heroes' push (m/s) and a breakable wall's shatter ride in `damage`; their bend (degrees) and the
