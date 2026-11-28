@@ -303,24 +303,34 @@ void Game::drawTitle() {
                            L.px(3.5f), seat_[q] * 1.6f);
         }
     }
-    const float bw = L.px(220), bh = L.px(60), gap = L.px(12);
-    const float by = float(L.h) * 0.60f;
+    // PLAY, the row under it, and the bottom line (the notice, the version) under that: a phone held sideways is about
+    // 400 dp tall, so the stack rises from the bottom line when 60% of the height leaves it no room (it overlapped there)
+    const float bw = L.px(220), bh = L.px(60), gap = L.px(12), sh = L.px(52);
+    const float by = minv(float(L.h) * 0.60f, L.bottom() - (bh + gap + sh + L.px(36)));
     if (ui_.button("PLAY", {cx - bw * 0.5f, by, bw, bh}, Ui::kPrimary)) {
         mixer_.post(mixer_.eventIndex("ui_confirm"));
         toScreen(Screen::Board);
     }
+    // the row: QUIT first where there is one (not in a browser), then the four; narrower buttons where the width is short
     const char* row[4] = {"CO-OP", "CREW", "LOCKER", "SETTINGS"};
-    const float sw = L.px(150), sh = L.px(52);
-    const float rx = cx - (4 * sw + 3 * gap) * 0.5f;
+    const bool quitButton = !platform::isWeb();
+    const float qw = quitButton ? L.px(110) + gap : 0.0f;
+    const float room = float(L.w) - L.safe.left - L.safe.right - L.px(32);
+    const float sw = minv(L.px(150), (room - qw - 3 * gap) / 4.0f);
+    float rx = cx - (qw + 4 * sw + 3 * gap) * 0.5f;
+    const float ry = by + bh + gap;
+    if (quitButton) {
+        if (ui_.button("QUIT", {rx, ry, qw - gap, sh})) quit_ = true;
+        rx += qw;
+    }
     for (int i = 0; i < 4; ++i) {
-        if (!ui_.button(row[i], {rx + float(i) * (sw + gap), by + bh + gap, sw, sh})) continue;
+        if (!ui_.button(row[i], {rx + float(i) * (sw + gap), ry, sw, sh})) continue;
         mixer_.post(mixer_.eventIndex("ui_press"));
         if (i == 0) openCoop();
         if (i == 1) crewSel_ = 0, toScreen(Screen::Crew);
         if (i == 2) toScreen(Screen::Locker);
         if (i == 3) settingsFrom_ = Screen::Title, toScreen(Screen::Settings);
     }
-    if (!platform::isWeb() && ui_.button("QUIT", {L.safe.left + L.px(16), L.bottom() - L.px(64), L.px(110), L.px(48)})) quit_ = true;
     // rank and scrap, top left; the version, bottom right; a safety notice
     char line[64], money[24];
     formatThousands(save_.scrap, money, sizeof money);
