@@ -351,6 +351,16 @@ void World::tickPlayer(int s) {
             k = k * 256 / z_[zi].width;
             break;
         }
+    for (int zi = 0; zi < kMaxZones; ++zi) {  // world 3: a lane Permafrost froze, past its red line: a slide (the hero keeps its speed)
+        const Zone& z = z_[zi];
+        if (z.kind != ZoneKind::Lane || z.total - z.ticks < z.health) continue;
+        const i32 dx = p.x - z.x, dy = p.y - z.y;
+        const i32 along = i32((i64(dx) * cosA(z.angle) + i64(dy) * sinA(z.angle)) >> 14);
+        const i32 side = i32((-i64(dx) * sinA(z.angle) + i64(dy) * cosA(z.angle)) >> 14);
+        if (along < 0 || along > z.length || (side < 0 ? -side : side) > z.width / 2) continue;
+        k = k * 24;
+        break;
+    }
     p.vx += (wantX - p.vx) / maxv(1, k);
     p.vy += (wantY - p.vy) / maxv(1, k);
     if (ml > 0 && (wantX == p.vx && wantY == p.vy) == false && length(wantX - p.vx, wantY - p.vy) < 4) p.vx = wantX, p.vy = wantY;

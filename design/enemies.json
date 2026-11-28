@@ -144,11 +144,11 @@
    "sound": {"windup": "maul_windup", "attack": "maul_roar", "step": "maul_step", "death": "death_large"}, "hit": "shell", "gooScale": 4.0, "scrap": 300, "shake": 0.3},
 
   {"id": "permafrost", "name": "Permafrost", "title": "Head of Cold Storage", "world": 3, "mesh": "permafrost", "scale": 1.0, "size": "large", "role": "boss",
-   "health": 1800, "speed": 2.0, "radius": 2.8, "cost": 120, "arrival": ["edge"], "healthBar": true,
+   "health": 3300, "speed": 2.0, "radius": 2.8, "cost": 120, "arrival": ["edge"], "healthBar": true,
    "move": {"verb": "chase", "turnDegreesPerSecond": 70},
    "attacks": [{"verb": "slam", "damage": 22, "radius": 4.5, "windup": 1.1, "cooldown": 4.5, "trigger": 5.0, "telegraph": {"kind": "disc", "radius": 4.5}, "clip": "windup", "releaseClip": "attack"},
                {"verb": "lob", "damage": 18, "range": 22, "windup": 1.0, "cooldown": 6.0, "flightSeconds": 1.2, "telegraph": {"kind": "disc", "radius": 3.5}, "clip": "windup", "releaseClip": "attack"}],
-   "defence": {"verb": "front-armour", "arcDegrees": 200, "damageTimes": 0.5, "note": "its freezer doors; design/bosses.json has a door a quadrant"},
+   "note": "its freezer doors are bosses.json's plates: a door a side, each 12% of its health; the core behind a broken one",
    "sound": {"windup": "maul_windup", "attack": "maul_roar", "step": "maul_step", "death": "explosion_large"}, "hit": "metal", "hitFront": "armour", "gooScale": 5.0, "scrap": 800, "shake": 0.5},
 
   {"id": "sporeling", "name": "Sporeling", "world": 4, "mesh": "sporeling", "scale": 1.0, "scaleJitter": [0.85, 1.25], "size": "small",

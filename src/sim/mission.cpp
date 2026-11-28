@@ -233,6 +233,28 @@ void World::tickBossNodes() {
         }
     }
     if (d.guardKind >= 0) tickChambers();
+    // world 3, Permafrost: every laneEvery it freezes laneCount (by phase) of the arena's lanes (sites.boss.lanes), in turn
+    // from one picked at random: a red line laneWarn long, then a slide laneTicks long (world.cpp)
+    if (d.laneCount[0] > 0 && a_->laneCount > 0 && b.state != EState::Arriving && --b.laneIn <= 0) {
+        b.laneIn = maxv(kTicksPerSecond, d.laneEvery);
+        const int n = minv(d.laneCount[phase], a_->laneCount), first = hzRng_.range(0, a_->laneCount - 1);
+        for (int k = 0; k < n; ++k) {
+            const int l = (first + k) % a_->laneCount;
+            const u16 ang = atan2A(a_->laneY1[l] - a_->laneY0[l], a_->laneX1[l] - a_->laneX0[l]);
+            const i32 len = length(a_->laneX1[l] - a_->laneX0[l], a_->laneY1[l] - a_->laneY0[l]);
+            if (const int zi = addZone(ZoneKind::Telegraph); zi >= 0) {
+                Zone& z = z_[zi];
+                z.tele = Telegraph::Line, z.source = bossIdx_, z.x = a_->laneX0[l], z.y = a_->laneY0[l], z.angle = ang, z.length = len, z.width = d.laneWidth;
+                z.ticks = z.total = maxv(1, d.laneWarn);
+            }
+            if (const int zi = addZone(ZoneKind::Lane); zi >= 0) {
+                Zone& z = z_[zi];
+                z.owner = 255, z.x = a_->laneX0[l], z.y = a_->laneY0[l], z.angle = ang, z.length = len, z.width = d.laneWidth;
+                z.ticks = z.total = maxv(1, d.laneWarn + d.laneTicks), z.health = d.laneWarn;
+            }
+        }
+        emit({Ev::Attack, 255, u8(Atk::Trail), u8(b.kind), b.x, b.y, 0, 0, 0, b.yaw, u16(bossIdx_)});
+    }
     // world 10, the Board: its pods (podKind) at the arena's sites.boss.nodes, once, at the boss's co-op health; its bar is
     // theirs and it is untouchable itself; none left, it is down (killEnemy brings its second stage). (The Mother Cap's node
     // arrays hold the pods' generations and full health: the Board has no nodes.)

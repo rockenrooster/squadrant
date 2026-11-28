@@ -109,6 +109,10 @@ struct Enemy {
     i32 dome = 0, domeWait = 0;   // Legal: its dome's health left; ticks till it is back once broken
     u8 blinkNext = 0;             // the Auditor: its beam fired, it blinks to a new perch when it can
     u8 alone = 0;                 // the Middle Manager: nobody of its own within 14 m to hide behind
+    // world 3, Permafrost: its doors' health (front, right, back, left), the ones down (bits); ticks to its next lanes
+    i32 doorHp[4] = {};
+    u8 doorsDown = 0;
+    i32 laneIn = 0;
     i32 scaleQ8 = 256;
     i32 timer = 0;                // the state's ticks left
     int attack = 0;               // which attack the windup is for
@@ -171,8 +175,10 @@ struct BeamSeg {
     i32 x0, y0, x1, y1;
 };
 
-// Cloud: a hero inside sees `width` (view). A Pool's `length`: 0 a glob, 1 flame (the Cinder's trail), 2 acid (it corrodes)
-enum class ZoneKind : u8 { None, Pool, Telegraph, Grenade, Wall, Strike, Fire, Field, Cloud };
+// Cloud: a hero inside sees `width` (view). A Pool's `length`: 0 a glob, 1 flame (the Cinder's trail), 2 acid (it corrodes).
+// Lane (world 3, Permafrost): a frozen strip from (x, y) along `angle`, `length` by `width`, a slide once `health` ticks of
+// it have gone (its red line first)
+enum class ZoneKind : u8 { None, Pool, Telegraph, Grenade, Wall, Strike, Fire, Field, Cloud, Lane };
 
 struct Zone {
     u16 gen = 0;

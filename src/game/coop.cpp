@@ -331,6 +331,7 @@ int CoopSession::encodeSnapshot(const World& wc, int clientSeat, u8* out, int ca
         // world 10, by kind (the client knows it): Legal's dome (its health against the enemy's, 0 none); a pod open or shut
         if (w.content().enemies[e.kind].domeRadius > 0) o.u8v(u8(e.dome > 0 ? clampv(i32(i64(e.dome) * 64 / maxv(1, e.maxHealth)), 1, 255) : 0));
         if (w.content().enemies[e.kind].litOpen) o.u8v(e.guarded);
+        if (w.content().enemies[e.kind].doorShareQ8 > 0) o.u8v(e.doorsDown);  // world 3: Permafrost's doors down
     }
     // rockets, grenades and globs in flight
     const Projectile* pr = WorldAccess::projectiles(w);
@@ -492,6 +493,7 @@ bool CoopSession::applySnapshot(const u8* d, u32 n, World& w) {
         else e.hatchTotal = e.hatchIn = 0;
         if (w.content().enemies[kind].domeRadius > 0) e.dome = i32(r.u8v());  // (a share, not its health: the view draws it up or down)
         if (w.content().enemies[kind].litOpen) e.guarded = r.u8v() ? 1 : 0;
+        if (w.content().enemies[kind].doorShareQ8 > 0) e.doorsDown = u8(r.u8v() & 15);
         e.speed = w.content().enemies[kind].speed;
         listed[i] = true;
     }

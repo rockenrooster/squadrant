@@ -220,6 +220,13 @@ struct EnemyDef {
     // long she keeps to a chamber by phase, the share of her health that sends her on, her time under the floor between
     int guardKind;
     i32 guardsByPhase[3], stayByPhase[3], leaveShareQ8, underTicks;
+    // world 3, Permafrost (bosses.json plates, arenaRule lanes): a door a side (front, right, back, left of its facing), each
+    // doorShareQ8 of its health; a hit on a standing door takes from it and doorTimesQ8 of it reaches the boss; a door down,
+    // that side hits the core (weakQ8); a door falling, it kneels kneelTicks (the core open all round). Its lanes (the arena's
+    // sites.boss.lanes): laneCount by phase each laneEvery, frozen laneTicks, laneWidth wide, red laneWarn first
+    i32 doorShareQ8, doorTimesQ8, kneelTicks;
+    int laneCount[3];
+    i32 laneEvery, laneTicks, laneWidth, laneWarn;
     // world 10
     int groupOf;                        // arrival.group: the director sends this many at once from one spawner (the Interns)
     u8 flyFlow;                         // move fly, path "flow": round the walls by its target's flow field
@@ -354,6 +361,8 @@ struct ArenaDef {
     int lampCount;
     i32 railX[16], railY[16];   // sites.boss.rail: a loop the Foreman runs
     int railCount;
+    i32 laneX0[8], laneY0[8], laneX1[8], laneY1[8];  // sites.boss.lanes: where Permafrost freezes the floor (world 3)
+    int laneCount;
     const u8* ground;           // 0.5 m cells from the arena's -x,-y corner: 0, or 1 + the hazard covering it (in the pack)
     int groundW, groundH;
 };

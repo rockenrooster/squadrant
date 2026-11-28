@@ -87,10 +87,10 @@
    "bar": {"name": "THE HOARDER", "sub": "SENIOR ASSET MANAGER"}, "pay": {"parts": 3, "scrapTimes": 2.0}, "opens": "Hazard rank on world 2; world 3"},
   {"id": "permafrost", "name": "Permafrost", "title": "Head of Cold Storage", "world": 3, "contract": "3.12", "enemy": "permafrost", "arena": "w03_frozen_lake",
    "what": "An ice colossus behind four freezer doors.",
-   "arenaRule": {"lanes": "sites.boss.lanes", "laneSeconds": 10, "laneWidth": 4.0, "note": "it freezes a lane of the lake into a slide (traction 0, everything on it keeps its speed) for 10 s; the thin ice breaks under it too"},
+   "arenaRule": {"lanes": "sites.boss.lanes", "laneSeconds": 10, "laneWidth": 4.0, "laneEverySeconds": 8.0, "note": "every 8 s it freezes a lane of the lake into a slide (traction 0, everything on it keeps its speed) for 10 s; the thin ice breaks under it too"},
    "plates": {"note": "a door a quadrant (bones plate_f, plate_r, plate_b, plate_l; GAME_DESIGN 3's quadrants round the boss): shots from a quadrant hit its door until the door is gone, then the core",
-              "doors": ["plate_f", "plate_r", "plate_b", "plate_l"], "doorHealthShare": 0.12, "doorDamageTimes": 0.25, "falls": true},
-   "weakPoint": {"when": "a door is gone, from that side; and while it kneels", "what": "the core", "damageTimes": 2.0, "note": "it kneels (clip special) 4 s when a door falls"},
+              "doors": ["plate_f", "plate_r", "plate_b", "plate_l"], "doorHealthShare": 0.2, "doorDamageTimes": 0.25, "falls": true},
+   "weakPoint": {"when": "a door is gone, from that side; and while it kneels", "what": "the core", "damageTimes": 1.25, "kneelSeconds": 4.0, "note": "it kneels (clip special) 4 s when a door falls"},
    "phases": [
     {"name": "Sealed", "belowHealthShare": 1.0,
      "loop": [

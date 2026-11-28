@@ -171,6 +171,9 @@ int World::spawnEnemy(int kind, i32 x, i32 y, u16 affixes, bool elite, u8 arriva
         e.bubble = (affixes & kShielded) ? e.maxHealth * c_->t.shieldedQ8 / 256 : 0;
         e.shieldHp = d.shieldHealth;  // a Riotbot's riot shield
         e.dome = d.domeHealth > 0 ? maxv(kHp, i32(i64(d.domeHealth) * healthScaleQ8() / 256)) : 0;  // Legal's dome
+        if (d.doorShareQ8 > 0)  // Permafrost's four doors, each a share of its health
+            for (i32& dh : e.doorHp) dh = maxv(kHp, i32(i64(e.maxHealth) * d.doorShareQ8 / 256));
+        e.laneIn = d.laneEvery;
         e.hurtTick = tick_;
         e.blinkCd = c_->t.phaseTicks;
         e.addsNextQ8 = d.addsKind >= 0 ? d.addsFromQ8 : 0;

@@ -282,7 +282,25 @@ i32 World::damageEnemy(int i, i32 dmg, int seat, Status st, i32 fromX, i32 fromY
     const u16 from = atan2A(fromY - e.y, fromX - e.x);
     const i32 off = angleDiff(e.yaw, from);
     const i32 aoff = off < 0 ? -off : off;
-    const bool weak = e.state == EState::Stunned && d.weakQ8 != 256;  // a boss's weak point, open while it is stuck
+    // world 3, Permafrost: the side a hit comes from (front, right, back, left of its facing). A door standing there takes
+    // it, and doorTimesQ8 of it reaches the boss; that door gone, the hit finds the core (its weak point). A door falling,
+    // it kneels kneelTicks, the core open all round (Stunned: below)
+    bool core = false;
+    if (d.doorShareQ8 > 0) {
+        const int side = aoff <= 8192 ? 0 : (aoff >= 24576 ? 2 : (off < 0 ? 1 : 3));
+        if ((e.doorsDown >> side) & 1) {
+            core = true;
+        } else if (e.state != EState::Stunned) {
+            e.doorHp[side] -= dmg;
+            if (e.doorHp[side] <= 0) {
+                e.doorsDown = u8(e.doorsDown | (1 << side));
+                e.state = EState::Stunned, e.timer = maxv(1, d.kneelTicks);
+                emit({Ev::Attack, 255, u8(Atk::Shield), u8(e.kind), e.x, e.y, side + 1, 0, 0, e.yaw, u16(i)});  // (x2: the side)
+            }
+            dmg = i32(i64(dmg) * d.doorTimesQ8 / 256);
+        }
+    }
+    const bool weak = (e.state == EState::Stunned && d.weakQ8 != 256) || core;  // a boss's weak point, open while it is stuck
     if (weak) dmg = i32(i64(dmg) * d.weakQ8 / 256);
     const bool opened = e.open > 0 && d.openTimesQ8 > 0;  // a Geode lying open after its rolls: its core
     if (opened) dmg = i32(i64(dmg) * d.openTimesQ8 / 256);

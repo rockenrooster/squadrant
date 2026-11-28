@@ -904,6 +904,12 @@ bool loadContent(const Pack& pack, Content& c) {
                 a.railX[a.railCount] = metres(tunf(0, "arenas.%s.sites.boss.chambers.%d.0", a.id, a.railCount));
                 a.railY[a.railCount] = metres(tunf(0, "arenas.%s.sites.boss.chambers.%d.1", a.id, a.railCount));
             }
+        for (a.laneCount = 0; a.laneCount < 8 && tunHasf("arenas.%s.sites.boss.lanes.%d.3", a.id, a.laneCount); ++a.laneCount) {  // (Permafrost's)
+            a.laneX0[a.laneCount] = metres(tunf(0, "arenas.%s.sites.boss.lanes.%d.0", a.id, a.laneCount));
+            a.laneY0[a.laneCount] = metres(tunf(0, "arenas.%s.sites.boss.lanes.%d.1", a.id, a.laneCount));
+            a.laneX1[a.laneCount] = metres(tunf(0, "arenas.%s.sites.boss.lanes.%d.2", a.id, a.laneCount));
+            a.laneY1[a.laneCount] = metres(tunf(0, "arenas.%s.sites.boss.lanes.%d.3", a.id, a.laneCount));
+        }
         for (a.lampCount = 0; a.lampCount < 8 && tunHasf("arenas.%s.sites.lamps.%d.0", a.id, a.lampCount); ++a.lampCount) {
             a.lampX[a.lampCount] = metres(tunf(0, "arenas.%s.sites.lamps.%d.0", a.id, a.lampCount));
             a.lampY[a.lampCount] = metres(tunf(0, "arenas.%s.sites.lamps.%d.1", a.id, a.lampCount));
@@ -1075,6 +1081,25 @@ bool loadContent(const Pack& pack, Content& c) {
             }
             e.leaveShareQ8 = q8(tunf(0.15f, "bosses.%d.chambers.leaveAfterHealthShare", b));
             e.underTicks = ticks(tunf(2.5f, "bosses.%d.chambers.underSeconds", b));
+        }
+        // world 3, Permafrost: its doors (plates) and the lanes it freezes (arenaRule; each phase's count from its `trail` step)
+        e.doorShareQ8 = q8(tunf(0, "bosses.%d.plates.doorHealthShare", b));
+        e.doorTimesQ8 = q8(tunf(0.25f, "bosses.%d.plates.doorDamageTimes", b));
+        e.kneelTicks = ticks(tunf(4, "bosses.%d.weakPoint.kneelSeconds", b));
+        if (textf("bosses.%d.arenaRule.lanes", b)) {
+            e.laneTicks = ticks(tunf(10, "bosses.%d.arenaRule.laneSeconds", b));
+            e.laneWidth = metres(tunf(4, "bosses.%d.arenaRule.laneWidth", b));
+            e.laneEvery = ticks(tunf(8, "bosses.%d.arenaRule.laneEverySeconds", b));
+            e.laneWarn = ticks(1.2f);
+            for (int p = 0; p < 3; ++p) {
+                e.laneCount[p] = p > 0 ? e.laneCount[p - 1] : 1;
+                for (int s = 0; s < 6; ++s) {
+                    const char* verb = textf("bosses.%d.phases.%d.loop.%d.verb", b, p, s);
+                    if (!verb || std::strcmp(verb, "trail")) continue;
+                    e.laneCount[p] = maxv(1, rnd(tunf(1, "bosses.%d.phases.%d.loop.%d.count", b, p, s)));
+                    e.laneWarn = ticks(tunf(1.2f, "bosses.%d.phases.%d.loop.%d.telegraph.seconds", b, p, s));
+                }
+            }
         }
         // world 10, the Board: its pods at the arena's sites.boss.nodes, its second stage
         if (const char* pk = textf("bosses.%d.pods.kind", b)) e.podKind = enemyIndex(c, pk);

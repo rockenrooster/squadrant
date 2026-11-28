@@ -1025,6 +1025,15 @@ void Game::hazardsFrame() {
                 fx_.glow(c + V3{std::cos(a) * rr * std::cos(up), std::sin(a) * rr * std::cos(up), rr * std::sin(up)}, 0.35f, {0.6f, 0.85f, 1.0f}, 0.2f);
             }
         }
+        if (d.doorShareQ8 > 0 && en.doorsDown) {  // world 3: Permafrost's doors down: the core's cold light through each gap
+            for (int s = 0; s < 4; ++s) {
+                if (!((en.doorsDown >> s) & 1)) continue;
+                const float a = angleRad(en.yaw) + (s == 0 ? 0.0f : s == 1 ? -kPi * 0.5f : s == 2 ? kPi : kPi * 0.5f);
+                const V3 q = simPos(en.x, en.y, 2.0f) + V3{std::cos(a), std::sin(a), 0} * (float(en.radius) / kOne * 0.9f);
+                fx_.light(q, 1.6f, 2.0f, 5.0f, {0.55f, 0.85f, 1.0f}, 0);
+                if (rng_.f01() < 0.3f) fx_.glow(q, 0.9f, {0.6f, 0.9f, 1.0f}, 0.15f);
+            }
+        }
         if (d.litOpen && !en.guarded) {
             fx_.light(simPos(en.x, en.y, 1.5f), 2.0f, 1.5f, 6.0f, {1.0f, 0.8f, 0.35f}, 0);
             fx_.decal("ring", 0, simPos(en.x, en.y, 0.05f), float(en.radius) / kOne * 2.6f, time_ * 2.0f, V3{1.0f, 0.82f, 0.4f} * 2.4f, 0.65f, true);
@@ -1159,6 +1168,15 @@ void Game::drawZones() {
                 fx_.decal("ring", 0, p, r * 2, t, seat_[z.owner] * 2.0f, 0.5f, true);
                 fx_.decal("glow", 0, p, r * 2, 0, seat_[z.owner] * 0.6f, 0.25f, true);
                 break;
+            case ZoneKind::Lane: {  // world 3: a lane Permafrost froze: once past its red line, a sheet of slick ice along it
+                if (z.total - z.ticks < z.health) break;
+                const float a = angleRad(z.angle), len = float(z.length) / kOne, wid = float(z.width) / kOne;
+                const V3 dir{std::cos(a), std::sin(a), 0};
+                const V3 c = simPos(z.x, z.y, 0.05f) + dir * (len * 0.5f);
+                fx_.decalRect("telegraph_line", c, len, wid, a, V3{0.75f, 0.92f, 1.0f} * 1.3f, 0.5f * minv(1.0f, float(z.ticks) / 30.0f), true);
+                if (rng_.f01() < 0.3f) fx_.glow(c + dir * (rng_.range(-0.5f, 0.5f) * len) + V3{0, 0, 0.1f}, 0.5f, {0.8f, 0.95f, 1.0f}, 0.3f);
+                break;
+            }
             case ZoneKind::Cloud:  // a Sporeling's cloud (PLACEHOLDER look: smoke in the fauna's glow)
                 if (rng_.f01() < 0.25f)
                     fx_.smoke(p + V3{rng_.range(-r, r) * 0.6f, rng_.range(-r, r) * 0.6f, 0.6f}, r * 0.6f, 1.2f, V3{0, 0, 0.3f});
