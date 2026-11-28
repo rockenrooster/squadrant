@@ -449,7 +449,13 @@ void Game::viewEvents() {
                         sound(ev_[sPodSlam], at, 0.7f);
                         shake(0.25f, at);
                         break;
-                    case Hz::BreakableWall:  // shard cover broken: it shatters
+                    case Hz::BreakableWall:  // shard cover broken: it shatters; a cocoon (world 9) splits, wet
+                        if (world_ == 8) {
+                            fx_.splash(at + V3{0, 0, 1.0f}, {0.85f, 0.72f, 0.5f}, 1.6f);
+                            fx_.smoke(at + V3{0, 0, 0.8f}, r + 0.6f, 0.8f, {0, 0, 0.4f});
+                            sound(ev_[sShieldBreak], at, 0.6f);
+                            break;
+                        }
                         fx_.sparks(at + V3{0, 0, 0.8f}, 20, {0.75f, 0.6f, 1.0f}, 7.0f);
                         fx_.smoke(at + V3{0, 0, 0.5f}, r, 0.9f, {0, 0, 0.6f});
                         sound(ev_[sShieldBreak], at, 0.9f);
@@ -457,6 +463,19 @@ void Game::viewEvents() {
                         break;
                     case Hz::Gust:  // PLACEHOLDER: the gust's warning is a rush of sand past the squad (hazardsFrame)
                         if (e.flags == 5) sound(ev_[sDash], camTarget_, 0.5f);
+                        break;
+                    case Hz::RhythmDoor:  // a sphincter: it twitches (a ring of flesh-light), shuts with a wet thump
+                        if (e.flags == 5) fx_.decal("ring", 0, at + V3{0, 0, 0.05f}, 3.5f, 0, V3{1.0f, 0.3f, 0.4f} * 2.0f, 0.5f, true);
+                        if (e.flags == 1) {
+                            fx_.smoke(at + V3{0, 0, 0.6f}, 1.2f, 0.6f, {0, 0, 0.3f});
+                            if (length(at - camTarget_) < 18) sound(ev_[sPodSlam], at, 0.35f);
+                        }
+                        break;
+                    case Hz::DropEgg:  // an egg from the roof lands
+                        fx_.splash(at + V3{0, 0, 0.3f}, {0.85f, 0.7f, 0.45f}, r * 1.4f);
+                        fx_.smoke(at + V3{0, 0, 0.3f}, r * 0.6f, 0.6f, {0, 0, 0.4f});
+                        sound(ev_[sPodSlam], at, 0.5f);
+                        shake(0.15f, at);
                         break;
                     default: break;
                 }
@@ -654,7 +673,15 @@ void Game::syncActors(float alpha, float dt) {
         const bool moving = e.state == EState::Moving || e.state == EState::Charging;
         a.speed = moving ? float(e.speed) * 60.0f / kOne * (e.state == EState::Charging ? 3.0f : 1.0f) : 0;
         if (e.flash > 0 && a.flashWait <= 0) a.flash = 1, a.flashWait = 0.12f;  // at most one flash in 0.12 s
-        if (int(e.state) != a.lastState) {
+        if (g_content.enemies[e.kind].hatchKind >= 0 && e.hatchTotal > 0) {  // an Egg Cluster: it beats faster as its clock runs out
+            const float prog = 1.0f - float(e.hatchIn) / float(e.hatchTotal);
+            a.eggPhase += (0.8f + 4.0f * prog) * maxv(dt, 0.0f);
+            const float b = std::pow(maxv(0.0f, std::sin(a.eggPhase * 2.0f * kPi)), 4.0f);
+            a.scale *= 1.0f + (0.04f + 0.1f * prog) * b;
+            if (prog > 0.75f && b > 0.9f && rng_.f01() < 0.2f) fx_.glow(a.pos + V3{0, 0, 0.6f}, 0.5f, faction_, 0.15f);
+        }
+        const int look = int(e.state) + (e.parry > 0 ? 16 : 0);  // (a parry holds its guard: the special clip)
+        if (look != a.lastState) {
             const SceneMesh& m = scene_.meshAt(a.mesh);
             if (e.state == EState::Windup && g_content.enemies[e.kind].cloneCount > 0 && m.clipSpecial >= 0)
                 a.act = (e.affixes & kClone) ? m.clipIdle : m.clipSpecial, a.actTime = 0;  // the Mirage's glint: the real one's
@@ -662,7 +689,8 @@ void Game::syncActors(float alpha, float dt) {
                 a.act = m.clipWindup >= 0 ? m.clipWindup : m.clipAttack, a.actTime = 0;
             else if (e.state == EState::Attacking) a.act = m.clipAttack, a.actTime = 0;
             else if (e.state == EState::Stunned && m.clipSpecial >= 0) a.act = m.clipSpecial, a.actTime = 0;  // stuck: the weak point open
-            a.lastState = int(e.state);
+            if (e.parry > 0 && m.clipSpecial >= 0) a.act = m.clipSpecial, a.actTime = 0;  // blades (claws) up
+            a.lastState = look;
         }
     }
     // the dead whose death came with no event (a restart): gone without parts
@@ -698,6 +726,7 @@ void Game::hazardsFrame() {
     const i32 fight = g_world.contractTicks();
     storm_ = 0;
     bool cave = false, capsChanged = false;
+    u32 doors = 0;
     for (int i = 0; i < ar.hazardCount; ++i) {
         const HazardDef& h = ar.hazards[i];
         const V3 p = simPos(h.x, h.y, 0.06f);
@@ -745,6 +774,17 @@ void Game::hazardsFrame() {
             case Hz::ExplodingProp:
             case Hz::Reflector:  // (a broken crystal, shard cover or a car gone up leaves the props too)
                 capsChanged |= on != (((capsSeen_ >> i) & 1) != 0);
+                break;
+            case Hz::RhythmDoor:  // a sphincter's flesh is there only while it is shut
+                doors |= 1u << i;
+                capsChanged |= !on != (((capsSeen_ >> i) & 1) != 0);
+                break;
+            case Hz::Acid:  // acid: now and then a bubble comes up through it near the squad
+                for (int k = 0; k < 2; ++k) {
+                    const V3 q = camTarget_ + V3{rng_.range(-14.0f, 14.0f), rng_.range(-9.0f, 9.0f), 0};
+                    const HazardDef* g = g_world.groundHazard(i32(q.x * kOne), i32(q.y * kOne));
+                    if (g == &h && rng_.f01() < 0.5f) fx_.glow(q + V3{0, 0, 0.05f}, rng_.range(0.12f, 0.3f), {0.7f, 1.0f, 0.25f}, 0.4f);
+                }
                 break;
             case Hz::Gust:  // PLACEHOLDER look: sand streaming downwind past the camera's spot while it blows
                 if (!on) break;
@@ -840,12 +880,14 @@ void Game::hazardsFrame() {
     if (capsChanged) {
         for (int i = 0; i < ar.hazardCount; ++i) {
             const HazardDef& h = ar.hazards[i];
-            if (h.kind != u8(Hz::ChainExplosive) && h.kind != u8(Hz::BreakableWall) && h.kind != u8(Hz::Reflector) && h.kind != u8(Hz::ExplodingProp)) continue;
+            if (h.kind != u8(Hz::ChainExplosive) && h.kind != u8(Hz::BreakableWall) && h.kind != u8(Hz::Reflector) && h.kind != u8(Hz::ExplodingProp) &&
+                h.kind != u8(Hz::RhythmDoor))
+                continue;
             const float x = float(h.x) / kOne, y = float(h.y) / kOne, tol = h.kind == u8(Hz::ChainExplosive) ? 0.25f : 0.6f;
             for (int k = 0; k < propCount_; ++k) {
                 StaticInst& s = props_[k];
                 if (std::fabs(s.posScale[0] - x) > tol || std::fabs(s.posScale[1] - y) > tol) continue;
-                if ((mask >> i) & 1) s.posScale[3] = 0;
+                if (((mask ^ doors) >> i) & 1) s.posScale[3] = 0;
                 else
                     for (int j = 0; j < arena_.props; ++j) {  // its scale back from the arena
                         const ArenaProp ap = arena_.prop(j);
@@ -853,7 +895,7 @@ void Game::hazardsFrame() {
                     }
             }
         }
-        capsSeen_ = mask;
+        capsSeen_ = mask ^ doors;
         renderer_.setStatic(props_, propMesh_, propCount_);
     }
     // BLACKOUT: the arena's lamps (PLACEHOLDER look: a pulsing ring on an unlit one, the safe circle round a lit one); the
@@ -920,8 +962,12 @@ void Game::drawZones() {
                     if (rng_.f01() < 0.3f) fx_.glow(p + V3{rng_.range(-r, r) * 0.5f, rng_.range(-r, r) * 0.5f, 0.2f}, 0.7f, {1, 0.45f, 0.1f}, 0.35f);
                     break;
                 }
-                fx_.decal("goo", 2, p, r * 2.2f, float(i), faction_ * 0.6f, 0.85f * minv(1.0f, float(z.ticks) / 20.0f), false);
-                fx_.decal("glow", 0, p, r * 2.4f, 0, faction_ * 1.4f, 0.4f * minv(1.0f, float(z.ticks) / 20.0f), true);
+                {
+                    const V3 col = z.length == 2 ? V3{0.62f, 1.0f, 0.18f} : faction_;  // acid (world 9) is lime, a glob the fauna's colour
+                    fx_.decal("goo", 2, p, r * 2.2f, float(i), col * 0.6f, 0.85f * minv(1.0f, float(z.ticks) / 20.0f), false);
+                    fx_.decal("glow", 0, p, r * 2.4f, 0, col * 1.4f, 0.4f * minv(1.0f, float(z.ticks) / 20.0f), true);
+                    if (z.length == 2 && rng_.f01() < 0.08f) fx_.glow(p + V3{rng_.range(-r, r) * 0.6f, rng_.range(-r, r) * 0.6f, 0.05f}, 0.2f, {0.7f, 1.0f, 0.25f}, 0.4f);
+                }
                 break;
             case ZoneKind::Grenade: {
                 const V3 g = simPos(z.x, z.y, 0.3f + float(z.z) / kOne);

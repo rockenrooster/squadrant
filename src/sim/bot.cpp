@@ -71,6 +71,9 @@ Input Bot::think(const World& w) {
         if (!novice && (e.open > 0 || (e.state == EState::Stunned && ed.weakQ8 != 256))) score -= kOne * 10;  // lying open
         if (w.hasBeacon() && within(e.x, e.y, w.beaconX(), w.beaconY(), kOne * 5)) score -= kOne * 5;
         if (ed.move == Move::KeepRange) score -= kOne * 2;
+        if (e.guarded) score += kOne * 30;                         // the Queen-Regent while guarded: her guards first
+        if (!novice && ed.hatchKind >= 0 && e.hatchIn < e.hatchTotal / 2) score -= kOne * 6;  // an egg about to hatch: break it
+        if (!novice && e.parry > 0 && ed.parryOnHit) score += kOne * 8;  // a Bladeguard's blades up: another, for now
         if (score < bestScore && d < range + kOne * 2) bestScore = score, best = i;
     }
     // telegraphs: step out of every red shape (careful and novice; the novice late)
@@ -184,6 +187,24 @@ Input Bot::think(const World& w) {
         fx += (e.x - me.x) / 2;
         fy += (e.y - me.y) / 2;
     }
+    // world 9: acid underfoot (ground that hurts heroes): step round it, out of it the nearest dry way (careful and novice)
+    if (!reckless && (fx || fy)) {
+        auto acid = [&](i32 x, i32 y) {
+            const HazardDef* g = w.groundHazard(x, y);
+            return g && g->kind == u8(Hz::Acid);
+        };
+        const u16 want = atan2A(i32(clampv<i64>(fy, -(1 << 28), 1 << 28)), i32(clampv<i64>(fx, -(1 << 28), 1 << 28)));
+        const bool in = acid(me.x, me.y);
+        const i32 look = in ? kOne * 2 : kOne * 3 / 2;
+        if (in || acid(me.x + dirX(want, look), me.y + dirY(want, look))) {
+            bool found = false;
+            for (int k = 1; k <= 16 && !found; ++k) {
+                const u16 a = u16(want + ((k & 1) ? 1 : -1) * ((k + 1) / 2) * 2048);
+                if (!acid(me.x + dirX(a, look), me.y + dirY(a, look))) fx = dirX(a, kOne * 8), fy = dirY(a, kOne * 8), found = true;
+            }
+            if (!found && !in) fx = fy = 0;
+        }
+    }
     // world 8: held by a Creeper's vine: tear out with a dash, away from it (careful; the novice waits it out)
     if (me.held > 0 && careful && me.dashCharges > 0 && me.heldBy >= 0) {
         const Enemy& c = w.enemy(me.heldBy);
@@ -213,7 +234,9 @@ Input Bot::think(const World& w) {
             const i32 off = angleDiff(e.yaw, atan2A(me.y - e.y, me.x - e.x));
             facing = (off < 0 ? -off : off) <= td.reflectArc / 2;
         }
-        if ((e.curl == 0 && !facing) || novice) in.buttons |= kFire;
+        // a Bladeguard's blades up: bullets glance off and earn the lunge; fire, stop, fire (the novice holds the trigger)
+        const bool blades = e.parry > 0 && td.parryOnHit && held.def >= 0 && ((td.parryDeflects >> u32(c.weapons[held.def].proj)) & 1);
+        if ((e.curl == 0 && !facing && !blades) || novice) in.buttons |= kFire;
     }
     // the heavy for the big ones and the crowds; the gadget into a crowd; Overtime when it pays
     const bool heavyReady = me.slots[1].def >= 0 && me.slots[1].ammo > 0;

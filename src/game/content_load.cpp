@@ -140,6 +140,8 @@ void loadTuning(Tuning& t) {
     t.critTimesQ8 = q8(tun("feel.critTimes"));
     t.scrapPerThreat = rnd(tun("economy.scrapPerThreat"));
     t.overtimeGrowthQ8 = q8(tun("modes.overtimeBudgetGrowth"));
+    t.acidTicks = ticks(tunf(5, "statuses.acid.seconds"));  // a corroded hero (world 9's acid)
+    t.acidQ8 = q8(tunf(1.15f, "statuses.acid.damageTakenTimes"));
     // the affixes P2 uses (design/affixes.json)
     t.armouredArc = angle(tun("affixes.0.frontArcDegrees", 140));
     t.armouredQ8 = q8(tun("affixes.0.damageTimes", 0.5f));
@@ -371,6 +373,9 @@ void loadAttack(const char* base, AttackDef& a) {
     a.shootable = tunf(0, "%s.shootable", base) > 0.5f;
     if (a.verb == Atk::Grab) a.hold = ticks(tunf(2, "%s.holdSeconds", base));
     a.sprouts = textf("%s.sprouts", base) ? -2 : -1;
+    // world 9: a pool that corrodes (the Nurse's spit)
+    const char* ps = textf("%s.pool.status", base);
+    a.poolAcid = ps && !std::strcmp(ps, "acid");
 }
 
 void loadEnemy(int i, EnemyDef& e) {
@@ -558,6 +563,8 @@ void loadEnemy(int i, EnemyDef& e) {
             e.trailTicks = ticks(tunf(2, "%s.seconds", ab));
             e.trailDps = hp(tunf(0, "%s.damagePerSecond", ab));
             e.trailRadius = metres(tunf(1, "%s.width", ab)) / 2;
+            const char* ts = textf("%s.status", ab);
+            e.trailAcid = ts && !std::strcmp(ts, "acid");  // the Reaver's
         }
         if (v == Atk::Split) {
             e.splitInto = rnd(tunf(2, "%s.into", ab));
@@ -589,6 +596,47 @@ void loadEnemy(int i, EnemyDef& e) {
     if (e.defence == Def::LinkedRegen) {
         e.linkTicks = ticks(tunf(3, "enemies.%d.defence.unlessPartnersDieWithinSeconds", i));
         e.linkRange = metres(tunf(10, "enemies.%d.defence.linkMetres", i));
+    }
+    // world 9: a parry that comes on a hit, a hatch, acid where it dies, a flier's crash, a guard and its wards, a pass over
+    // the squad (kinds named by id are found once every kind is loaded: loadContent)
+    if (e.defence == Def::Parry) {
+        const char* when = textf("enemies.%d.defence.when", i);
+        e.parryOnHit = when && !std::strcmp(when, "hit");
+        e.parryAfter = ticks(tunf(0.6f, "enemies.%d.defence.afterSeconds", i));
+        for (int k = 0; k < 8; ++k) {
+            const char* pk = textf("enemies.%d.defence.deflects.%d", i, k);
+            if (!pk) break;
+            e.parryDeflects |= 1u << pick(pk, kProjs, countOf(kProjs), where);
+        }
+        e.parryLungeIfHit = tunf(0, "enemies.%d.defence.then.onlyIfHitWhileParrying", i) > 0.5f;
+    }
+    e.hatchKind = e.guardKind = -1;
+    for (int k = 0; k < e.attackCount; ++k) {
+        if (e.attacks[k].verb == Atk::Hatch) {
+            e.hatchKind = -2;
+            e.hatchCount = maxv(1, rnd(tunf(6, "enemies.%d.attacks.%d.count", i, k)));
+            e.hatchTicks = ticks(tunf(8, "enemies.%d.attacks.%d.seconds", i, k));
+            e.hatchHealthQ8 = q8(tunf(0, "enemies.%d.attacks.%d.healthShare", i, k));
+        }
+        if (e.attacks[k].verb == Atk::Spawn && tunf(0, "enemies.%d.attacks.%d.behind", i, k) > 0.5f) e.broodBehind = 1;
+        if (e.attacks[k].verb == Atk::Spawn) e.broodHealthQ8 = q8(tunf(0, "enemies.%d.attacks.%d.healthShare", i, k));
+    }
+    e.deathPoolRadius = metres(tunf(0, "enemies.%d.onDeath.pool.radius", i));
+    e.deathPoolTicks = ticks(tunf(0, "enemies.%d.onDeath.pool.seconds", i));
+    e.deathPoolDps = hp(tunf(0, "enemies.%d.onDeath.pool.damagePerSecond", i));
+    if (tunHasf("enemies.%d.onDeath.crash.radius", i)) {  // shot down, it falls on heroes and its own alike
+        e.deathBlastRadius = metres(tunf(3, "enemies.%d.onDeath.crash.radius", i));
+        e.deathBlastEnemies = e.deathBlastHeroes = hp(tunf(0, "enemies.%d.onDeath.crash.damage", i));
+    }
+    e.wardKind[0] = e.wardKind[1] = e.wardKind[2] = -1;
+    if (e.move == Move::Guard) {
+        e.guardRadius = metres(tunf(6, "enemies.%d.move.radius", i));
+        for (int k = 0; k < 3; ++k) {
+            const char* w = textf("enemies.%d.move.wards.%d", i, k);
+            if (!w) break;
+            if (!std::strcmp(w, "boss")) e.wardBoss = 1;
+            else e.wardKind[k] = -2;
+        }
     }
 }
 
@@ -818,6 +866,11 @@ bool loadContent(const Pack& pack, Content& c) {
             a.railX[a.railCount] = metres(tunf(0, "arenas.%s.sites.boss.rail.%d.0", a.id, a.railCount));
             a.railY[a.railCount] = metres(tunf(0, "arenas.%s.sites.boss.rail.%d.1", a.id, a.railCount));
         }
+        if (a.railCount == 0)  // the Queen-Regent's chambers ride in the rail arrays: she keeps to them in turn
+            for (; a.railCount < 16 && tunHasf("arenas.%s.sites.boss.chambers.%d.0", a.id, a.railCount); ++a.railCount) {
+                a.railX[a.railCount] = metres(tunf(0, "arenas.%s.sites.boss.chambers.%d.0", a.id, a.railCount));
+                a.railY[a.railCount] = metres(tunf(0, "arenas.%s.sites.boss.chambers.%d.1", a.id, a.railCount));
+            }
         for (a.lampCount = 0; a.lampCount < 8 && tunHasf("arenas.%s.sites.lamps.%d.0", a.id, a.lampCount); ++a.lampCount) {
             a.lampX[a.lampCount] = metres(tunf(0, "arenas.%s.sites.lamps.%d.0", a.id, a.lampCount));
             a.lampY[a.lampCount] = metres(tunf(0, "arenas.%s.sites.lamps.%d.1", a.id, a.lampCount));
@@ -832,7 +885,7 @@ bool loadContent(const Pack& pack, Content& c) {
             const HazardRec r = hv.rec(h);
             a.hazards[a.hazardCount++] = {u8(r.kind), u8(r.flags), metres(r.x), metres(r.y), metres(r.a), metres(r.b), ticks(r.every),
                                           ticks(r.warn), ticks(r.lasts), ticks(r.off), hp(r.damage), q8(r.value), metres(r.chain),
-                                          i8(r.region), r.phase < 0 ? -1 : ticks(r.phase)};
+                                          i8(r.region), r.phase < 0 ? -1 : ticks(r.phase), rnd(r.count), q8(r.share), rnd(r.amount)};
         }
         a.ground = hv.grid, a.groundW = hv.gridW, a.groundH = hv.gridH;
     }
@@ -863,6 +916,10 @@ bool loadContent(const Pack& pack, Content& c) {
             for (int j = 0; j < e.attackCount; ++j)
                 if (e.attacks[j].verb == Atk::Aura && textf("enemies.%d.attacks.%d.of", k, j)) e.auraOf = byId(textf("enemies.%d.attacks.%d.of", k, j));
         if (e.hesitateOf == -2) e.hesitateOf = byId(textf("enemies.%d.onDeath.hesitate.of", k));
+        for (int j = 0; j < e.attackCount && e.hatchKind == -2; ++j)  // world 9's: a hatch's kind, a guard's wards
+            if (e.attacks[j].verb == Atk::Hatch) e.hatchKind = byId(textf("enemies.%d.attacks.%d.kind", k, j));
+        for (int w = 0; w < 3; ++w)
+            if (e.wardKind[w] == -2) e.wardKind[w] = byId(textf("enemies.%d.move.wards.%d", k, w));
         e.broodKind = -1, e.broodCount = e.broodEvery = e.sacs = 0, e.sacShareQ8 = 256;
         for (int j = 0; j < e.attackCount; ++j) {
             if (e.attacks[j].verb != Atk::Spawn) continue;
@@ -874,6 +931,12 @@ bool loadContent(const Pack& pack, Content& c) {
             while (textf("enemies.%d.attacks.%d.sacs.%d", k, j, e.sacs)) ++e.sacs;
             e.sacShareQ8 = q8(tunf(0.2f, "enemies.%d.attacks.%d.sacHealthShare", k, j));
         }
+    }
+    // world 9's hazards drop the world's egg and hold its Skitters (the vocabulary's, not a row's)
+    c.eggKind = c.toothKind = -1;
+    for (int k = 0; k < c.enemyCount; ++k) {
+        if (!std::strcmp(c.enemies[k].id, "egg_cluster")) c.eggKind = k;
+        if (!std::strcmp(c.enemies[k].id, "skitter")) c.toothKind = k;
     }
     // the hit radius a row does not give: the radius on the ground that holds 80% of its model's vertices (the rest pose at
     // the row's scale), never less than the body's. Shots that cross the legs or the tail now hit (the owner, 2026-11-27).
@@ -965,6 +1028,18 @@ bool loadContent(const Pack& pack, Content& c) {
         e.rainRadius = metres(tunf(2.5f, "bosses.%d.arenaRule.sporeRain.radius", b));
         e.rainDamage = hp(tunf(0, "bosses.%d.arenaRule.sporeRain.damage", b));
         e.rainWarn = ticks(tunf(1, "bosses.%d.arenaRule.sporeRain.warnSeconds", b));
+        // the Queen-Regent's chambers: her guards (their number by phase), how long she keeps to one, what sends her on
+        if (const char* gk = textf("bosses.%d.chambers.guards.kind", b)) {
+            e.guardKind = enemyIndex(c, gk);
+            for (int p = 0; p < 3; ++p) {
+                e.guardsByPhase[p] = rnd(tunf(p > 0 ? float(e.guardsByPhase[p - 1]) : tunf(2, "bosses.%d.chambers.guards.count", b),
+                                              "bosses.%d.phases.%d.chambers.guards", b, p));
+                e.stayByPhase[p] = ticks(tunf(p > 0 ? float(e.stayByPhase[p - 1]) / kTicksPerSecond : tunf(26, "bosses.%d.chambers.stayMaxSeconds", b),
+                                              "bosses.%d.phases.%d.chambers.stayMaxSeconds", b, p));
+            }
+            e.leaveShareQ8 = q8(tunf(0.15f, "bosses.%d.chambers.leaveAfterHealthShare", b));
+            e.underTicks = ticks(tunf(2.5f, "bosses.%d.chambers.underSeconds", b));
+        }
     }
     // supervisors' rules: Old Shambles raises every body within reach, not `count`. PLACEHOLDER: at most 8 a time (all 32
     // the ring keeps filled the arena to the director's cap and lost every bake); rule.raiseMax sets it

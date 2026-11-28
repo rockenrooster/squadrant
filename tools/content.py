@@ -429,14 +429,17 @@ HAZARD_KINDS = {'slow-ground': 1, 'cloud': 2, 'falling-prop': 3, 'deep-water': 4
 # a splat map's channels by the names `where` uses (assets/README.md: each world's splat)
 SPLAT_CHANNELS = {'moss': 0, 'mud': 1, 'litter': 2, 'rust': 0, 'oil': 1, 'plate': 2, 'ice': 0, 'concrete': 1, 'grating': 2,
                   'wet': 3, 'water': 2, 'paint': 1, 'slag': 0, 'walkway': 1, 'lava': 2,
-                  'paving': 0, 'steel': 1, 'flood': 2}  # w8: red paving, green tram steel, blue flood. w4: red mycelium, green glow moss, blue
-# black water; w5: green paint; w6: red slag, green walkway, blue lava
+                  'paving': 0, 'steel': 1, 'flood': 2, 'membrane': 0, 'chitin': 1, 'acid': 2}
+# w9: red membrane, green chitin plate, blue acid. w8: red paving, green tram steel, blue flood. w4: red mycelium, green glow
+# moss, blue black water; w5: green paint; w6: red slag, green walkway, blue lava
 
 
 def hazard_entries():
     """hazard/<arena>, from an arena's `hazards` (TECH_SPEC 9.3): "SQHZ", u32 1, record count, grid width, grid height; records
-    {u32 kind (HAZARD_KINDS), u32 flags (1 lifts enemies, 2 bends bullets, 4 lit by burn, 8 heals enemies), f32 x, y, a (radius
-    or width), b (depth), every, warn, lasts (or on), off, damage, value, chain, region, phase (-1 none)}; then the ground grid, one byte a 0.5 m
+    {u32 kind (HAZARD_KINDS), u32 flags (1 lifts enemies, 2 bends bullets, 4 lit by burn, 8 heals enemies, 16 conducts, 32 corrodes,
+    64 heroes only), f32 x, y, a (radius or width), b (depth), every, warn, lasts (or on), off, damage, value, chain, region, phase (-1
+    none), count, share, amount} (version 2: count, share and amount are world 9's: a drop-egg's hatchlings; a cocoon's teeth, the
+    share of cocoons that hold them, the scrap the rest hold); then the ground grid, one byte a 0.5 m
     cell over the arena's rectangle (row 0 at -y): 0, or 1 + the record whose `where` covers it (slow, slick, deep water).
     `where` is "splat.<channel> > t" (the splat map sampled at the cell) or "x|y >|< v" (a region: falling props)."""
     import re
@@ -464,7 +467,7 @@ def hazard_entries():
             if h['kind'] == 'cloud' and 'x' not in h:
                 continue  # shootable pods named by mesh: not a place (the code has no shootable props yet)
             flags = (1 if h.get('liftsEnemies') else 0) | (2 if h.get('bendsBullets') else 0) | \
-                (4 if h.get('litBy') == 'burn' else 0) | (8 if h.get('heals') == 'enemies' else 0) | (16 if h.get('conducts') else 0)
+                (4 if h.get('litBy') == 'burn' else 0) | (8 if h.get('heals') == 'enemies' else 0) | (16 if h.get('conducts') else 0) |                 (32 if h.get('status') == 'acid' else 0) | (64 if h.get('heroesOnly') else 0)
             value = h.get('speed', h.get('traction', h.get('dragHeroes', h.get('healPerSecond', h.get('steps', h.get('viewMetres',
                           h.get('pushMetres', h.get('pushLight', h.get('keepsDamageShare', h.get('health', 0))))))))))
             # a gust's heroes' push (m/s) and a breakable wall's shatter ride in `damage`; their bend (degrees) and the
@@ -480,14 +483,16 @@ def hazard_entries():
             r = re.match(r'\s*([xy])\s*([<>])\s*(-?[0-9.]+)', where)
             if r:  # a region: encoded as axis (1 x, 2 y) times the sign of the test, the bound in `chain`
                 region = (1.0 if r.group(1) == 'x' else 2.0) * (1.0 if r.group(2) == '>' else -1.0)
-            recs += struct.pack('<II13f', kind, flags, float(h.get('x', 0)), float(h.get('y', 0)),
+            holds = h.get('holds', {})
+            recs += struct.pack('<II16f', kind, flags, float(h.get('x', 0)), float(h.get('y', 0)),
                                 float(h.get('radius', h.get('w', 0))), float(h.get('d', 0)),
                                 float(h.get('everySeconds', 0)), float(h.get('warnSeconds', 0)),
                                 float(h.get('lastsSeconds', h.get('onSeconds', h.get('crossesInSeconds', 0)))),
                                 float(h.get('offSeconds', 0)), float(damage), float(value),
                                 float(h.get('chainMetres', h.get('bendDegrees', shatter.get('radius', float(r.group(3)) if r else 0)))),
                                 region,
-                                float(h.get('phaseSeconds', -1)))
+                                float(h.get('phaseSeconds', -1)),
+                                float(h.get('count', holds.get('teeth', 0))), float(holds.get('teethShare', 0)), float(holds.get('scrap', 0)))
             if m:
                 ch = SPLAT_CHANNELS.get(m.group(1))
                 if ch is None:
@@ -506,7 +511,7 @@ def hazard_entries():
                             if ch < pch and px[(py * w + pxx) * pch + ch] > t:
                                 grid[cy * gw + cx] = n + 1
             n += 1
-        out.append(('hazard/' + fn[:-5], b'SQHZ' + struct.pack('<4I', 1, n, gw, gh) + bytes(recs) + bytes(grid)))
+        out.append(('hazard/' + fn[:-5], b'SQHZ' + struct.pack('<4I', 2, n, gw, gh) + bytes(recs) + bytes(grid)))
     return out
 
 

@@ -31,7 +31,7 @@ enum Affix : u16 {
 };
 enum class OvertimeKind : u8 { None, Lockdown, LiveWire, Backdraft, SiteClearance, Triage, Overbuild, DeadAir, BonusRound };
 
-constexpr int kMaxWeapons = 80, kMaxEnemyKinds = 64, kMaxContracts = 130, kMaxWaves = 8, kMaxBeats = 6, kMaxMix = 6;
+constexpr int kMaxWeapons = 80, kMaxEnemyKinds = 96, kMaxContracts = 130, kMaxWaves = 8, kMaxBeats = 6, kMaxMix = 6;
 constexpr int kMaxHeroes = 8, kMaxPowerups = 40, kMaxGadgets = 16, kMaxSuits = 12, kMaxArenas = 64;
 constexpr int kMaxBlockers = 64, kMaxSpawners = 32;
 
@@ -98,6 +98,8 @@ struct AttackDef {
     i32 stunTicks = 0;             // status stagger: the hero can neither move nor fire this long
     int sprouts = -1;              // a lob's glob grows into this kind where it lands (the Podmortar's Creeper)
     u8 shootable = 0;              // ... and a hero's shot through it in the air bursts it
+    // world 9
+    u8 poolAcid = 0;               // its pool corrodes (status acid: the Nurse's spit)
 };
 
 struct EnemyDef {
@@ -195,6 +197,24 @@ struct EnemyDef {
     int hesitateOf;                     // onDeath.hesitate: enemies of this kind within hesitateRadius stand stunned a while
     i32 hesitateRadius, hesitateTicks;
     i32 shieldHealth;                   // defence.shieldHealth: its front armour holds until this much has hit it
+    // world 9
+    u8 parryOnHit;                      // parry when "hit" (the Bladeguard): parryAfter after the first hit its blades come up
+    i32 parryAfter;                     //   for parryTicks; shots of the kinds in parryDeflects (a bit a Proj) glance off meanwhile
+    u32 parryDeflects;
+    u8 parryLungeIfHit;                 //   and it lunges only at one who hit it while they were up
+    int hatchKind;                      // hatch (the Egg Cluster): hatchCount of this kind when hatchTicks run out (-1 none)
+    i32 hatchCount, hatchTicks, hatchHealthQ8;  // ... the hatchlings' share of their kind's health (x256; 0 all of it)
+    u8 trailAcid;                       // its trail corrodes (the Reaver's)
+    i32 deathPoolRadius, deathPoolTicks, deathPoolDps;  // onDeath.pool: acid where it dies
+    u8 broodBehind;                     // spawn behind (the Carrier): it crosses over the squad and drops its brood behind them
+    i32 broodHealthQ8;                  // a brood's share of its kind's health (x256; 0 all of it): larvae, fresh from the egg
+    int wardKind[3];                    // move guard (the Royal Guard): the kinds it keeps to (-1 none); wardBoss: the boss
+    u8 wardBoss;
+    i32 guardRadius;                    //   ... within this of its ward
+    // the Queen-Regent (bosses.json chambers, at the arena's sites.boss.chambers): her guards' kind and number by phase, how
+    // long she keeps to a chamber by phase, the share of her health that sends her on, her time under the floor between
+    int guardKind;
+    i32 guardsByPhase[3], stayByPhase[3], leaveShareQ8, underTicks;
 };
 
 struct BeatDef {
@@ -281,7 +301,8 @@ enum class Hz : u8 {
     Turret, LowGravity, BreakableWall
 };
 struct HazardDef {
-    u8 kind, flags;               // flags: 1 lifts enemies, 2 bends bullets, 4 lit by burn, 8 heals enemies
+    u8 kind, flags;               // flags: 1 lifts enemies, 2 bends bullets, 4 lit by burn, 8 heals enemies, 16 conducts, 32 corrodes,
+                                  // 64 heroes only
     i32 x, y, a, b;               // units: a the radius (or width), b the depth
     i32 every, warn, lasts, off;  // ticks
     i32 damage;                   // kHp
@@ -289,6 +310,7 @@ struct HazardDef {
     i32 chain;                    // units: the chain's reach, or a region's bound
     i8 region;                    // a region (falling props): 1 x, 2 y, negative for "<"
     i32 phase;                    // ticks into `every` it goes off (phaseSeconds); -1: several of a kind take turns
+    i32 count, shareQ8, amount;   // world 9: a drop-egg's hatchlings; a cocoon's teeth, the share that hold them, the others' scrap
 };
 
 struct ArenaDef {
@@ -340,6 +362,7 @@ struct Tuning {
     i32 bossLightsQ8;
     i32 scrapPerThreat;
     i32 overtimeGrowthQ8;  // OVERTIME: the budget's growth a beat, x256
+    i32 acidTicks, acidQ8;  // status acid on a hero (corroded): how long, the damage it takes x256
 };
 
 struct Content {
@@ -360,6 +383,8 @@ struct Content {
     int suitCount = 0;
     ArenaDef arenas[kMaxArenas];
     int arenaCount = 0;
+    // world 9's hazards name kinds the vocabulary fixes: a drop-egg is an Egg Cluster, a cocoon's teeth are Skitters (-1 none)
+    int eggKind = -1, toothKind = -1;
 };
 
 }  // namespace sq::sim

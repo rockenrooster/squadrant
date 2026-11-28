@@ -226,7 +226,7 @@ class Arena:
         """A pocket is ground a small body can stand on with no way to the pod (a corner the rim's blockers close off).
         What is shoved or slides into one cannot be reached, and a contract that needs it dead or off the beacon never
         ends (the bake's 900 s stalls). Each is filled with one more blocker and the world's rim prop."""
-        mesh, mesh_r = {1: ('w01_rock_a', 0.85), 2: ('w02_junk_pile', 2.1), 3: ('w03_drift', 2.4), 4: ('w04_rock', 0.9), 5: ('w05_crate', 1.1), 6: ('w06_slag_small', 1.0), 7: ('w07_slate', 1.2), 8: ('w08_rubble', 1.0)}.get(self.world, ('w01_rock_a', 0.85))
+        mesh, mesh_r = {1: ('w01_rock_a', 0.85), 2: ('w02_junk_pile', 2.1), 3: ('w03_drift', 2.4), 4: ('w04_rock', 0.9), 5: ('w05_crate', 1.1), 6: ('w06_slag_small', 1.0), 7: ('w07_slate', 1.2), 8: ('w08_rubble', 1.0), 9: ('w09_spines', 0.9)}.get(self.world, ('w01_rock_a', 0.85))
         for _ in range(8):
             lab, n, m = self._free(0.3)
             j, i = int(np.clip((self.pod['x'] + 3.5 + self.W / 2) * 2, 0, m - 1)), int(np.clip((self.pod['y'] - 3.5 + self.H / 2) * 2, 0, n - 1))

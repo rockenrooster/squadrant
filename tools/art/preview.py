@@ -81,7 +81,7 @@ def material():
     return m
 
 
-def add(name, clip=None, f=0, at=(0, 0), yaw=0.0, seat=0, weapon=None, lod=0):
+def add(name, clip=None, f=0, at=(0, 0), yaw=0.0, seat=0, weapon=None, lod=0, scale=1.0):
     mesh = load('m', name)
     fr = frame_of(mesh, name, clip, f)
     parts = [(mesh, fr, None)]
@@ -103,7 +103,8 @@ def add(name, clip=None, f=0, at=(0, 0), yaw=0.0, seat=0, weapon=None, lod=0):
                 rel = (grip['pos'][0] + p[0] - piv[0], grip['pos'][1] + p[1] - piv[1], grip['pos'][2] + p[2] - piv[2])
                 r = sq.rotate(q, rel)
                 p = (pos[0] + r[0], pos[1] + r[1], pos[2] + r[2])
-            verts.append((at[0] + cy * p[0] - sy * p[1], at[1] + sy * p[0] + cy * p[1], p[2]))
+            p = (p[0] * scale, p[1] * scale, p[2] * scale)                 # (a prop at its arena scale; at may give a height: a flier)
+            verts.append((at[0] + cy * p[0] - sy * p[1], at[1] + sy * p[0] + cy * p[1], p[2] + (at[2] if len(at) > 2 else 0.0)))
             mt = m['mats'][v[11]]
             c = [lin(v[7]), lin(v[8]), lin(v[9])]
             if mt['flags'] & 1:
@@ -374,6 +375,29 @@ elif SHEET == 'a11_props':                    # the city's props
         add(n, at=(-15.0 + i * 7.0, -9.0), yaw=0.3)
     add('hero', 'idle', 0, at=(17.0, -3.0), yaw=0.5, seat=2, weapon='wpn_timecard')
     target, dist = V((0.0, -2.0, 1.0)), 44.0
+elif SHEET == 'a12_fauna':                    # world 9's kinds (the Carrier at its flying height), a hero for size; the Queen-Regent
+    row = [('bladeguard', 'run', 4), ('bladeguard', 'special', 7), ('bladeguard', 'attack', 5), ('egg_cluster', 'idle', 9), ('reaver', 'run', 3),
+           ('reaver', 'attack', 5)]
+    for i, (n, c, f) in enumerate(row):
+        add(n, c, f, at=(-12.0 + i * 3.6, 4.0), yaw=0.6)
+    add('hero', 'idle', 0, at=(-12.0, -2.5), yaw=0.6, seat=1, weapon='wpn_timecard')
+    add('royal_guard', 'run', 6, at=(-8.0, -2.5), yaw=0.6)
+    add('royal_guard', 'windup', 26, at=(-3.0, -2.5), yaw=0.6)
+    add('carrier', 'idle', 0, at=(3.0, -2.5, 1.8), yaw=0.6)
+    add('queen_regent', 'idle', 0, at=(13.0, -1.0), yaw=0.5)
+    add('queen_regent', 'attack', 6, at=(13.0, -12.0), yaw=0.5)
+    target, dist = V((1.0, -1.0, 1.6)), 46.0
+elif SHEET == 'a12_props':                    # the hive's props
+    for i, n in enumerate(('w09_fold', 'w09_spines', 'w09_eggs', 'w09_mound', 'w09_sac', 'w09_lamp', 'w09_stump', 'w09_cocoon', 'w09_carcass', 'w09_rib', 'w09_bones',
+                           'w09_bed')):
+        add(n, at=(-15.0 + (i % 6) * 6.0, 4.0 - (i // 6) * 6.0), yaw=0.4)
+    for i, (n, s) in enumerate((('w09_pit', 2.0), ('w09_burrow', 1.0), ('w09_plate', 1.0), ('w09_door_s', 1.0), ('w09_wall_s', 1.0), ('w09_ring', 1.0))):
+        add(n, at=(-15.0 + i * 6.0, -9.0), yaw=0.3, scale=s)
+    add('w09_pillar', at=(19.0, 6.0), yaw=0.2)
+    add('w09_wall', at=(4.0, -16.0), yaw=0.0)
+    add('w09_strand', at=(19.0, -3.0), yaw=0.0)
+    add('hero', 'idle', 0, at=(19.0, -9.0), yaw=0.5, seat=2, weapon='wpn_timecard')
+    target, dist = V((2.0, -3.0, 1.0)), 52.0
 elif SHEET == 'hero_moves':                   # the hero's legs: run and backpedal side on, the two shuffles face on
     for row, (clip, n, yaw) in enumerate((('run', 20, 0.0), ('back', 20, 0.0), ('strafe_l', 18, -1.5708), ('strafe_r', 18, -1.5708))):
         for k in range(5):

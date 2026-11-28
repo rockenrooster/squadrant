@@ -267,6 +267,7 @@ private:
     V3 camLead_;
     V3 sunTo_, sunColor_, ambient_, fogColor_, seat_[4], faction_;
     float sunStrength_ = 1, fogDensity_ = 0, goboStrength_ = 0, goboTile_ = 24, rim_ = 0.35f;
+    float pulseSeconds_ = 0, pulseDepth_ = 0;  // world 9's heart: the ambient and the glow overhead beat (look.json ambient.pulse*)
     V2 goboDrift_;
     CompositeParams grade_;
     FxLook fxLook_;

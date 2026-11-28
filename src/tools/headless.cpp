@@ -1,6 +1,6 @@
 // squadrant_headless: the simulation with no window (TECH_SPEC 2, 3.5, 10.3).
 //   squadrant_headless [--pack x.sqpack] --sim bake [--contract 1.1] [--policy careful|novice|reckless] [--seeds 10]
-//                      [--players 1] [--rank 0]
+//                      [--players 1] [--rank 0] [--trace-hurt]   (--trace-hurt: what the heroes' damage came from, a run each)
 //   squadrant_headless --sim determinism      two runs of the same seed must hash the same every 600 ticks
 //   squadrant_headless --sim soak [--minutes 10]   contracts back to back: no allocation, the cap never exceeded
 //   squadrant_headless --sim stress           four reckless bots, the cap raised to 192: the tick's time
@@ -46,9 +46,33 @@ struct Run {
     u64 hash = 0;
 };
 
+bool g_traceHurt = false;
+
+// --trace-hurt: a hero's hurt put down to the enemy within 3 m of where it came from (the nearest), else a pool or trail on
+// the ground there, else the arena's hazards and the rest
+void traceHurt(const World& w, const Event& e, i64* by, int kinds) {
+    int best = -1;
+    i64 bd = sq64(kOne * 3);
+    for (int i = 0; i < kMaxEnemies; ++i) {
+        const Enemy& o = w.enemy(i);
+        if (o.state == EState::Dead) continue;
+        const i64 d2 = dist2(o.x, o.y, e.x2, e.y2);
+        if (d2 <= bd) bd = d2, best = o.kind;
+    }
+    if (best < 0)
+        for (int zi = 0; zi < kMaxZones; ++zi) {
+            const Zone& z = w.zone(zi);
+            if (z.kind == ZoneKind::Pool && within(z.x, z.y, e.x2, e.y2, z.radius + kOne / 2)) best = kinds + (z.length == 2 ? 1 : 0);
+        }
+    if (best < 0) best = kinds + 2;
+    by[best] += e.value;
+}
+
 Run play(const Content& c, int contract, int players, BotPolicy policy, u64 seed, int rank, int maxTicks, int tier, u64* hashes,
          int hashEvery) {
     static World w;
+    i64 hurtBy[kMaxEnemyKinds + 3] = {};
+    int arrived[kMaxEnemyKinds] = {};
     WorldConfig cfg;
     cfg.content = &c;
     cfg.contract = contract;
@@ -83,6 +107,8 @@ Run play(const Content& c, int contract, int players, BotPolicy policy, u64 seed
             const Event& e = w.event(k);
             if (e.type == Ev::HeroDown) ++r.downs;
             if (e.type == Ev::HeroHurt) r.damageTaken += e.value;
+            if (e.type == Ev::HeroHurt && g_traceHurt) traceHurt(w, e, hurtBy, c.enemyCount);
+            if (e.type == Ev::Arrive && e.kind < kMaxEnemyKinds) ++arrived[e.kind];
             if (e.type == Ev::Kill) ++r.kills;
             if (e.type == Ev::Shot) ++r.shots;
             if (e.type == Ev::Hazard) ++r.hazards;
@@ -92,6 +118,17 @@ Run play(const Content& c, int contract, int players, BotPolicy policy, u64 seed
     }
     for (int s = 0; s < players; ++s) r.bledOut += w.player(s).state == PState::BledOut;
     (void)lastHealth;
+    if (g_traceHurt) {
+        std::printf("  hurt %s seed %llu (%d s):", c.contracts[contract].id, (unsigned long long)seed, r.ticks / 60);
+        for (int k = 0; k < c.enemyCount + 3; ++k)
+            if (hurtBy[k] > 0)
+                std::printf(" %s %lld", k < c.enemyCount ? c.enemies[k].id : (k == c.enemyCount ? "pool" : k == c.enemyCount + 1 ? "acid-pool" : "other"),
+                            (long long)(hurtBy[k] / kHp));
+        std::printf("  | came (peak %d):", r.peakAlive);
+        for (int k = 0; k < c.enemyCount; ++k)
+            if (arrived[k] > 0) std::printf(" %s %d", c.enemies[k].id, arrived[k]);
+        std::printf("\n");
+    }
     r.finished = w.phase() == Phase::Done;
     r.beats = w.beatsPlayed();
     r.sweeps = w.sweeps();
@@ -133,6 +170,7 @@ int main(int argc, char** argv) {
     const int rank = std::atoi(arg(argc, argv, "--rank", "0"));
     const int maxTicks = 60 * 60 * 15;
     const char* lv = arg(argc, argv, "--level", "1");
+    for (int k = 1; k < argc; ++k) g_traceHurt |= !std::strcmp(argv[k], "--trace-hurt");
     g_level = !std::strcmp(lv, "auto") ? 0 : std::atoi(lv);
 
     if (!std::strcmp(arg(argc, argv, "--net", ""), "soak")) {

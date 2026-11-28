@@ -232,6 +232,7 @@ void World::tickBossNodes() {
             emit({Ev::Attack, 255, u8(Atk::Slam), u8(b.kind), b.x, b.y, 0, 0, b.radius * 2, b.yaw, u16(bossIdx_)});
         }
     }
+    if (d.guardKind >= 0) tickChambers();
     // arenaRule.sporeRain: a red disc near a hero every everySeconds, then the spores (as the Volatile affix's blast lands)
     if (d.rainEvery > 0 && fightTicks_ % d.rainEvery == 0) {
         const int s = hzRng_.range(0, cfg_.players - 1);
@@ -246,6 +247,62 @@ void World::tickBossNodes() {
         z.dps = i32(i64(d.rainDamage) * b.damageQ8 / 256);
         z.source = -2;
     }
+}
+
+void World::tickChambers() {
+    // the Queen-Regent (bosses.json chambers): she keeps to a chamber of the arena's sites.boss.chambers (in the rail arrays)
+    // with her guards round her; nothing hurts her while one of them lives near her; after stayMax (by phase), or once she
+    // has lost leaveShare of her health there, she goes under the floor to the next chamber round, and her guards come up
+    // there with her (as many as the phase wants, less those still walking to her)
+    Enemy& b = e_[bossIdx_];
+    const EnemyDef& d = c_->enemies[b.kind];
+    const int n = a_->railCount;
+    if (n < 2) return;
+    int phase = 0;
+    for (int k = 0; k < d.phaseCount; ++k)
+        if (i64(b.health) * 256 <= i64(b.maxHealth) * d.phaseBelowQ8[k]) phase = k;
+    int near = 0, alive = 0;
+    const i32 reach = c_->enemies[d.guardKind].guardRadius + kOne * 4;
+    for (const Enemy& o : e_)
+        if (o.state != EState::Dead && o.kind == d.guardKind) ++alive, near += within(o.x, o.y, b.x, b.y, reach);
+    b.guarded = u8(near > 0 && !hopping_);
+    if (b.state == EState::Arriving) return;
+    if (hopping_) {
+        if (b.state == EState::Leaping) return;
+        hopping_ = false;
+        chamberSince_ = -1;
+    }
+    if (chamberSince_ < 0) {  // up in a chamber: her guards come up round her
+        chamberSince_ = fightTicks_, chamberHealth_ = b.health;
+        const int want = d.guardsByPhase[phase] - alive;
+        for (int k = 0; k < want; ++k) {
+            const u16 a = u16(k * 65536 / maxv(1, want) + b.yaw);
+            i32 x = b.x + dirX(a, b.radius + kOne * 2), y = b.y + dirY(a, b.radius + kOne * 2);
+            pushOut(x, y, c_->enemies[d.guardKind].radius);
+            const int j = spawnEnemy(d.guardKind, x, y, 0, false, 0);
+            if (j >= 0) e_[j].ward = bossIdx_;
+        }
+        if (want > 0) b.guarded = 1;
+        emit({Ev::Attack, 255, u8(Atk::Spawn), u8(b.kind), b.x, b.y, 0, 0, b.radius * 2, b.yaw, u16(bossIdx_)});
+        return;
+    }
+    const bool tired = fightTicks_ - chamberSince_ >= d.stayByPhase[phase] ||
+                       i64(chamberHealth_ - b.health) * 256 >= i64(b.maxHealth) * d.leaveShareQ8;
+    if (!tired || b.state != EState::Moving) return;
+    chamber_ = (chamber_ + 1) % n;
+    hopping_ = true;
+    b.state = EState::Leaping;
+    b.tunnel = 1;
+    b.timer = maxv(1, d.underTicks);
+    b.px = b.x, b.py = b.y;
+    b.tx = a_->railX[chamber_], b.ty = a_->railY[chamber_];
+    b.yaw = atan2A(b.ty - b.y, b.tx - b.x);
+    b.guarded = 0;
+    if (const int zi = addZone(ZoneKind::Telegraph); zi >= 0) {
+        Zone& z = z_[zi];
+        z.tele = Telegraph::Disc, z.source = bossIdx_, z.x = b.tx, z.y = b.ty, z.radius = b.radius + kOne, z.ticks = z.total = b.timer;
+    }
+    emit({Ev::TeleStart, 255, u8(Atk::Slam), u8(b.kind), b.x, b.y, b.tx, b.ty, b.timer, b.yaw, u16(bossIdx_)});
 }
 
 void World::tickAffixes(int i) {

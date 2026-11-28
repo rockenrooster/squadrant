@@ -293,7 +293,18 @@ void World::killEnemy(int i, int seat, i32 pushX, i32 pushY, bool lights) {
         for (Enemy& o : e_)
             if (o.state != EState::Dead && o.state != EState::Arriving && o.kind == d.hesitateOf && within(o.x, o.y, x, y, d.hesitateRadius))
                 o.state = EState::Stunned, o.timer = maxv(o.timer, d.hesitateTicks);
-    if (e.affixes & kClone) return;  // a Mirage's copy leaves nothing
+    // world 9: a Reaver bursts into acid where it dies
+    if (d.deathPoolRadius > 0) {
+        const int zi = addZone(ZoneKind::Pool);
+        if (zi >= 0) {
+            Zone& z = z_[zi];
+            z.owner = 255, z.source = -1;
+            z.x = x, z.y = y, z.radius = d.deathPoolRadius, z.ticks = z.total = maxv(1, d.deathPoolTicks);
+            z.dps = i32(i64(d.deathPoolDps) * e.damageQ8 / 256);
+            z.length = 2;
+        }
+    }
+    if ((e.affixes & kClone) || e.noReward) return;  // a Mirage's copy leaves nothing; nor does an egg that hatched
     // scrap: each player's own copy; an elite's is x10
     i32 scrap = d.scrap * (e.elite ? c_->t.eliteScrap : 1);
     if (scrap > 0) giveScrap(-1, scrap, x, y);
@@ -428,6 +439,13 @@ void World::tickEnemy(int i, bool think) {
         return;
     }
     if (d.turnPerDamage > 0) return;  // a mirror pillar stands; only shots turn it (damageEnemy)
+    if (d.hatchKind >= 0) {  // an Egg Cluster's clock (a dropped egg's was set where it fell)
+        if (e.hatchTotal == 0) e.hatchIn = e.hatchTotal = maxv(1, d.hatchTicks), e.hatchCount = d.hatchCount;
+        if (--e.hatchIn <= 0) {
+            hatch(i);
+            return;
+        }
+    }
     if (d.growStages > 0) {  // grow (the Barnacle): stages over growTicks, each its scale and share of the full health
         if (e.age == 0) e.growBase = e.maxHealth, e.growScale = e.scaleQ8;
         const int st = minv(d.growStages - 1, int(i64(e.age) * d.growStages / maxv(1, d.growTicks)));
@@ -440,13 +458,15 @@ void World::tickEnemy(int i, bool think) {
         }
         ++e.age;
     }
-    if (d.trailTicks > 0 && ((tick_ + u32(i)) % 24) == 0 && e.z == 0) {  // the Cinder: flame behind it, heroes only
+    // the Cinder's flame behind it, heroes only; the Reaver's acid (a longer trail, laid less often, never into the zones
+    // the telegraphs need)
+    if (d.trailTicks > 0 && ((tick_ + u32(i)) % (d.trailAcid ? 30 : 24)) == 0 && e.z == 0 && (!d.trailAcid || freeZones() > 32)) {
         const int zi = addZone(ZoneKind::Pool);
         if (zi >= 0) {
             Zone& z = z_[zi];
             z.owner = 255, z.x = e.x, z.y = e.y, z.radius = maxv(d.trailRadius, kOne / 2), z.ticks = z.total = d.trailTicks;
             z.dps = i32(i64(d.trailDps) * e.damageQ8 / 256);
-            z.length = 1;  // a flame, not a glob (the view)
+            z.length = d.trailAcid ? 2 : 1;  // acid, or a flame (the view), not a glob
         }
     }
     if (d.healDps > 0 && e.patient >= 0 && tick_ % 6 == 0) {  // the Fixer: its patient, within reach, mends
@@ -534,6 +554,17 @@ void World::tickEnemy(int i, bool think) {
             b.kind = -1;
         }
         if (n > 0) emit({Ev::Attack, 255, u8(Atk::Spawn), u8(e.kind), e.x, e.y, 0, 0, d.corpseRange, e.yaw, u16(i)});
+    } else if (d.broodKind >= 0 && d.broodEvery > 0 && d.broodBehind) {
+        // the Carrier: when its brood is due it crosses over the squad to 5 m beyond its middle and lets the brood go there
+        // (the pass: Move::Fly; dropBrood)
+        if (e.dartTicks == 0 && ++e.broodIn >= d.broodEvery) {
+            e.broodIn = 0;
+            const u16 over = atan2A(ay_ - e.y, ax_ - e.x);
+            i32 tx = ax_ + dirX(over, kOne * 5), ty = ay_ + dirY(over, kOne * 5);
+            pushOut(tx, ty, kOne, true);
+            e.tx = tx, e.ty = ty;
+            e.dartTicks = length(tx - e.x, ty - e.y) / maxv(1, e.speed * 3) + 45;
+        }
     } else if (d.broodKind >= 0 && d.broodEvery > 0 && ++e.broodIn >= d.broodEvery) {
         // the Frostmother's brood: `count` each `everySeconds`, a third fewer for each sac gone. PLACEHOLDER: a sac goes
         // with each `sacHealthShare` of her health lost, not by shots at the sac bones (no hit boxes on bones yet)
@@ -637,7 +668,7 @@ void World::tickEnemy(int i, bool think) {
             // the arc to the mark; the slam on landing
             const i32 total = maxv(1, d.leapFlight);
             const i32 t = total - e.timer;
-            const bool burrow = d.move == Move::Burrow;
+            const bool burrow = d.move == Move::Burrow || e.tunnel;
             if (burrow) {  // a straight line under the ground, the body out of sight
                 e.x += (e.tx - e.x) / maxv(1, e.timer);
                 e.y += (e.ty - e.y) / maxv(1, e.timer);
@@ -650,6 +681,7 @@ void World::tickEnemy(int i, bool think) {
             if (--e.timer <= 0) {
                 e.z = 0;
                 e.state = EState::Moving;
+                e.tunnel = 0;
                 if (burrow && d.burrowStuck > 0) e.state = EState::Stunned, e.timer = d.burrowStuck;
                 for (int k = 0; k < d.attackCount; ++k)
                     if (d.attacks[k].onLanding || (burrow && d.attacks[k].verb == Atk::Slam)) {
@@ -681,18 +713,25 @@ void World::tickEnemy(int i, bool think) {
     // parry (the Deckcrab, The Harbourmaster): aimed at, its claws come up a while (shots from that hero do a share),
     // then it lunges down that aim
     if (d.parryTicks > 0) {
+        if (e.parryWait > 0 && --e.parryWait == 0) {  // (world 9) the first hit's blades come up
+            e.parry = d.parryTicks, e.parryHit = -1;
+            emit({Ev::Attack, 255, u8(Atk::Reflect), u8(e.kind), e.x, e.y, 0, 0, 0, e.yaw, u16(i)});
+        }
         if (e.parry > 0) {
             const Player& by = p_[clampv(e.parrySeat, 0, cfg_.players - 1)];
             e.yaw = turnToward(e.yaw, atan2A(by.y - e.y, by.x - e.x), d.turn);
             if (--e.parry == 0) {
                 e.parryCd = 2 * kTicksPerSecond;  // PLACEHOLDER: 2 s before it parries again
+                // the lunge: at the hero it parried; the Bladeguard's only at one who hit it while its blades were up
+                const int who = d.parryLungeIfHit ? e.parryHit : e.parrySeat;
                 int k = -1;
                 for (int j = 0; j < d.attackCount; ++j)
                     if (d.attacks[j].verb == Atk::Charge && (k < 0 || d.attacks[j].gate == 1)) k = j;
-                if (k >= 0 && by.state == PState::Standing) {
+                if (k >= 0 && who >= 0 && who < cfg_.players && p_[who].state == PState::Standing) {
+                    const Player& at = p_[who];
                     e.attack = k;
-                    e.yaw = atan2A(by.y - e.y, by.x - e.x);
-                    e.tx = by.x, e.ty = by.y;
+                    e.yaw = atan2A(at.y - e.y, at.x - e.x);
+                    e.tx = at.x, e.ty = at.y;
                     enemyAttack(i);
                 }
             }
@@ -700,7 +739,7 @@ void World::tickEnemy(int i, bool think) {
             return;
         }
         if (e.parryCd > 0) --e.parryCd;
-        else if (e.state == EState::Moving)
+        else if (e.state == EState::Moving && !d.parryOnHit)
             for (int s = 0; s < cfg_.players; ++s) {
                 const Player& p = p_[s];
                 if (p.state != PState::Standing || !within(p.x, p.y, e.x, e.y, kOne * 20)) continue;
@@ -718,7 +757,7 @@ void World::tickEnemy(int i, bool think) {
         for (int k = 0; k < d.attackCount; ++k) {
             const AttackDef& a = d.attacks[k];
             if (a.onLanding || e.cooldown[k] > 0 || a.verb == Atk::Aura || a.verb == Atk::Tether || a.verb == Atk::Spawn) continue;
-            if (a.verb == Atk::Trail || a.verb == Atk::Split || a.verb == Atk::Heal) continue;  // standing rules, not swings
+            if (a.verb == Atk::Trail || a.verb == Atk::Split || a.verb == Atk::Heal || a.verb == Atk::Hatch) continue;  // standing rules, not swings
             if (a.verb == Atk::Reflect || a.verb == Atk::Clone || (a.verb == Atk::Beam && a.endless)) continue;  // world 7's
             if (a.gate == 1 || (a.gate == 2 && !e.widowed) || (a.gate == 3 && e.stage + 1 < d.growStages) || a.gate == 4) continue;
             if (d.move == Move::Dive) continue;  // the Gullwing drops its lobs from its dive
@@ -772,9 +811,62 @@ void World::tickEnemy(int i, bool think) {
     }
     u16 dir = toTarget;
     bool move = true;
-    switch (d.move) {
+    bool guarding = false;
+    if (d.move == Move::Guard) {
+        // the Royal Guard: its ward the boss (wardBoss), else the nearest of its ward kinds within 24 m, else the costliest
+        // other enemy within 12 m; it stands on the line from the ward to the nearest hero, its body in the shots' way, never
+        // further than guardRadius from the ward; a hero inside that, it goes for them. No ward: it walks at you (chase)
+        if (think || e.ward < 0 || e_[e.ward].state == EState::Dead) {
+            e.ward = -1;
+            i64 best = -1;
+            for (int j = 0; j < kMaxEnemies; ++j) {
+                const Enemy& o = e_[j];
+                if (j == i || o.state == EState::Dead || c_->enemies[o.kind].move == Move::Guard) continue;
+                const i64 d2 = dist2(o.x, o.y, e.x, e.y);
+                i64 score = -1;
+                if (d.wardBoss) {
+                    if (o.mark == 2) score = 1;
+                } else {
+                    bool kindOk = false;
+                    for (int w = 0; w < 3; ++w) kindOk |= d.wardKind[w] >= 0 && d.wardKind[w] == o.kind;
+                    if (kindOk && d2 < sq64(kOne * 24)) score = (i64(1) << 50) - d2;
+                    else if (!kindOk && d2 < sq64(kOne * 12)) score = i64(c_->enemies[o.kind].cost2) * (i64(1) << 30) - d2;
+                }
+                if (score > best) best = score, e.ward = j;
+            }
+        }
+        if (e.ward >= 0) {
+            guarding = true;
+            const Enemy& w = e_[e.ward];
+            const i32 wd = length(tp.x - w.x, tp.y - w.y);
+            const u16 out = atan2A(tp.y - w.y, tp.x - w.x);
+            const i32 off = minv(d.guardRadius / 2, maxv(w.radius + e.radius, wd - kOne * 2));
+            i32 gx = w.x + dirX(out, off), gy = w.y + dirY(out, off);
+            if (hasTarget && within(tp.x, tp.y, w.x, w.y, d.guardRadius)) gx = tp.x, gy = tp.y;
+            const i32 gd = length(gx - e.x, gy - e.y);
+            move = gd > e.radius + c_->t.heroRadius;
+            dir = move ? atan2A(gy - e.y, gx - e.x) : toTarget;
+            speed = minv(speed, maxv(1, gd));
+        }
+    }
+    if (!guarding) switch (d.move) {
         case Move::Fly: {  // straight at its target at the row's height (the Lantern, the Glowmoth)
             e.z = d.flyHeight;
+            if (d.broodBehind && e.dartTicks > 0) {  // the Carrier's pass over the squad, fast and straight; its brood falls at the end
+                dir = atan2A(e.ty - e.y, e.tx - e.x);
+                speed = minv(speed * 3, maxv(1, length(e.tx - e.x, e.ty - e.y)));
+                if (--e.dartTicks == 0 || within(e.x, e.y, e.tx, e.ty, kOne)) {
+                    e.dartTicks = 0;
+                    dropBrood(i);
+                }
+                break;
+            }
+            if (d.keepRange > 0) {  // it hangs keepRange off its target, drifting round it
+                if (dist > d.keepRange + kOne * 2) dir = toTarget;
+                else if (dist < d.keepRange - kOne * 2) dir = u16(toTarget + 32768);
+                else dir = u16(toTarget + ((e.gen & 1) ? 16384 : -16384)), speed /= 2;
+                break;
+            }
             if (d.targetMostHurt) {
                 // the Fixer: to the most hurt enemy (its patient), away from any hero within fleeHeroes
                 if (think || e.patient < 0 || e_[e.patient].state == EState::Dead) {
@@ -1003,7 +1095,45 @@ void World::tickEnemy(int i, bool think) {
         e.x += dirX(walk, speed);
         e.y += dirY(walk, speed);
     }
-    pushOut(e.x, e.y, e.radius);
+    pushOut(e.x, e.y, e.radius, e.z > 0);  // a flier crosses what stops only feet (the deep, water, lava)
+}
+
+void World::hatch(int i) {
+    // an Egg Cluster's clock ran out: it bursts and its hatchlings come out round it (never far past the director's cap)
+    Enemy& e = e_[i];
+    const EnemyDef& d = c_->enemies[e.kind];
+    const i32 x = e.x, y = e.y;
+    const int n = e.hatchCount, kind = d.hatchKind;
+    e.noReward = 1;
+    emit({Ev::Attack, 255, u8(Atk::Hatch), u8(e.kind), x, y, 0, 0, e.radius, e.yaw, u16(i)});
+    killEnemy(i, -1, 0, 0, false);
+    const int cap = c_->t.aliveCap[clampv(cfg_.tier, 0, 2)] + 8;
+    for (int k = 0; k < n && alive_ + k < cap; ++k) {
+        const u16 a = u16(k * 65536 / maxv(1, n));
+        i32 sx = x + dirX(a, kOne * 3 / 4), sy = y + dirY(a, kOne * 3 / 4);
+        pushOut(sx, sy, c_->enemies[kind].radius);
+        const int j = spawnEnemy(kind, sx, sy, 0, false, 1);
+        if (j < 0) continue;
+        e_[j].timer = 4;
+        if (d.hatchHealthQ8 > 0) e_[j].health = e_[j].maxHealth = maxv(1, i32(i64(e_[j].maxHealth) * d.hatchHealthQ8 / 256));  // soft, fresh out
+    }
+}
+
+void World::dropBrood(int i) {
+    // a Carrier at the end of its pass: its brood falls round where it is
+    const Enemy& e = e_[i];
+    const EnemyDef& d = c_->enemies[e.kind];
+    const int cap = c_->t.aliveCap[clampv(cfg_.tier, 0, 2)];
+    for (int k = 0; k < d.broodCount && alive_ + k < cap; ++k) {
+        const u16 a = u16(k * 65536 / maxv(1, d.broodCount) + e.yaw);
+        i32 x = e.x + dirX(a, kOne), y = e.y + dirY(a, kOne);
+        pushOut(x, y, c_->enemies[d.broodKind].radius);
+        const int j = spawnEnemy(d.broodKind, x, y, 0, false, 1);
+        if (j < 0) continue;
+        e_[j].timer = 6;
+        if (d.broodHealthQ8 > 0) e_[j].health = e_[j].maxHealth = maxv(1, i32(i64(e_[j].maxHealth) * d.broodHealthQ8 / 256));
+    }
+    emit({Ev::Attack, 255, u8(Atk::Spawn), u8(e.kind), e.x, e.y, 0, 0, kOne, e.yaw, u16(i)});
 }
 
 void World::enemyAttack(int i) {

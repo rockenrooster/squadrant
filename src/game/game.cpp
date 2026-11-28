@@ -141,6 +141,8 @@ void Game::readLook(int world) {
     // sun); a sky of radiance L lights an open floor by pi x L, which is the engine's flat ambient term.
     const float ambientStrength = tun(W("ambient.strength"));  // (one W a statement: it reuses its buffer)
     ambient_ = tunColor(W("ambient.color")) * (ambientStrength * kPi);
+    pulseSeconds_ = tunf(0, "look.worlds.%d.ambient.pulseSeconds", world_);
+    pulseDepth_ = tunf(0, "look.worlds.%d.ambient.pulseDepth", world_);
     fogColor_ = tunColor(W("fog.color"));
     fogDensity_ = tun(W("fog.density"));
     // a cave's lamp on each hero (an arena's `dark` with no clock): look.worlds.N.heroLamp when the planner names it, else
@@ -803,9 +805,18 @@ void Game::render(unsigned fbo, int w, int h) {
     d.fu.camUp = V4(u, 0);
     d.fu.time = V4(std::fmod(time_, 1000.0f), 1, 0, 0);
     d.fu.hdr = V4(1, float(tier_), args_.reduceFlashing ? 1.0f : 0.0f, wetnessAdd_);
-    d.fu.sunDir = V4(sunTo_, sunStrength_);
+    // world 9's heart: a double beat on the fight's clock (the sphincters shut on its first), half as deep with REDUCE FLASHING
+    float beat = 1.0f;
+    if (pulseSeconds_ > 0.05f) {
+        const float secs = screen_ == Screen::Fight ? float(g_world.contractTicks()) / sim::kTicksPerSecond : time_;
+        const float t = std::fmod(secs / pulseSeconds_, 1.0f);
+        const float lub = std::exp(-(t * 14.0f) * (t * 14.0f)) + std::exp(-((1.0f - t) * 14.0f) * ((1.0f - t) * 14.0f)) +
+                          0.6f * std::exp(-((t - 0.22f) * 14.0f) * ((t - 0.22f) * 14.0f));
+        beat = 1.0f + pulseDepth_ * (args_.reduceFlashing ? 0.5f : 1.0f) * (lub - 0.25f);
+    }
+    d.fu.sunDir = V4(sunTo_, sunStrength_ * beat);
     d.fu.sunColor = V4(sunColor_, 0);
-    d.fu.ambient = V4(ambient_, rim_);
+    d.fu.ambient = V4(ambient_ * beat, rim_);
     d.fu.fog = V4(fogColor_, fogDensity_ * (1.0f + 1.5f * storm_ + 5.0f * cloud_));  // a storm: x2.5 (the planner's); a cloud: PLACEHOLDER
     d.fu.gobo = V4(goboDrift_.x * time_, goboDrift_.y * time_, 1.0f / goboTile_, goboStrength_);
     d.fu.arena = V4(-arena_.sizeX * 0.5f, -arena_.sizeY * 0.5f, 1.0f / arena_.sizeX, 1.0f / arena_.sizeY);

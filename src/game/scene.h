@@ -44,6 +44,7 @@ struct Actor {
     // it fades from, the fade, the cycle's phase shared by both, the sector it is in and the legs' facing
     int loco = -1, locoPrev = -1, sector = 0;
     float locoFade = 1, phase = 0, legYaw = 0;
+    float eggPhase = 0;  // an Egg Cluster's beat (the view)
 };
 
 class Scene {

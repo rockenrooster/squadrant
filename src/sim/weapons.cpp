@@ -21,7 +21,7 @@ int World::aimTarget(int s, u16 aim, u16 cone, i32 range) const {
     i64 bestD = sq64(range);
     for (int i = 0; i < kMaxEnemies; ++i) {
         const Enemy& e = e_[i];
-        if (e.state == EState::Dead || e.state == EState::Arriving || e.z > kOne * 2 || e.curl > 0 || e.hidden) continue;  // not a curled or unseen one
+        if (e.state == EState::Dead || e.state == EState::Arriving || e.z > kOne * 2 || e.z < 0 || e.curl > 0 || e.hidden || e.guarded) continue;  // not a curled, unseen or guarded one
         const i64 d2 = dist2(e.x, e.y, p.x, p.y);
         if (d2 >= bestD) continue;
         const i32 da = angleDiff(aim, atan2A(e.y - p.y, e.x - p.x));
@@ -174,7 +174,7 @@ void World::streamCone(int s, const WeaponDef& w, i32 dmg) {
     const Player& p = p_[s];
     for (int i = 0; i < kMaxEnemies; ++i) {
         const Enemy& e = e_[i];
-        if (e.state == EState::Dead || e.state == EState::Arriving || e.z > kOne * 2) continue;
+        if (e.state == EState::Dead || e.state == EState::Arriving || e.z > kOne * 2 || e.z < 0) continue;
         if (!within(e.x, e.y, p.x, p.y, w.range + e.hitRadius)) continue;
         const i32 da = angleDiff(p.aim, atan2A(e.y - p.y, e.x - p.x));
         if ((da < 0 ? -da : da) > w.cone / 2) continue;
@@ -240,7 +240,12 @@ i32 World::damageEnemy(int i, i32 dmg, int seat, Status st, i32 fromX, i32 fromY
     Enemy& e = e_[i];
     if (e.state == EState::Dead || e.state == EState::Arriving || dmg <= 0) return 0;
     const EnemyDef& d = c_->enemies[e.kind];
-    if (e.state == EState::Leaping && d.move == Move::Burrow) return 0;  // under the ground
+    if (e.state == EState::Leaping && (d.move == Move::Burrow || e.tunnel)) return 0;  // under the ground
+    if (e.guarded) {  // the Queen-Regent while a guard of hers lives in her chamber: it glances off
+        e.flash = 2;
+        emit({Ev::Hit, u8(seat < 0 ? 255 : seat), 2, u8(e.kind), e.x, e.y, 0, 0, 0, atan2A(fromY - e.y, fromX - e.x), u16(i)});
+        return 0;
+    }
     if (d.turnPerDamage > 0) {
         // a mirror pillar (Facet's bowl): never hurt; each turnPerDamage on it turns its mirror an eighth, clockwise
         e.turnAcc += dmg;
@@ -260,7 +265,7 @@ i32 World::damageEnemy(int i, i32 dmg, int seat, Status st, i32 fromX, i32 fromY
     if (weak) dmg = i32(i64(dmg) * d.weakQ8 / 256);
     const bool opened = e.open > 0 && d.openTimesQ8 > 0;  // a Geode lying open after its rolls: its core
     if (opened) dmg = i32(i64(dmg) * d.openTimesQ8 / 256);
-    if (e.parry > 0 && seat == e.parrySeat) dmg = maxv(1, i32(i64(dmg) * d.parryTimesQ8 / 256));  // claws up against that hero
+    if (e.parry > 0 && seat == e.parrySeat && !d.parryOnHit) dmg = maxv(1, i32(i64(dmg) * d.parryTimesQ8 / 256));  // claws up against that hero
     // front armour (the kind's defence, the Armoured affix): blasts go round it, and the weak point; flame or arc too
     // when the kind's defence says so (ignoredBy)
     const bool around = (st == Status::Burn && (d.armourIgnore & 2)) || (st == Status::Shock && (d.armourIgnore & 4));
@@ -386,6 +391,7 @@ void World::tickProjectiles() {
                     z.x = p.x, z.y = p.y, z.radius = p.poolRadius, z.ticks = z.total = p.poolTicks, z.dps = p.poolDps;
                     z.width = p.poolTractionQ8;  // a slick pool's traction (0: none)
                     z.source = p.src;
+                    z.length = p.poolAcid ? 2 : 0;  // acid (the Nurse's): it corrodes
                 }
             }
             continue;
@@ -458,7 +464,7 @@ void World::tickProjectiles() {
                 for (int gx = gx0; gx <= gx1 && !done; ++gx)
                     for (int i = gridHead_[gy * kGridW + gx]; i >= 0 && !done; i = gridNext_[i]) {
                         Enemy& e = e_[i];
-                        if (e.state == EState::Dead || e.state == EState::Arriving || e.z > kOne * 2) continue;
+                        if (e.state == EState::Dead || e.state == EState::Arriving || e.z > kOne * 2 || e.z < 0) continue;
                         if (p.pierce && ((p.hitMask >> (i & 15)) & 1)) continue;
                         if (segDist2(ox, oy, p.x, p.y, e.x, e.y) > sq64(e.hitRadius + p.radius + c_->t.shotPad)) continue;
                         if (p.blast > 0) {
@@ -488,6 +494,18 @@ void World::tickProjectiles() {
                                 done = true;
                                 break;
                             }
+                        }
+                        if (ed.parryOnHit && ((ed.parryDeflects >> u32(p.kind)) & 1)) {
+                            // the Bladeguard: blades up, the shot glances off (and who fired it has earned the lunge); down, the
+                            // first hit of a burst brings them up parryAfter later
+                            if (e.parry > 0) {
+                                if (e.parryHit < 0 && p.owner < cfg_.players) e.parryHit = p.owner;
+                                emit({Ev::Hit, u8(p.owner < cfg_.players ? p.owner : 255), 2, u8(e.kind), e.x, e.y, 0, 0, 0, atan2A(oy - e.y, ox - e.x), u16(i)});
+                                done = true;
+                                break;
+                            }
+                            if (e.parryWait == 0 && e.parryCd == 0 && e.state != EState::Charging && p.owner < cfg_.players)
+                                e.parryWait = maxv(1, ed.parryAfter), e.parrySeat = p.owner;
                         }
                         if (ed.defence == Def::Curl && e.curl > 0) {
                             // curled: the shot comes back at whoever fired it ("YOUR BULLETS COME BACK", 3.2's hint)
@@ -533,7 +551,11 @@ void World::tickZones() {
             case ZoneKind::Pool:
                 if (tick_ % 6 == 0)
                     for (int s = 0; s < cfg_.players; ++s)
-                        if (within(p_[s].x, p_[s].y, z.x, z.y, z.radius)) hurtPlayer(s, z.dps / 10, z.x, z.y);
+                        if (within(p_[s].x, p_[s].y, z.x, z.y, z.radius)) {
+                            hurtPlayer(s, z.dps / 10, z.x, z.y);
+                            if (z.length == 2 && p_[s].state == PState::Standing && p_[s].safeTicks == 0)  // acid: corroded
+                                p_[s].corrode = maxv(p_[s].corrode, c_->t.acidTicks);
+                        }
                 break;
             case ZoneKind::Fire:
                 if (tick_ % 6 == 0)

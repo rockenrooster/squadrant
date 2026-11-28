@@ -172,18 +172,39 @@ void World::breakBlockerAt(i32 x, i32 y, i32 r) {
     for (int b = 0; b < a_->blockerCount && b < 64; ++b) {
         const ArenaDef::Blocker& bl = a_->blockers[b];
         if (((blockerOff_ >> b) & 1) || !within(bl.x, bl.y, x, y, r)) continue;
-        blockerOff_ |= u64(1) << b;
-        // the flow fields' cells under it open again
-        const i32 reach = maxv(bl.a, bl.b) + kOne;
-        for (i32 cy = (bl.y - reach - flowY0_) / kCell; cy <= (bl.y + reach - flowY0_) / kCell; ++cy)
-            for (i32 cx = (bl.x - reach - flowX0_) / kCell; cx <= (bl.x + reach - flowX0_) / kCell; ++cx) {
-                if (cx < 0 || cy < 0 || cx >= kFlowW || cy >= kFlowH) continue;
-                const i32 px = flowX0_ + cx * kCell + kCell / 2, py = flowY0_ + cy * kCell + kCell / 2;
-                const bool out = px > a_->sizeX / 2 - kOne || py > a_->sizeY / 2 - kOne || px < -a_->sizeX / 2 + kOne ||
-                                 py < -a_->sizeY / 2 + kOne;
-                solid_[cy * kFlowW + cx] = out || blocked(px, py, kOne / 4) ? 1 : 0;
-            }
+        setBlocker(b, true);
     }
+}
+
+void World::setBlocker(int b, bool off) {
+    if (b < 0 || b >= a_->blockerCount || b >= 64 || (((blockerOff_ >> b) & 1) != 0) == off) return;
+    if (off) blockerOff_ |= u64(1) << b;
+    else blockerOff_ &= ~(u64(1) << b);
+    // the flow fields' cells under it, open or solid again
+    const ArenaDef::Blocker& bl = a_->blockers[b];
+    const i32 reach = maxv(bl.a, bl.b) + kOne;
+    for (i32 cy = (bl.y - reach - flowY0_) / kCell; cy <= (bl.y + reach - flowY0_) / kCell; ++cy)
+        for (i32 cx = (bl.x - reach - flowX0_) / kCell; cx <= (bl.x + reach - flowX0_) / kCell; ++cx) {
+            if (cx < 0 || cy < 0 || cx >= kFlowW || cy >= kFlowH) continue;
+            const i32 px = flowX0_ + cx * kCell + kCell / 2, py = flowY0_ + cy * kCell + kCell / 2;
+            const bool out = px > a_->sizeX / 2 - kOne || py > a_->sizeY / 2 - kOne || px < -a_->sizeX / 2 + kOne || py < -a_->sizeY / 2 + kOne;
+            solid_[cy * kFlowW + cx] = out || blocked(px, py, kOne / 4) ? 1 : 0;
+        }
+}
+
+bool World::inBlocker(int b, i32 x, i32 y, i32 r) const {
+    const ArenaDef::Blocker& bl = a_->blockers[b];
+    if (!bl.box) return within(x, y, bl.x, bl.y, bl.a + r);
+    const i32 dx = x - bl.x, dy = y - bl.y;
+    const i32 lx = i32((i64(dx) * cosA(bl.yaw) + i64(dy) * sinA(bl.yaw)) >> 14);
+    const i32 ly = i32((-i64(dx) * sinA(bl.yaw) + i64(dy) * cosA(bl.yaw)) >> 14);
+    return lx > -bl.a / 2 - r && lx < bl.a / 2 + r && ly > -bl.b / 2 - r && ly < bl.b / 2 + r;
+}
+
+int World::freeZones() const {
+    int n = 0;
+    for (const Zone& z : z_) n += z.kind == ZoneKind::None;
+    return n;
 }
 
 }  // namespace sq::sim

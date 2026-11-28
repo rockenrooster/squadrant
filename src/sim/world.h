@@ -61,6 +61,7 @@ struct Player {
     i32 held = 0, heldDps = 0;    // world 8: held by a Creeper's vine this long (a dash or a hit on it frees), its damage a second
     int heldBy = -1;
     i32 stagger = 0;              // staggered (a Riotbot's baton): neither moving nor firing this long
+    i32 corrode = 0;              // world 9: corroded by acid (status acid) this long: it takes tuning acidQ8 of every hit
     u8 inLava = 0;                // in molten metal (pushed or carried over a lip): the lips do not hold it till it is out
     u8 buttonsPrev = 0;
     Input in;
@@ -90,6 +91,15 @@ struct Enemy {
     i32 turnAcc = 0;              // a mirror pillar: damage toward its next turn
     i32 shieldHp = 0;             // a Riotbot's shield left (front armour until it is gone)
     u8 hidden = 0;                // a Stalker out of sight (defence invisible)
+    // world 9
+    i32 parryWait = 0;            // the Bladeguard: ticks till its blades come up (parryAfter after a first hit)
+    int parryHit = -1;            // ... who hit it while they were up (its lunge's mark)
+    i32 hatchIn = 0, hatchTotal = 0;  // an Egg Cluster: ticks to hatching, of how many; hatchCount: what comes out
+    int hatchCount = 0;
+    int ward = -1;                // the Royal Guard: the enemy it keeps to
+    u8 tunnel = 0;                // the Queen-Regent between chambers: under the floor (a Leaping that is a burrow)
+    u8 guarded = 0;               // ... while a guard of hers lives in her chamber: nothing hurts her
+    u8 noReward = 0;              // it hatched: no scrap, no drops
     i32 scaleQ8 = 256;
     i32 timer = 0;                // the state's ticks left
     int attack = 0;               // which attack the windup is for
@@ -144,6 +154,7 @@ struct Projectile {
     u8 bounced = 0;               // a hero's shot sent back off a crystal: it can hit heroes too
     int sprout = -1;              // an enemy's glob that grows into this kind where it lands
     u8 shootable = 0;             // ... and that a hero's shot bursts in the air
+    u8 poolAcid = 0;              // its pool corrodes (world 9)
 };
 
 // A beam's path (traceBeam): straight segments, bent at mirror pillars and (when it may) the arena's crystals.
@@ -151,7 +162,8 @@ struct BeamSeg {
     i32 x0, y0, x1, y1;
 };
 
-enum class ZoneKind : u8 { None, Pool, Telegraph, Grenade, Wall, Strike, Fire, Field, Cloud };  // Cloud: a hero inside sees `width` (view)
+// Cloud: a hero inside sees `width` (view). A Pool's `length`: 0 a glob, 1 flame (the Cinder's trail), 2 acid (it corrodes)
+enum class ZoneKind : u8 { None, Pool, Telegraph, Grenade, Wall, Strike, Fire, Field, Cloud };
 
 struct Zone {
     u16 gen = 0;
@@ -326,6 +338,15 @@ private:
     void facetBeam(int i, u16 toTarget);     // Facet's endless beams (enemies.cpp)
     void turnPillars(u16 by, bool random);   // every mirror pillar turns `by` (or a random eighth each)
     void breakBlockerAt(i32 x, i32 y, i32 r);  // the blockers within r of (x, y) go (and the flow fields' cells)
+    void setBlocker(int b, bool off);        // blocker b in or out (a sphincter door), and the flow fields' cells under it
+    bool inBlocker(int b, i32 x, i32 y, i32 r) const;  // a body of radius r at (x, y) overlaps blocker b
+    int freeZones() const;
+    void hatch(int i);                       // an Egg Cluster's clock ran out (enemies.cpp)
+    void dropBrood(int i);                   // a Carrier's brood falls where it is
+    void tickChambers();                     // the Queen-Regent: her chambers and guards (mission.cpp)
+    int chamber_ = 0;                        // ... the chamber she keeps to; when she came; her health then; under the floor
+    i32 chamberSince_ = -1, chamberHealth_ = 0;
+    bool hopping_ = false;
     void hitProp(int h, i32 dmg, int seat);  // shard cover or a live car takes damage; at none it breaks (hazards.cpp)
     void staggerPlayer(int s, i32 ticks);
     int howlers_[8] = {};                    // world 8: this tick's enemies whose aura speeds their kind (tickEnemies)
@@ -399,7 +420,7 @@ private:
     i32 nodeBack_[8] = {}, nodeDied_[8] = {};
     bool nodesStunned_ = false;
     i32 lampTicks_[8] = {};  // BLACKOUT: how long a hero has stood at each unlit lamp
-    struct HzState { i32 offset, t, x, y; u8 steps, inside; i8 seat; } hz_[kMaxHazards];
+    struct HzState { i32 offset, t, x, y; u8 steps, inside; i8 seat; i8 blocker; } hz_[kMaxHazards];  // blocker: a door's
     u32 hzMask_ = 0;
     u32 tick_ = 0;
     Phase phase_ = Phase::Drop;

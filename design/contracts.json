@@ -2032,6 +2032,264 @@
      "crate": "powerup"}
    ],
    "ends": "boss-dead", "extract": false,
-   "firstTime": {"guideLines": false, "hints": ["CUT THREE VINE ARMS AND THE HEART OPENS. THEN EVERYTHING ON THE HEART."]}}
+   "firstTime": {"guideLines": false, "hints": ["CUT THREE VINE ARMS AND THE HEART OPENS. THEN EVERYTHING ON THE HEART."]}},
+
+  {"id": "9.1", "world": 9, "number": 1, "index": 97, "type": "nest", "arena": "w09_egg_hall", "name": "Hatchery Audit",
+   "clause": "Clause 12: ammunition is billed at cost. Our cost.", "par": 215, "sweepsForStar": 3,
+   "mutators": [],
+   "nest": {"count": 4, "health": 1400, "spawnEverySeconds": 5, "spawn": {"skitter": 4, "egg_cluster": 1}, "armourTimes": 0.25, "glowArcDegrees": 120, "glowTurnDegreesPerSecond": 70},
+   "waves": [
+    {"name": "Wave 1", "beats": [
+      {"shape": "trickle", "seconds": 12, "budget": 4, "mix": {"skitter": 1}},
+      {"shape": "build", "seconds": 24, "budget": 15, "mix": {"skitter": 2, "egg_cluster": 1}},
+      {"shape": "peak", "seconds": 12, "budget": 12, "mix": {"skitter": 2, "egg_cluster": 1}}]},
+    {"name": "Wave 2", "beats": [
+      {"shape": "build", "seconds": 26, "budget": 21, "mix": {"skitter": 2, "egg_cluster": 1, "reaver": 1}},
+      {"shape": "peak", "seconds": 14, "budget": 19, "mix": {"skitter": 2, "egg_cluster": 1, "reaver": 1}}],
+     "crate": "heavy_ammo"},
+    {"name": "Wave 3", "beats": [
+      {"shape": "ambush", "seconds": 6, "budget": 10, "mix": {"skitter": 1}, "from": ["up", "down"]},
+      {"shape": "build", "seconds": 26, "budget": 25, "mix": {"skitter": 2, "reaver": 2, "bladeguard": 1, "egg_cluster": 1}},
+      {"shape": "peak", "seconds": 14, "budget": 22, "mix": {"skitter": 2, "reaver": 2, "bladeguard": 1, "egg_cluster": 1}, "elites": {"reaver": 1}, "eliteAffixes": ["swift"]}],
+     "crate": "powerup"}
+   ],
+   "ends": "last-nest-bursts", "extract": false,
+   "firstTime": {"guideLines": false, "hints": ["AN EGG CLUSTER HATCHES WHEN ITS BEAT RUNS OUT. BREAK IT FIRST.", "A RED CIRCLE OVERHEAD: AN EGG IS COMING DOWN."]}},
+
+  {"id": "9.2", "world": 9, "number": 2, "index": 98, "type": "sweep", "arena": "w09_acid_baths", "name": "Pool Maintenance",
+   "clause": "Clause 14: 'cleared' means cleared.", "par": 225, "sweepsForStar": 3,
+   "mutators": [],
+   "waves": [
+    {"name": "Wave 1", "beats": [
+      {"shape": "trickle", "seconds": 10, "budget": 4, "mix": {"skitter": 1}},
+      {"shape": "build", "seconds": 22, "budget": 14, "mix": {"skitter": 6, "reaver": 2}},
+      {"shape": "peak", "seconds": 10, "budget": 11, "mix": {"skitter": 6, "reaver": 2}}]},
+    {"name": "Wave 2", "beats": [
+      {"shape": "trickle", "seconds": 8, "budget": 3, "mix": {"skitter": 1}},
+      {"shape": "build", "seconds": 26, "budget": 20, "mix": {"skitter": 2, "egg_cluster": 1, "reaver": 2}},
+      {"shape": "peak", "seconds": 12, "budget": 16, "mix": {"skitter": 2, "egg_cluster": 1, "reaver": 2}}],
+     "crate": "heavy_ammo"},
+    {"name": "Wave 3", "beats": [
+      {"shape": "ambush", "seconds": 6, "budget": 8, "mix": {"skitter": 1}, "from": ["left", "right"]},
+      {"shape": "build", "seconds": 28, "budget": 24, "mix": {"skitter": 2, "reaver": 2, "bladeguard": 1, "egg_cluster": 1}},
+      {"shape": "peak", "seconds": 14, "budget": 20, "mix": {"skitter": 2, "reaver": 2, "bladeguard": 1, "egg_cluster": 1}, "elites": {"reaver": 1}, "eliteAffixes": ["volatile"]}],
+     "crate": "powerup"},
+    {"name": "Wave 4", "beats": [
+      {"shape": "build", "seconds": 24, "budget": 26, "mix": {"skitter": 2, "reaver": 2, "bladeguard": 1, "egg_cluster": 1}},
+      {"shape": "peak", "seconds": 24, "budget": 25, "mix": {"skitter": 2, "reaver": 2, "bladeguard": 1, "egg_cluster": 1}}]}
+   ],
+   "ends": "last-enemy-dead", "extract": false,
+   "firstTime": {"guideLines": false, "hints": ["ACID: 40 A SECOND. KEEP TO THE CAUSEWAYS.", "A REAVER'S TRAIL IS ACID, AND SO IS WHERE IT DIES."]}},
+
+  {"id": "9.3", "world": 9, "number": 3, "index": 99, "type": "hold", "arena": "w09_royal_antechamber", "name": "Reception Duty",
+   "clause": "Clause 16: the site is as described. The description may vary.", "par": 130, "sweepsForStar": 3,
+   "mutators": [],
+   "objectiveSeconds": 95,
+   "waves": [
+    {"name": "Uplink 1", "beats": [
+      {"shape": "siege", "seconds": 20, "budget": 14, "mix": {"skitter": 6, "bladeguard": 1}},
+      {"shape": "build", "seconds": 20, "budget": 20, "mix": {"skitter": 6, "bladeguard": 1, "egg_cluster": 1}},
+      {"shape": "peak", "seconds": 12, "budget": 17, "mix": {"skitter": 6, "bladeguard": 1, "egg_cluster": 1}}]},
+    {"name": "Uplink 2", "beats": [
+      {"shape": "siege", "seconds": 22, "budget": 22, "mix": {"skitter": 2, "reaver": 2, "bladeguard": 1, "egg_cluster": 1}},
+      {"shape": "build", "seconds": 24, "budget": 28, "mix": {"skitter": 2, "reaver": 2, "bladeguard": 1, "egg_cluster": 1}},
+      {"shape": "peak", "seconds": 14, "budget": 22, "mix": {"skitter": 2, "reaver": 2, "bladeguard": 1, "egg_cluster": 1}, "elites": {"bladeguard": 1}, "eliteAffixes": ["swift"]}],
+     "crate": "heavy_ammo"},
+    {"name": "Uplink 3", "beats": [
+      {"shape": "ambush", "seconds": 6, "budget": 11, "mix": {"skitter": 1}, "from": ["up", "down"]},
+      {"shape": "siege", "seconds": 26, "budget": 34, "mix": {"skitter": 2, "reaver": 2, "bladeguard": 1, "egg_cluster": 1}},
+      {"shape": "peak", "seconds": 14, "budget": 28, "mix": {"skitter": 2, "reaver": 2, "bladeguard": 1, "egg_cluster": 1}, "elites": {"reaver": 1}, "eliteAffixes": ["shielded"]}],
+     "crate": "powerup"}
+   ],
+   "ends": "upload-complete", "extract": false,
+   "firstTime": {"guideLines": false, "hints": ["A BLADEGUARD TURNS BULLETS ONCE IT IS HIT. FIRE, STOP, FIRE.", "THE DOORS SHUT ON THE BEAT."]}},
+
+  {"id": "9.4", "world": 9, "number": 4, "index": 100, "type": "nest", "arena": "w09_the_lattice", "name": "Structural Survey",
+   "clause": "Clause 19: remains found on site become site property.", "par": 215, "sweepsForStar": 3,
+   "mutators": [],
+   "nest": {"count": 4, "health": 1400, "spawnEverySeconds": 5, "spawn": {"skitter": 4, "reaver": 1}, "armourTimes": 0.25, "glowArcDegrees": 120, "glowTurnDegreesPerSecond": 70},
+   "waves": [
+    {"name": "Wave 1", "beats": [
+      {"shape": "trickle", "seconds": 12, "budget": 4, "mix": {"skitter": 1}},
+      {"shape": "build", "seconds": 24, "budget": 16, "mix": {"skitter": 2, "reaver": 2, "bladeguard": 1, "egg_cluster": 1}},
+      {"shape": "peak", "seconds": 12, "budget": 14, "mix": {"skitter": 2, "reaver": 2, "bladeguard": 1, "egg_cluster": 1, "carrier": 1}}]},
+    {"name": "Wave 2", "beats": [
+      {"shape": "build", "seconds": 26, "budget": 22, "mix": {"skitter": 2, "reaver": 2, "bladeguard": 1, "egg_cluster": 1, "carrier": 1}},
+      {"shape": "peak", "seconds": 14, "budget": 20, "mix": {"skitter": 2, "reaver": 2, "bladeguard": 1, "egg_cluster": 1, "carrier": 1}}],
+     "crate": "heavy_ammo"},
+    {"name": "Wave 3", "beats": [
+      {"shape": "ambush", "seconds": 6, "budget": 10, "mix": {"skitter": 1}, "from": ["left", "right"]},
+      {"shape": "build", "seconds": 26, "budget": 28, "mix": {"skitter": 2, "reaver": 2, "bladeguard": 1, "egg_cluster": 1, "carrier": 1}},
+      {"shape": "peak", "seconds": 14, "budget": 25, "mix": {"skitter": 2, "reaver": 2, "bladeguard": 1, "egg_cluster": 1, "carrier": 1}, "elites": {"bladeguard": 1}, "eliteAffixes": ["regenerating"]}],
+     "crate": "powerup"}
+   ],
+   "ends": "last-nest-bursts", "extract": false,
+   "firstTime": {"guideLines": false, "hints": ["A CARRIER DROPS ITS BROOD BEHIND YOU. SHOOT IT DOWN ON ITS FRIENDS.", "THE DEEP HAS NO BOTTOM. THE BRIDGES DO."]}},
+
+  {"id": "9.5", "world": 9, "number": 5, "index": 101, "type": "blackout", "arena": "w09_the_throat", "name": "Gut Feeling",
+   "clause": "Clause 21: do not read clause 22.", "par": 130, "sweepsForStar": 3,
+   "mutators": [],
+   "spike": true,
+   "blackout": {"lamps": 6, "relightSeconds": 10.0, "safeMetres": 6.0, "heroConeMetres": 9.0},
+   "light": {"name": "the glow fails", "sunTimes": 0.0, "ambientTimes": 0.5, "fixedLightTimes": 1.0, "weather": "motes"},
+   "waves": [
+    {"name": "Wave 1", "beats": [
+      {"shape": "trickle", "seconds": 10, "budget": 4, "mix": {"skitter": 1}},
+      {"shape": "build", "seconds": 22, "budget": 16, "mix": {"skitter": 2, "reaver": 2, "bladeguard": 1, "egg_cluster": 1}},
+      {"shape": "peak", "seconds": 10, "budget": 12, "mix": {"skitter": 2, "reaver": 2, "bladeguard": 1, "egg_cluster": 1}, "exactly": {"royal_guard": 1}}]},
+    {"name": "Wave 2", "beats": [
+      {"shape": "trickle", "seconds": 8, "budget": 4, "mix": {"skitter": 1}},
+      {"shape": "build", "seconds": 26, "budget": 22, "mix": {"skitter": 2, "reaver": 2, "bladeguard": 1, "egg_cluster": 1, "carrier": 1}},
+      {"shape": "peak", "seconds": 12, "budget": 17, "mix": {"skitter": 2, "reaver": 2, "bladeguard": 1, "egg_cluster": 1, "carrier": 1}}],
+     "crate": "heavy_ammo"},
+    {"name": "Wave 3", "beats": [
+      {"shape": "ambush", "seconds": 6, "budget": 9, "mix": {"skitter": 1}, "from": ["left", "right"]},
+      {"shape": "build", "seconds": 28, "budget": 26, "mix": {"skitter": 2, "reaver": 2, "bladeguard": 1, "egg_cluster": 1, "carrier": 1}},
+      {"shape": "peak", "seconds": 14, "budget": 22, "mix": {"skitter": 2, "reaver": 2, "bladeguard": 1, "egg_cluster": 1, "carrier": 1}, "exactly": {"royal_guard": 1}}],
+     "crate": "powerup"},
+    {"name": "Wave 4", "beats": [
+      {"shape": "build", "seconds": 24, "budget": 29, "mix": {"skitter": 2, "reaver": 2, "bladeguard": 1, "egg_cluster": 1, "carrier": 1}},
+      {"shape": "peak", "seconds": 24, "budget": 27, "mix": {"skitter": 2, "reaver": 2, "bladeguard": 1, "egg_cluster": 1, "carrier": 1}, "elites": {"bladeguard": 1}, "eliteAffixes": ["swift"]}]}
+   ],
+   "ends": "last-lamp-lit", "extract": false,
+   "firstTime": {"guideLines": false, "hints": ["A ROYAL GUARD NEVER LEAVES WHAT IT GUARDS. KILL THE WARD, OR GO THROUGH IT."]}},
+
+  {"id": "9.6", "world": 9, "number": 6, "index": 102, "type": "payday", "arena": "w09_acid_baths", "name": "Liquid Assets",
+   "clause": "Clause 27: supervisors are fauna. Fauna are not supervisors. Usually.", "par": 80, "sweepsForStar": 1,
+   "mutators": [],
+   "objectiveSeconds": 75,
+   "light": {"name": "acid light", "sunTimes": 0.8, "ambientTimes": 1.2, "fixedLightTimes": 1.4, "weather": "motes"},
+   "waves": [
+    {"name": "Payday", "beats": [
+      {"shape": "trickle", "seconds": 75, "budget": 45, "mix": {"skitter": 8, "reaver": 1}}]}
+   ],
+   "ends": "clock", "extract": false},
+
+  {"id": "9.7", "world": 9, "number": 7, "index": 103, "type": "hunt", "arena": "w09_egg_hall", "name": "Head Count",
+   "clause": "Clause 30: overtime is mandatory and unpaid, except where it is neither.", "par": 120, "sweepsForStar": 3,
+   "mutators": [],
+   "marks": 4,
+   "light": {"name": "the deep", "sunTimes": 0.6, "ambientTimes": 0.8, "fixedLightTimes": 1.2, "weather": "motes"},
+   "waves": [
+    {"name": "Wave 1", "beats": [
+      {"shape": "trickle", "seconds": 12, "budget": 5, "mix": {"skitter": 1}},
+      {"shape": "build", "seconds": 26, "budget": 20, "mix": {"skitter": 2, "reaver": 2, "bladeguard": 1, "egg_cluster": 1}},
+      {"shape": "peak", "seconds": 12, "budget": 15, "mix": {"skitter": 2, "reaver": 2, "bladeguard": 1, "egg_cluster": 1}}]},
+    {"name": "Wave 2", "beats": [
+      {"shape": "build", "seconds": 26, "budget": 27, "mix": {"skitter": 2, "reaver": 2, "bladeguard": 1, "egg_cluster": 1, "carrier": 1}},
+      {"shape": "peak", "seconds": 14, "budget": 22, "mix": {"skitter": 2, "reaver": 2, "bladeguard": 1, "egg_cluster": 1, "carrier": 1}}],
+     "crate": "heavy_ammo"},
+    {"name": "Wave 3", "beats": [
+      {"shape": "build", "seconds": 26, "budget": 31, "mix": {"skitter": 2, "reaver": 2, "bladeguard": 1, "egg_cluster": 1, "carrier": 1}},
+      {"shape": "peak", "seconds": 14, "budget": 28, "mix": {"skitter": 2, "reaver": 2, "bladeguard": 1, "egg_cluster": 1, "carrier": 1}, "elites": {"bladeguard": 1}, "eliteAffixes": ["shielded"]}],
+     "crate": "powerup"}
+   ],
+   "ends": "last-mark-dead", "extract": false,
+   "firstTime": {"guideLines": false, "hints": ["THE MARKED ONES WEAR A RING. THE REST ARE IN THE WAY."]}},
+
+  {"id": "9.8", "world": 9, "number": 8, "index": 104, "type": "rush", "arena": "w09_the_throat", "name": "Peristalsis",
+   "clause": "Clause 41: the pod leaves on time. You may not.", "par": 172, "sweepsForStar": 3,
+   "mutators": [],
+   "objectiveSeconds": 145,
+   "rush": {"gates": 3, "killsToOpen": [30, 40, 50], "hordeEverySeconds": 5},
+   "waves": [
+    {"name": "The run", "beats": [
+      {"shape": "siege", "seconds": 30, "budget": 22, "mix": {"skitter": 2, "egg_cluster": 1}},
+      {"shape": "siege", "seconds": 30, "budget": 28, "mix": {"skitter": 2, "reaver": 2, "bladeguard": 1, "egg_cluster": 1}},
+      {"shape": "siege", "seconds": 30, "budget": 32, "mix": {"skitter": 2, "reaver": 2, "bladeguard": 1, "egg_cluster": 1}, "elites": {"reaver": 1}, "eliteAffixes": ["volatile"]},
+      {"shape": "siege", "seconds": 30, "budget": 35, "mix": {"skitter": 2, "reaver": 2, "bladeguard": 1, "egg_cluster": 1, "carrier": 1}, "elites": {"bladeguard": 1}, "eliteAffixes": ["swift"]},
+      {"shape": "peak", "seconds": 25, "budget": 32, "mix": {"skitter": 2, "reaver": 2, "bladeguard": 1, "egg_cluster": 1, "carrier": 1}}],
+     "crate": "heavy_ammo"}
+   ],
+   "ends": "everyone-in-the-pod", "extract": true,
+   "firstTime": {"guideLines": false, "hints": ["THE THROAT SQUEEZES ON THE BEAT. GO THROUGH WHILE IT IS OPEN."]}},
+
+  {"id": "9.9", "world": 9, "number": 9, "index": 105, "type": "salvage", "arena": "w09_the_larder", "name": "Inventory",
+   "clause": "Clause 50: thank you for choosing to have been chosen.", "par": 185, "sweepsForStar": 3,
+   "mutators": [],
+   "spike": true,
+   "salvage": {"quota": 5, "crates": 5, "carrySpeedTimes": 0.8, "throwMetres": 5},
+   "waves": [
+    {"name": "Wave 1", "beats": [
+      {"shape": "trickle", "seconds": 10, "budget": 4, "mix": {"skitter": 1}},
+      {"shape": "build", "seconds": 24, "budget": 20, "mix": {"skitter": 2, "reaver": 2, "bladeguard": 1, "egg_cluster": 1, "carrier": 1}},
+      {"shape": "peak", "seconds": 12, "budget": 16, "mix": {"skitter": 2, "reaver": 2, "bladeguard": 1, "egg_cluster": 1, "carrier": 1}}]},
+    {"name": "Wave 2", "beats": [
+      {"shape": "ambush", "seconds": 6, "budget": 9, "mix": {"skitter": 1}, "from": ["right"]},
+      {"shape": "build", "seconds": 26, "budget": 26, "mix": {"skitter": 2, "reaver": 2, "bladeguard": 1, "egg_cluster": 1, "carrier": 1}},
+      {"shape": "peak", "seconds": 14, "budget": 22, "mix": {"skitter": 2, "reaver": 2, "bladeguard": 1, "egg_cluster": 1, "carrier": 1}, "exactly": {"royal_guard": 1}}],
+     "crate": "heavy_ammo"},
+    {"name": "Wave 3", "beats": [
+      {"shape": "build", "seconds": 26, "budget": 30, "mix": {"skitter": 2, "reaver": 2, "bladeguard": 1, "egg_cluster": 1, "carrier": 1}},
+      {"shape": "peak", "seconds": 14, "budget": 27, "mix": {"skitter": 2, "reaver": 2, "bladeguard": 1, "egg_cluster": 1, "carrier": 1}}],
+     "crate": "powerup"},
+    {"name": "Wave 4", "beats": [
+      {"shape": "build", "seconds": 24, "budget": 32, "mix": {"skitter": 2, "reaver": 2, "bladeguard": 1, "egg_cluster": 1, "carrier": 1}},
+      {"shape": "peak", "seconds": 22, "budget": 31, "mix": {"skitter": 2, "reaver": 2, "bladeguard": 1, "egg_cluster": 1, "carrier": 1}, "elites": {"reaver": 2}, "eliteAffixes": ["volatile"]}]}
+   ],
+   "ends": "quota-in", "extract": false,
+   "firstTime": {"guideLines": false, "hints": ["A COCOON MAY HOLD SCRAP. OR TEETH."]}},
+
+  {"id": "9.10", "world": 9, "number": 10, "index": 106, "type": "last-call", "arena": "w09_the_lattice", "name": "Last Orders",
+   "clause": "Clause 3: fauna is the contractor's problem.", "par": 198, "sweepsForStar": 3,
+   "mutators": [],
+   "objectiveSeconds": 175,
+   "light": {"name": "the deep", "sunTimes": 0.6, "ambientTimes": 0.8, "fixedLightTimes": 1.2, "weather": "motes"},
+   "waves": [
+    {"name": "The long wait", "beats": [
+      {"shape": "siege", "seconds": 30, "budget": 20, "mix": {"skitter": 2, "reaver": 2, "bladeguard": 1, "egg_cluster": 1}},
+      {"shape": "siege", "seconds": 30, "budget": 25, "mix": {"skitter": 2, "reaver": 2, "bladeguard": 1, "egg_cluster": 1, "carrier": 1}},
+      {"shape": "siege", "seconds": 30, "budget": 31, "mix": {"skitter": 2, "reaver": 2, "bladeguard": 1, "egg_cluster": 1, "carrier": 1}, "elites": {"reaver": 2}, "eliteAffixes": ["volatile"]},
+      {"shape": "siege", "seconds": 30, "budget": 33, "mix": {"skitter": 2, "reaver": 2, "bladeguard": 1, "egg_cluster": 1, "carrier": 1}, "elites": {"bladeguard": 1}, "eliteAffixes": ["shielded"]},
+      {"shape": "siege", "seconds": 30, "budget": 36, "mix": {"skitter": 2, "reaver": 2, "bladeguard": 1, "egg_cluster": 1, "carrier": 1}, "exactly": {"royal_guard": 1}},
+      {"shape": "peak", "seconds": 20, "budget": 30, "mix": {"skitter": 2, "reaver": 2, "bladeguard": 1, "egg_cluster": 1, "carrier": 1}, "elites": {"bladeguard": 1}, "eliteAffixes": ["swift"]}],
+     "crate": "heavy_ammo"}
+   ],
+   "ends": "clock-then-pod", "extract": true,
+   "firstTime": {"guideLines": false, "hints": ["THE POD LANDS WHERE THE RING IS. BE IN IT."]}},
+
+  {"id": "9.11", "world": 9, "number": 11, "index": 107, "type": "boss", "arena": "w09_the_larder", "name": "Night Shift",
+   "clause": "Clause 7: hazard pay is void if the hazard is survived.", "par": 150, "sweepsForStar": 3,
+   "mutators": [],
+   "boss": {"kind": "nurse", "supervisor": true, "affixes": ["giant", "vampiric"], "arriveSeconds": 6},
+   "waves": [
+    {"name": "Ward 1", "beats": [
+      {"shape": "trickle", "seconds": 10, "budget": 3, "mix": {"skitter": 1}, "exactly": {"royal_guard": 2}},
+      {"shape": "build", "seconds": 26, "budget": 11, "mix": {"skitter": 2, "egg_cluster": 1}},
+      {"shape": "peak", "seconds": 14, "budget": 10, "mix": {"skitter": 2, "egg_cluster": 1}}]},
+    {"name": "Ward 2", "beats": [
+      {"shape": "build", "seconds": 26, "budget": 14, "mix": {"skitter": 2, "reaver": 2, "bladeguard": 1, "egg_cluster": 1}},
+      {"shape": "peak", "seconds": 14, "budget": 12, "mix": {"skitter": 2, "reaver": 2, "bladeguard": 1, "egg_cluster": 1}}],
+     "crate": "heavy_ammo"},
+    {"name": "Ward 3", "beats": [
+      {"shape": "build", "seconds": 26, "budget": 15, "mix": {"skitter": 2, "reaver": 2, "bladeguard": 1, "egg_cluster": 1}},
+      {"shape": "peak", "seconds": 14, "budget": 14, "mix": {"skitter": 2, "reaver": 2, "bladeguard": 1, "egg_cluster": 1}}],
+     "crate": "health"}
+   ],
+   "ends": "boss-dead", "extract": false,
+   "firstTime": {"guideLines": false, "hints": ["THE NURSE HEALS BY WHAT SHE HITS. DO NOT STAND IN HER ACID."]}},
+
+  {"id": "9.12", "world": 9, "number": 12, "index": 108, "type": "boss", "arena": "w09_royal_antechamber", "name": "Succession Plan",
+   "clause": "Clause 9: the client is not liable for the client.", "par": 260, "sweepsForStar": 3,
+   "mutators": [],
+   "boss": {"kind": "queen_regent", "supervisor": false, "affixes": [], "arriveSeconds": 6, "at": "sites.boss.at"},
+   "light": {"name": "the court", "sunTimes": 0.8, "ambientTimes": 1.1, "fixedLightTimes": 1.4, "weather": "motes"},
+   "waves": [
+    {"name": "Phase 1", "beats": [
+      {"shape": "trickle", "seconds": 14, "budget": 2, "mix": {"skitter": 1}},
+      {"shape": "build", "seconds": 26, "budget": 8, "mix": {"skitter": 2, "egg_cluster": 1}},
+      {"shape": "peak", "seconds": 12, "budget": 7, "mix": {"skitter": 2, "egg_cluster": 1}}],
+     "crate": "heavy_ammo"},
+    {"name": "Phase 2", "beats": [
+      {"shape": "build", "seconds": 26, "budget": 10, "mix": {"skitter": 2, "egg_cluster": 1, "reaver": 1}},
+      {"shape": "peak", "seconds": 14, "budget": 9, "mix": {"skitter": 2, "egg_cluster": 1, "reaver": 1}}],
+     "crate": "health"},
+    {"name": "Phase 3", "beats": [
+      {"shape": "build", "seconds": 26, "budget": 11, "mix": {"skitter": 2, "reaver": 2, "bladeguard": 1, "egg_cluster": 1}},
+      {"shape": "peak", "seconds": 14, "budget": 10, "mix": {"skitter": 2, "reaver": 2, "bladeguard": 1, "egg_cluster": 1}}],
+     "crate": "powerup"}
+   ],
+   "ends": "boss-dead", "extract": false,
+   "firstTime": {"guideLines": false, "hints": ["NOTHING HURTS HER WHILE A GUARD OF HERS STANDS IN HER CHAMBER. THEM FIRST."]}}
  ]
 }

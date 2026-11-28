@@ -318,12 +318,15 @@ int CoopSession::encodeSnapshot(const World& wc, int clientSeat, u8* out, int ca
         const bool info = e.elite || e.mark || w.content().enemies[e.kind].healthBar;
         const bool high = e.z != 0;
         const bool arriving = e.state == EState::Arriving;
-        u8 flags = u8((info ? 1 : 0) | (high ? 2 : 0) | (arriving ? 4 : 0) | (e.arrival ? 8 : 0) | (e.flash > 0 ? 16 : 0) | (e.swelled ? 32 : 0));
+        const bool egg = e.hatchTotal > 0;  // world 9: an Egg Cluster's clock; a parry's guard up
+        u8 flags = u8((info ? 1 : 0) | (high ? 2 : 0) | (arriving ? 4 : 0) | (e.arrival ? 8 : 0) | (e.flash > 0 ? 16 : 0) | (e.swelled ? 32 : 0) |
+                      (e.parry > 0 ? 64 : 0) | (egg ? 128 : 0));
         o.u8v(u8(i)), o.u8v(u8(e.kind)), o.u8v(u8(e.state)), o.u8v(flags);
         o.i16v(pos(e.x)), o.i16v(pos(e.y)), o.u8v(u8(e.yaw >> 8)), o.u8v(u8(minv(e.scaleQ8 / 2, 255)));
         if (arriving) o.u8v(u8(minv(e.timer, 255)));
         if (high) o.i16v(pos(e.z));
         if (info) o.i32v(e.health), o.i32v(e.maxHealth), o.u16v(e.affixes), o.u8v(u8(e.elite | (e.mark << 1)));
+        if (egg) o.u8v(u8(clampv(i32(i64(e.hatchIn) * 255 / maxv(1, e.hatchTotal)), 0, 255)));
     }
     // rockets, grenades and globs in flight
     const Projectile* pr = WorldAccess::projectiles(w);
@@ -479,6 +482,9 @@ bool CoopSession::applySnapshot(const u8* d, u32 n, World& w) {
         } else {
             e.elite = 0, e.mark = 0, e.affixes = 0;
         }
+        e.parry = (flags & 64) ? 1 : 0;
+        if (flags & 128) e.hatchTotal = 255, e.hatchIn = i32(r.u8v());
+        else e.hatchTotal = e.hatchIn = 0;
         e.speed = w.content().enemies[kind].speed;
         listed[i] = true;
     }

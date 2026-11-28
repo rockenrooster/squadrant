@@ -70,6 +70,14 @@ void World::initHazards() {
         ++seen[k];
         if (h.phase >= 0 && cycle > 0) hz_[i].offset = ((cycle - h.phase) % cycle + cycle) % cycle;  // phaseSeconds: off at that time
         if (h.kind == u8(Hz::BreakableWall) || h.kind == u8(Hz::ExplodingProp)) hz_[i].t = maxv(kHp, h.valueQ8 * kHp / 256);  // its health (hp)
+        hz_[i].blocker = -1;
+        if (h.kind == u8(Hz::RhythmDoor)) {  // a sphincter (world 9): its blocker is the one whose middle is the door's, shut or not
+            for (int b = 0; b < a_->blockerCount && b < 64; ++b)  // by the clock at the fight's first tick
+                if (within(a_->blockers[b].x, a_->blockers[b].y, h.x, h.y, kOne / 4)) hz_[i].blocker = i8(b);
+            const bool shut = h.every > 0 && hz_[i].offset % h.every < h.lasts;
+            if (shut) hzMask_ |= 1u << i;
+            setBlocker(hz_[i].blocker, !shut);
+        }
     }
 }
 
@@ -83,7 +91,17 @@ void World::hitProp(int h, i32 dmg, int seat) {
     hzMask_ |= 1u << h;
     breakBlockerAt(hz.x, hz.y, hz.a + kOne / 4);
     emit({Ev::Hazard, u8(seat < 0 || seat > 3 ? 255 : seat), 0, hz.kind, hz.x, hz.y, 0, 0, hz.chain, 0, u16(h)});
-    if (shatterCount_ < 32) shatter_[shatterCount_++] = {hz.x, hz.y, hz.chain, hz.damage, seat < 0 || seat > 3 ? -1 : seat};
+    if (hz.chain > 0 && shatterCount_ < 32) shatter_[shatterCount_++] = {hz.x, hz.y, hz.chain, hz.damage, seat < 0 || seat > 3 ? -1 : seat};
+    // a cocoon (world 9): split open, it held teeth (`count` of the world's Skitters, in `share` of them) or scrap (`amount`)
+    if (hz.count > 0 && c_->toothKind >= 0 && hzRng_.range(0, 255) < hz.shareQ8) {
+        for (int k = 0; k < hz.count; ++k) {
+            const u16 a = u16(k * 65536 / hz.count + hzRng_.range(0, 9000));
+            const int j = spawnEnemy(c_->toothKind, hz.x + dirX(a, hz.a), hz.y + dirY(a, hz.a), 0, false, 1);
+            if (j >= 0) e_[j].timer = 1;
+        }
+    } else if (hz.amount > 0) {
+        giveScrap(-1, hz.amount, hz.x, hz.y);
+    }
 }
 
 void World::lightPuffCap(int i, int seat, i32 fuse) {
@@ -173,6 +191,83 @@ void World::tickHazards() {
                         p.x += dirX(way, heroes), p.y += dirY(way, heroes);
                         pushOut(p.x, p.y, t.heroRadius);
                     }
+                break;
+            }
+            case Hz::Acid: {
+                // acid (world 9): `damage` a second to a hero on it (a dash skims it), corroded while there and for the status's
+                // time after; the brood is of the hive and walks it unhurt (heroes only), anything else takes it as a hero would
+                if (tick_ % 6 != 0) break;
+                for (int s = 0; s < cfg_.players; ++s) {
+                    Player& p = p_[s];
+                    if (p.state != PState::Standing || p.dashTicks > 0 || groundHazard(p.x, p.y) != &h) continue;
+                    hurtPlayer(s, h.damage / 10, p.x, p.y);
+                    if (h.flags & 32) p.corrode = maxv(p.corrode, t.acidTicks);
+                }
+                if (!(h.flags & 64))
+                    for (int e = 0; e < kMaxEnemies; ++e)
+                        if (e_[e].state != EState::Dead && e_[e].state != EState::Arriving && e_[e].z == 0 && groundHazard(e_[e].x, e_[e].y) == &h)
+                            damageEnemy(e, h.damage / 10, -1, Status::Acid, e_[e].x, e_[e].y, 0, false, true);
+                break;
+            }
+            case Hz::RhythmDoor: {
+                // a sphincter door (world 9): shut `lasts` of every `every`, on the heart's beat; it twitches `warn` before it shuts
+                // (the view); a hero in it as it shuts is pushed out and takes `damage`; the brood is only pushed
+                if (st.blocker < 0) break;
+                const i32 every = maxv(1, h.every);
+                const i32 at = (fightTicks_ + st.offset) % every;
+                if (h.warn > 0 && at == every - h.warn) emit({Ev::Hazard, 255, 5, h.kind, h.x, h.y, 0, 0, h.a, 0, u16(i)});
+                const bool shut = at < h.lasts;
+                if (shut == ((hzMask_ & bit) != 0)) break;
+                hzMask_ ^= bit;
+                setBlocker(st.blocker, !shut);
+                emit({Ev::Hazard, 255, u8(shut ? 1 : 2), h.kind, h.x, h.y, 0, 0, h.a, 0, u16(i)});
+                if (!shut) break;
+                for (int s = 0; s < cfg_.players; ++s) {
+                    Player& p = p_[s];
+                    if ((p.state != PState::Standing && p.state != PState::Down) || !inBlocker(st.blocker, p.x, p.y, t.heroRadius)) continue;
+                    if (p.state == PState::Standing) hurtPlayer(s, h.damage, h.x, h.y);
+                    pushOut(p.x, p.y, t.heroRadius);
+                }
+                for (Enemy& en : e_)
+                    if (en.state != EState::Dead && en.z <= 0 && inBlocker(st.blocker, en.x, en.y, en.radius)) pushOut(en.x, en.y, en.radius);
+                break;
+            }
+            case Hz::DropEgg: {
+                // the roof lets an egg go (world 9): every `every` a red disc by a standing hero (in the row's region, when it
+                // names one) for `warn`; then `damage` under it, and the world's Egg Cluster where it fell, hatching `count`
+                // after `lasts` unless it is broken first
+                const i32 every = maxv(1, h.every), warn = maxv(1, h.warn), r = h.a > 0 ? h.a : kOne;
+                if (st.t > 0) {
+                    if (--st.t > 0) break;
+                    emit({Ev::Hazard, 255, 0, h.kind, st.x, st.y, 0, 0, r, 0, u16(i)});
+                    for (int s = 0; s < cfg_.players; ++s)
+                        if (p_[s].state == PState::Standing && within(p_[s].x, p_[s].y, st.x, st.y, r + t.heroRadius)) hurtPlayer(s, h.damage, st.x, st.y);
+                    if (c_->eggKind < 0) break;
+                    i32 x = st.x, y = st.y;
+                    pushOut(x, y, c_->enemies[c_->eggKind].radius);
+                    const int j = spawnEnemy(c_->eggKind, x, y, 0, false, 1);
+                    if (j >= 0) {
+                        Enemy& eg = e_[j];
+                        eg.timer = 1;
+                        eg.hatchIn = eg.hatchTotal = h.lasts > 0 ? h.lasts : c_->enemies[c_->eggKind].hatchTicks;
+                        eg.hatchCount = h.count > 0 ? h.count : c_->enemies[c_->eggKind].hatchCount;
+                    }
+                    break;
+                }
+                if ((fightTicks_ + st.offset) % every != 0) break;
+                const bool alongY = h.region == 2 || h.region == -2;
+                int pick = -1;
+                for (int tries = 0; tries < 4 && pick < 0; ++tries) {
+                    const int s = hzRng_.range(0, cfg_.players - 1);
+                    if (p_[s].state != PState::Standing) continue;
+                    const i32 v = alongY ? p_[s].y : p_[s].x;
+                    if (h.region == 0 || (h.region > 0 ? v > h.chain : v < h.chain)) pick = s;
+                }
+                if (pick < 0) break;
+                i32 x = p_[pick].x + hzRng_.range(-kOne * 3 / 2, kOne * 3 / 2), y = p_[pick].y + hzRng_.range(-kOne * 3 / 2, kOne * 3 / 2);
+                pushOut(x, y, r);
+                st.x = x, st.y = y, st.t = warn;
+                telegraph(Telegraph::Disc, x, y, r, warn);
                 break;
             }
             case Hz::Lava: {

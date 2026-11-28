@@ -47,6 +47,7 @@ void World::init(const WorldConfig& cfg) {
     for (Corpse& b : corpse_) b = {-1, 0, 0, 0};
     corpseNext_ = regrowCount_ = 0;
     bossIdx_ = -1;
+    chamber_ = 0, chamberSince_ = -1, chamberHealth_ = 0, hopping_ = false;
     for (int n = 0; n < 8; ++n) nodeIdx_[n] = -1, nodeGen_[n] = 0, nodeBack_[n] = nodeDied_[n] = 0;
     nodesStunned_ = false;
     const Tuning& t = c_->t;
@@ -314,6 +315,7 @@ void World::tickPlayer(int s) {
         if (p.held == 0) p.heldBy = -1;
     }
     if (p.stagger > 0) --p.stagger, speed = 0;  // a Riotbot's baton
+    if (p.corrode > 0) --p.corrode;
     // the ground (hazards.cpp): mud slows, ice and oil take longer to get going and to stop
     const HazardDef* ground = groundHazard(p.x, p.y);
     if (ground && ground->kind == u8(Hz::SlowGround)) speed = i32(i64(speed) * ground->valueQ8 / 256);
@@ -438,6 +440,7 @@ void World::hurtPlayer(int s, i32 dmg, i32 fromX, i32 fromY) {
     Player& p = p_[s];
     if (p.state != PState::Standing || p.safeTicks > 0 || dmg <= 0) return;
     if (p.otTicks > 0 && c_->heroes[p.hero].overtime == OvertimeKind::DeadAir) return;
+    if (p.corrode > 0) dmg = i32(i64(dmg) * c_->t.acidQ8 / 256);  // corroded (world 9's acid): every hit bites deeper
     for (const Enemy& e : e_) {  // a Lantern's aura: heroes near it take more (the strongest one counts)
         const EnemyDef& d = c_->enemies[e.kind];
         if (d.auraRadius > 0 && e.state != EState::Dead && e.state != EState::Arriving && within(e.x, e.y, p.x, p.y, d.auraRadius)) {
