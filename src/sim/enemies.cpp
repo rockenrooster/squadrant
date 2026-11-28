@@ -190,6 +190,27 @@ void World::killEnemy(int i, int seat, i32 pushX, i32 pushY, bool lights) {
     emit({Ev::Kill, u8(seat < 0 ? 255 : seat), u8((e.elite ? 1 : 0) | (swelled ? 2 : 0)), u8(e.kind), x, y, pushX, pushY, e.scaleQ8,
           e.yaw, u16(i)});
     if (lights) lightQuadrant(x, y, seat);
+    // world 4: the body stays to be raised (unless it burnt, or was raised once already: PLACEHOLDER, a body rises once);
+    // the linked come back; a Lantern's flash; a spore cloud
+    if (!e.raised) {
+        corpse_[corpseNext_] = {e.kind, x, y, u8(e.burnTicks > 0 ? 1 : 0)};
+        corpseNext_ = (corpseNext_ + 1) & 31;
+    }
+    if (d.linkTicks > 0 && regrowCount_ < 16) regrow_[regrowCount_++] = {e.kind, x, y, i32(tick_) + d.linkTicks};
+    if (d.flashRadius > 0)
+        for (Enemy& o : e_)
+            if (o.state != EState::Dead && o.state != EState::Arriving && c_->enemies[o.kind].move == Move::ShunLight &&
+                within(o.x, o.y, x, y, d.flashRadius))
+                o.state = EState::Stunned, o.timer = d.flashStun;
+    if (d.cloudRadius > 0) {
+        const int zi = addZone(ZoneKind::Cloud);
+        if (zi >= 0) {
+            Zone& z = z_[zi];
+            z.owner = 255;
+            z.x = x, z.y = y, z.radius = d.cloudRadius, z.width = i32(i64(d.cloudViewQ8) * kOne / 256);
+            z.ticks = z.total = maxv(1, d.cloudTicks);
+        }
+    }
     if (e.mark == 1) ++marksKilled_;
     if (e.mark == 2) bossDead_ = true;
     if (e.affixes & kSplitting)  // dies into three ordinary ones
@@ -245,6 +266,33 @@ void World::killEnemy(int i, int seat, i32 pushX, i32 pushY, bool lights) {
     }
 }
 
+void World::tickTether(int i) {
+    // the Rootling's tether: a burning line to the nearest other of its partner kind within reach; each pair once (the
+    // lower index holds it); a hero across the line burns
+    const Enemy& e = e_[i];
+    const EnemyDef& d = c_->enemies[e.kind];
+    if (e.state == EState::Arriving || e.state == EState::Stunned || tick_ % 6 != 0) return;
+    int best = -1;
+    i64 bestD = sq64(d.tetherRange) + 1;
+    for (int j = 0; j < kMaxEnemies; ++j) {
+        const Enemy& o = e_[j];
+        if (j == i || o.kind != d.tetherKind || o.state == EState::Dead || o.state == EState::Arriving) continue;
+        const i64 d2 = dist2(o.x, o.y, e.x, e.y);
+        if (d2 < bestD) bestD = d2, best = j;
+    }
+    if (best < i) return;  // none, or the partner holds this line
+    const Enemy& o = e_[best];
+    const i32 lx = o.x - e.x, ly = o.y - e.y;
+    const i64 len2 = maxv<i64>(1, sq64(lx) + sq64(ly));
+    for (int s = 0; s < cfg_.players; ++s) {
+        const Player& p = p_[s];
+        if (p.state != PState::Standing) continue;
+        const i64 t = clampv<i64>((i64(p.x - e.x) * lx + i64(p.y - e.y) * ly) * 1024 / len2, 0, 1024);
+        const i32 cx = e.x + i32(lx * t / 1024), cy = e.y + i32(ly * t / 1024);
+        if (within(p.x, p.y, cx, cy, c_->t.heroRadius + kOne / 4)) hurtPlayer(s, d.tetherDps / 10, cx, cy);
+    }
+}
+
 void World::tickEnemies() {
     buildGrid();
     // arrivals scheduled by the director
@@ -259,6 +307,21 @@ void World::tickEnemies() {
     }
     commanders_ = false;
     for (const Enemy& e : e_) commanders_ |= e.state != EState::Dead && (e.affixes & kCommanding);
+    for (int s = 0; s < cfg_.players; ++s)  // move.target "fired-last" (the Glowmoth)
+        if (p_[s].state == PState::Standing && p_[s].slots[p_[s].active].firing) lastFired_ = s;
+    // linked regeneration (the Rootling): back where it fell unless no partner within reach lived through the wait
+    for (int k = 0; k < regrowCount_;) {
+        Regrow& g = regrow_[k];
+        if (i32(tick_) < g.at) {
+            ++k;
+            continue;
+        }
+        const EnemyDef& d = c_->enemies[g.kind];
+        bool partner = false;
+        for (const Enemy& o : e_) partner |= o.state != EState::Dead && o.kind == g.kind && within(o.x, o.y, g.x, g.y, d.linkRange);
+        if (partner) spawnEnemy(g.kind, g.x, g.y, 0, false, 0);
+        regrow_[k] = regrow_[--regrowCount_];
+    }
     for (int i = 0; i < kMaxEnemies; ++i) {
         Enemy& e = e_[i];
         if (e.state == EState::Dead) continue;
@@ -322,7 +385,20 @@ void World::tickEnemy(int i, bool think) {
         }
         e.addsNextQ8 -= maxv(1, d.addsStepQ8);
     }
-    if (d.broodKind >= 0 && d.broodEvery > 0 && ++e.broodIn >= d.broodEvery) {
+    if (d.broodKind >= 0 && d.broodEvery > 0 && d.broodFromCorpses && ++e.broodIn >= d.broodEvery) {
+        // the Shambler: raises up to `count` unburnt bodies of the kind within corpseMetres, newest first; none, none rise
+        e.broodIn = 0;
+        int n = 0;
+        const int cap = c_->t.aliveCap[clampv(cfg_.tier, 0, 2)];  // never past the director's cap
+        for (int k = 0; k < 32 && n < d.broodCount && alive_ < cap; ++k) {
+            Corpse& b = corpse_[(corpseNext_ + 31 - k) & 31];
+            if (b.kind != d.broodKind || b.burnt || !within(b.x, b.y, e.x, e.y, d.corpseRange)) continue;
+            const int r = spawnEnemy(b.kind, b.x, b.y, 0, false, 0);
+            if (r >= 0) e_[r].raised = 1, ++n;
+            b.kind = -1;
+        }
+        if (n > 0) emit({Ev::Attack, 255, u8(Atk::Spawn), u8(e.kind), e.x, e.y, 0, 0, d.corpseRange, e.yaw, u16(i)});
+    } else if (d.broodKind >= 0 && d.broodEvery > 0 && ++e.broodIn >= d.broodEvery) {
         // the Frostmother's brood: `count` each `everySeconds`, a third fewer for each sac gone. PLACEHOLDER: a sac goes
         // with each `sacHealthShare` of her health lost, not by shots at the sac bones (no hit boxes on bones yet)
         e.broodIn = 0;
@@ -341,7 +417,9 @@ void World::tickEnemy(int i, bool think) {
     if (think || e.target >= cfg_.players || p_[e.target].state != PState::Standing) {
         const int t = nearestPlayer(e.x, e.y);
         if (t >= 0) e.target = t;
+        if (d.targetFiredLast && lastFired_ >= 0 && p_[lastFired_].state == PState::Standing) e.target = lastFired_;
     }
+    if (d.tetherKind >= 0) tickTether(i);
     const Player& tp = p_[e.target];
     const bool hasTarget = tp.state == PState::Standing && !(tp.otTicks > 0 && c_->heroes[tp.hero].overtime == OvertimeKind::DeadAir);
     const bool forBeacon = hasBeacon() && (i % 3) == 0;  // HOLD: some go for the beacon, not for you
@@ -445,7 +523,7 @@ void World::tickEnemy(int i, bool think) {
     if (e.state == EState::Moving) {
         for (int k = 0; k < d.attackCount; ++k) {
             const AttackDef& a = d.attacks[k];
-            if (a.onLanding || e.cooldown[k] > 0) continue;
+            if (a.onLanding || e.cooldown[k] > 0 || a.verb == Atk::Aura || a.verb == Atk::Tether || a.verb == Atk::Spawn) continue;
             const i32 reach = a.trigger > 0 ? a.trigger : a.range + (a.verb == Atk::Bite ? e.radius + c_->t.heroRadius : 0);
             if (dist > reach) continue;
             if (a.verb == Atk::Charge && dist < kOne * 4) continue;
@@ -485,6 +563,10 @@ void World::tickEnemy(int i, bool think) {
     u16 dir = toTarget;
     bool move = true;
     switch (d.move) {
+        case Move::Fly:  // straight at its target at the row's height (the Lantern, the Glowmoth)
+            e.z = d.flyHeight;
+            if (dist <= e.radius + c_->t.heroRadius + kOne / 8) move = false;
+            break;
         case Move::KeepRange: {
             if (dist > d.keepRange + d.keepBand) {
                 bool ok = false;

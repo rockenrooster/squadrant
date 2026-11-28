@@ -71,7 +71,7 @@ bool parseArena(const PackEntry& e, ArenaView& a, const char* what) {
 HazardRec HazardView::rec(int i) const { return rd<HazardRec>(recData + sizeof(HazardRec) * u32(i)); }
 
 bool parseHazards(const PackEntry& e, HazardView& h, const char* what) {
-    static_assert(sizeof(HazardRec) == 56, "tools/content.py hazard_entries");
+    static_assert(sizeof(HazardRec) == 60, "tools/content.py hazard_entries");
     h = HazardView{};
     if (!e.data || e.size < 20 || std::memcmp(e.data, "SQHZ", 4) != 0 || rd<u32>(e.data + 4) != 1) {
         SQ_ERR("hazards %s: not a hazard entry", what);

@@ -111,6 +111,23 @@ struct EnemyDef {
     i32 phaseBelowQ8[3], phaseUnderTicks[3];  // a phase from this health share down; its burrow (0: the move's)
     int addsKind, addsCount;   // -1: none
     i32 addsFromQ8, addsStepQ8;  // from this health share, each step lost spawns addsCount
+    // world 4's rules (rows' attacks and onDeath read as standing rules, not attacks)
+    i32 auraRadius, auraTimesQ8;        // `aura`: heroes within take this much damage (the Lantern)
+    i32 flashRadius, flashStun;         // onDeath.flash: enemies that shun light within are stunned this long
+    i32 cloudRadius, cloudTicks;        // onDeath.cloud: a cloud a hero inside cannot see out of (the view's)
+    i32 cloudViewQ8;                    //   ... its heroViewMetres, x256
+    u8 targetFiredLast;                 // move.target "fired-last": it goes for whoever fired last
+    i32 flyHeight;                      // move `fly`: its height (units)
+    int tetherKind;                     // `tether`: a burning line to another of this kind within tetherRange (-1 none)
+    i32 tetherRange, tetherDps;
+    i32 linkTicks, linkRange;           // linked-regeneration: back after linkTicks unless no partner within linkRange lives
+    u8 broodFromCorpses;                // `spawn` fromCorpses: raised from unburnt bodies of the kind within corpseRange
+    i32 corpseRange;
+    // a rooted boss with nodes (bosses.json `nodes`, the Mother Cap): the node kind at the arena's sites.boss.nodes, its
+    // regrowth by phase; all dead inside one Sweep window stuns the boss stunTicks; `arenaRule.sporeRain`
+    int nodeKind;                       // -1 none
+    i32 nodeRegrow[3], stunTicks;
+    i32 rainEvery, rainRadius, rainDamage, rainWarn;
 };
 
 struct BeatDef {
@@ -150,6 +167,7 @@ struct ContractDef {
     int marks;                 // HUNT's marked elites
     int bossKind;              // BOSS and the supervisor: the kind, its affixes (-1 none)
     u16 bossAffixes;
+    i32 relightTicks, safeRadius;  // BLACKOUT: a lamp's relight, a lit lamp's safe circle (the arena's sites.lamps)
     u8 generated;              // PLACEHOLDER: made by the generator, not the planner's row
     int scaleIndex;            // the index the difficulty curve reads (the index itself for the planner's rows)
 };
@@ -199,6 +217,7 @@ struct HazardDef {
     i32 valueQ8;                  // x256: a speed or traction share, a drag in m/s, a heal in hp/s, steps, view metres
     i32 chain;                    // units: the chain's reach, or a region's bound
     i8 region;                    // a region (falling props): 1 x, 2 y, negative for "<"
+    i32 phase;                    // ticks into `every` it goes off (phaseSeconds); -1: several of a kind take turns
 };
 
 struct ArenaDef {
@@ -211,6 +230,12 @@ struct ArenaDef {
     int spawnerCount;
     HazardDef hazards[kMaxHazards];
     int hazardCount;
+    u8 hasBossSite;             // sites.boss: where a rooted boss stands, its nodes
+    i32 bossX, bossY;
+    i32 nodeX[4], nodeY[4];
+    int nodeCount;
+    i32 lampX[8], lampY[8];     // sites.lamps (BLACKOUT)
+    int lampCount;
     const u8* ground;           // 0.5 m cells from the arena's -x,-y corner: 0, or 1 + the hazard covering it (in the pack)
     int groundW, groundH;
 };

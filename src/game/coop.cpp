@@ -503,7 +503,7 @@ bool CoopSession::applySnapshot(const u8* d, u32 n, World& w) {
     if (nz > 48) return false;
     for (u32 k = 0; k < nz; ++k) {
         Zone& z = zs[k];
-        z.kind = ZoneKind(minv<u32>(r.u8v(), u32(ZoneKind::Field)));
+        z.kind = ZoneKind(minv<u32>(r.u8v(), u32(ZoneKind::Cloud)));
         z.tele = Telegraph(minv<u32>(r.u8v(), u32(Telegraph::Ring)));
         z.owner = u8(r.u8v());
         if (z.owner != 255 && z.owner >= u32(w.players())) z.owner = 0;

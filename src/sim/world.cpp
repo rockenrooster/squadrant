@@ -41,6 +41,12 @@ void World::init(const WorldConfig& cfg) {
     breather_ = 0;
     pendCount_ = 0;
     waveDone_ = false;
+    lastFired_ = -1;
+    for (Corpse& b : corpse_) b = {-1, 0, 0, 0};
+    corpseNext_ = regrowCount_ = 0;
+    bossIdx_ = -1;
+    for (int n = 0; n < 4; ++n) nodeIdx_[n] = -1, nodeGen_[n] = 0, nodeBack_[n] = nodeDied_[n] = 0;
+    nodesStunned_ = false;
     const Tuning& t = c_->t;
     for (int s = 0; s < kMaxPlayers; ++s) {
         Player& p = p_[s];
@@ -408,6 +414,13 @@ void World::hurtPlayer(int s, i32 dmg, i32 fromX, i32 fromY) {
     Player& p = p_[s];
     if (p.state != PState::Standing || p.safeTicks > 0 || dmg <= 0) return;
     if (p.otTicks > 0 && c_->heroes[p.hero].overtime == OvertimeKind::DeadAir) return;
+    for (const Enemy& e : e_) {  // a Lantern's aura: heroes near it take more (the strongest one counts)
+        const EnemyDef& d = c_->enemies[e.kind];
+        if (d.auraRadius > 0 && e.state != EState::Dead && e.state != EState::Arriving && within(e.x, e.y, p.x, p.y, d.auraRadius)) {
+            dmg = i32(i64(dmg) * d.auraTimesQ8 / 256);
+            break;
+        }
+    }
     if (p.bubble > 0) {
         const i32 take = minv(p.bubble, dmg);
         p.bubble -= take;

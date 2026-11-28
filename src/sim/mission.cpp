@@ -14,6 +14,7 @@ void World::startMission() {
     siteDown_ = false;
     bossSpawned_ = bossDead_ = false;
     crateCd_ = 3 * kTicksPerSecond;
+    for (i32& l : lampTicks_) l = 0;
     // HOLD's beacon: between the pod and the middle
     beaconX_ = a_->podX / 3;
     beaconY_ = a_->podY / 3 + kOne * 2;
@@ -24,6 +25,7 @@ i32 World::objectiveQ8() const {
     switch (k_->type) {
         case Mission::Hold:
         case Mission::LastCall:
+        case Mission::Blackout:
         case Mission::Payday: return i32(i64(objective_) * 256 / objectiveTotal_);
         case Mission::Hunt: return marksTotal_ ? marksKilled_ * 256 / marksTotal_ : 0;
         case Mission::Boss: {
@@ -73,6 +75,37 @@ void World::tickMission() {
                 }
             }
             if (marksTotal_ > 0 && marksKilled_ >= marksTotal_) {
+                phase_ = Phase::Done;
+                emit({Ev::End, 255, 1, 0});
+            }
+            break;
+        }
+        case Mission::Blackout: {
+            // relight the arena's lamps: a hero standing at an unlit one for relightSeconds lights it (PLACEHOLDER: within
+            // 2 m; stepping off keeps the progress); a lit one is a safe circle no enemy but the boss stays in; the last one
+            // lit ends the contract
+            int lit = 0;
+            for (int l = 0; l < a_->lampCount; ++l) {
+                const i32 lx = a_->lampX[l], ly = a_->lampY[l];
+                if (lampLit(l)) {
+                    ++lit;
+                    for (Enemy& e : e_)
+                        if (e.state != EState::Dead && e.state != EState::Arriving && e.mark != 2)
+                            pushOutOf(e.x, e.y, lx, ly, k_->safeRadius + e.radius);
+                    continue;
+                }
+                bool at = false;
+                for (int s = 0; s < cfg_.players; ++s) at |= p_[s].state == PState::Standing && within(p_[s].x, p_[s].y, lx, ly, kOne * 2);
+                if (at) ++lampTicks_[l];
+                if (lampTicks_[l] >= k_->relightTicks) {
+                    hzMask_ |= 1u << (24 + l);
+                    ++lit;
+                    emit({Ev::Lit, 255, 0, u8(minv(lit - 1, 3)), lx, ly});
+                }
+            }
+            objective_ = lit;
+            objectiveTotal_ = maxv(1, a_->lampCount);
+            if (lit >= a_->lampCount) {
                 phase_ = Phase::Done;
                 emit({Ev::End, 255, 1, 0});
             }
@@ -129,19 +162,84 @@ void World::tickMission() {
                     const i64 d = dist2(a_->spawners[s].x, a_->spawners[s].y, ax_, ay_);
                     if (a_->spawners[s].kind == 1 && d > bd) bd = d, best = s;
                 }
-                const int i = spawnEnemy(k_->bossKind, a_->spawners[best].x, a_->spawners[best].y, k_->bossAffixes, true, 1);
+                // a rooted boss comes up at the arena's sites.boss.at (the Mother Cap); the rest walk in from the far edge
+                const bool rooted = c_->enemies[k_->bossKind].move == Move::Rooted && a_->hasBossSite;
+                const int i = rooted ? spawnEnemy(k_->bossKind, a_->bossX, a_->bossY, k_->bossAffixes, true, 0)
+                                     : spawnEnemy(k_->bossKind, a_->spawners[best].x, a_->spawners[best].y, k_->bossAffixes, true, 1);
                 if (i >= 0) {
                     e_[i].mark = 2;
+                    bossIdx_ = i;
                     bossSpawned_ = true;
                     emit({Ev::Mark, 255, 1, u8(k_->bossKind), e_[i].x, e_[i].y, 0, 0, 0, 0, u16(i)});
                 }
             }
+            if (bossSpawned_ && !bossDead_ && bossIdx_ >= 0) tickBossNodes();
             if (bossDead_) {
                 phase_ = Phase::Done;
                 emit({Ev::End, 255, 1, 0});
             }
             break;
         default: break;
+    }
+}
+
+bool World::lampSite(i32 fromX, i32 fromY, i32& x, i32& y) const {
+    if (k_->type != Mission::Blackout) return false;
+    i64 best = -1;
+    for (int l = 0; l < a_->lampCount; ++l) {
+        if (lampLit(l)) continue;
+        const i64 d = dist2(a_->lampX[l], a_->lampY[l], fromX, fromY);
+        if (best < 0 || d < best) best = d, x = a_->lampX[l], y = a_->lampY[l];
+    }
+    return best >= 0;
+}
+
+void World::tickBossNodes() {
+    Enemy& b = e_[bossIdx_];
+    if (b.state == EState::Dead || b.mark != 2) return;
+    const EnemyDef& d = c_->enemies[b.kind];
+    int phase = 0;
+    for (int k = 0; k < d.phaseCount; ++k)
+        if (i64(b.health) * 256 <= i64(b.maxHealth) * d.phaseBelowQ8[k]) phase = k;
+    // the nodes (the Mother Cap's): one at each of the arena's node sites, back regrowSeconds after it falls; all of them
+    // down inside one Sweep window stuns her (the weak point open), once for each time they fall
+    if (d.nodeKind >= 0 && a_->nodeCount > 0) {
+        int down = 0;
+        i32 first = 0x7FFFFFFF, last = -0x7FFFFFFF;
+        for (int n = 0; n < a_->nodeCount; ++n) {
+            const int ni = nodeIdx_[n];
+            const bool alive = ni >= 0 && e_[ni].state != EState::Dead && e_[ni].gen == nodeGen_[n];
+            if (alive) continue;
+            if (ni >= 0) nodeIdx_[n] = -1, nodeDied_[n] = fightTicks_, nodeBack_[n] = fightTicks_ + d.nodeRegrow[phase];
+            if (fightTicks_ >= nodeBack_[n]) {
+                const int k = spawnEnemy(d.nodeKind, a_->nodeX[n], a_->nodeY[n], 0, false, 0);
+                if (k >= 0) nodeIdx_[n] = k, nodeGen_[n] = e_[k].gen, nodesStunned_ = false;
+                continue;
+            }
+            ++down;
+            first = minv(first, nodeDied_[n]);
+            last = maxv(last, nodeDied_[n]);
+        }
+        if (down == a_->nodeCount && !nodesStunned_ && last - first <= c_->t.sweepWindow) {
+            nodesStunned_ = true;
+            b.state = EState::Stunned;
+            b.timer = d.stunTicks;
+            emit({Ev::Attack, 255, u8(Atk::Slam), u8(b.kind), b.x, b.y, 0, 0, b.radius * 2, b.yaw, u16(bossIdx_)});
+        }
+    }
+    // arenaRule.sporeRain: a red disc near a hero every everySeconds, then the spores (as the Volatile affix's blast lands)
+    if (d.rainEvery > 0 && fightTicks_ % d.rainEvery == 0) {
+        const int s = hzRng_.range(0, cfg_.players - 1);
+        if (p_[s].state != PState::Standing) return;
+        const int zi = addZone(ZoneKind::Strike);
+        if (zi < 0) return;
+        Zone& z = z_[zi];
+        z.owner = 255;
+        z.x = p_[s].x + hzRng_.range(-kOne * 3, kOne * 3), z.y = p_[s].y + hzRng_.range(-kOne * 3, kOne * 3);
+        z.radius = d.rainRadius, z.damage = 0, z.tele = Telegraph::Disc;
+        z.ticks = z.total = maxv(2, d.rainWarn);
+        z.dps = i32(i64(d.rainDamage) * b.damageQ8 / 256);
+        z.source = -2;
     }
 }
 

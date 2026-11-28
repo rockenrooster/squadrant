@@ -105,6 +105,12 @@ Input Bot::think(const World& w) {
         i32 sx, sy;
         if (w.hasBeacon()) tx = w.beaconX(), ty = w.beaconY() - kOne * 2;
         if (w.podSite(sx, sy)) tx = sx, ty = sy;
+        if (w.lampSite(me.x, me.y, sx, sy)) {  // BLACKOUT: to the nearest unlit lamp, and stay on it
+            tx = sx, ty = sy;
+            const bool close = within(me.x, me.y, sx, sy, kOne * 6);
+            fx += (tx - me.x) * (close ? 3 : 1);
+            fy += (ty - me.y) * (close ? 3 : 1);
+        }
         for (int i = 0; i < kMaxEnemies; ++i) {
             const Enemy& e = w.enemy(i);
             if (e.state != EState::Dead && e.mark && !w.podSite(sx, sy)) {

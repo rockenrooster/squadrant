@@ -418,6 +418,35 @@ void loadEnemy(int i, EnemyDef& e) {
     e.deathBlastEnemies = hp(tunf(0, "enemies.%d.onDeath.unlessSwelling.blast.damageToEnemies", i));
     e.deathBlastHeroes = hp(tunf(0, "enemies.%d.onDeath.unlessSwelling.blast.damageToHeroes", i));
     e.scrap = rnd(tunf(1, "enemies.%d.scrap", i));
+    // world 4's standing rules (the attack verbs aura and tether are not swung: tickEnemy skips them)
+    e.tetherKind = e.nodeKind = -1;
+    for (int k = 0; k < e.attackCount; ++k) {
+        if (e.attacks[k].verb == Atk::Aura) {
+            e.auraRadius = metres(tunf(0, "enemies.%d.attacks.%d.radius", i, k));
+            e.auraTimesQ8 = q8(tunf(1, "enemies.%d.attacks.%d.heroDamageTakenTimes", i, k));
+        }
+        if (e.attacks[k].verb == Atk::Tether) {
+            e.tetherRange = metres(tunf(10, "enemies.%d.attacks.%d.range", i, k));
+            e.tetherDps = hp(tunf(0, "enemies.%d.attacks.%d.damagePerSecond", i, k));
+            e.tetherKind = -2;  // by id once every kind is loaded (loadContent)
+        }
+        if (e.attacks[k].verb == Atk::Spawn && tunf(0, "enemies.%d.attacks.%d.fromCorpses", i, k) > 0.5f) {
+            e.broodFromCorpses = 1;
+            e.corpseRange = metres(tunf(12, "enemies.%d.attacks.%d.corpseMetres", i, k));
+        }
+    }
+    e.flashRadius = metres(tunf(0, "enemies.%d.onDeath.flash.radius", i));
+    e.flashStun = ticks(tunf(0, "enemies.%d.onDeath.flash.stunSeconds", i));
+    e.cloudRadius = metres(tunf(0, "enemies.%d.onDeath.cloud.radius", i));
+    e.cloudTicks = ticks(tunf(0, "enemies.%d.onDeath.cloud.seconds", i));
+    e.cloudViewQ8 = q8(tunf(0, "enemies.%d.onDeath.cloud.heroViewMetres", i));
+    const char* target = textf("enemies.%d.move.target", i);
+    e.targetFiredLast = target && !std::strcmp(target, "fired-last");
+    if (e.move == Move::Fly) e.flyHeight = metres(tunf(1.5f, "enemies.%d.move.height", i));
+    if (e.defence == Def::LinkedRegen) {
+        e.linkTicks = ticks(tunf(3, "enemies.%d.defence.unlessPartnersDieWithinSeconds", i));
+        e.linkRange = metres(tunf(10, "enemies.%d.defence.linkMetres", i));
+    }
 }
 
 u8 quadMask(const char* base) {
@@ -455,12 +484,15 @@ void loadContract(const Content& c, int i, ContractDef& k) {
     // LAST CALL. PLACEHOLDER until their own rules (the rows' nest, salvage and haul numbers; the arenas' sites).
     if (k.type == Mission::Nest) k.type = Mission::Hunt;
     if (k.type == Mission::Salvage || k.type == Mission::Haul) k.type = Mission::Hold;
-    if (k.type == Mission::Blackout) k.type = Mission::Sweep;
     if (k.type == Mission::Rush) k.type = Mission::LastCall;
     const char* arena = textf("contracts.%d.arena", i);
     k.arena = 0;
     for (int a = 0; a < c.arenaCount; ++a)
         if (arena && !std::strcmp(c.arenas[a].id, arena)) k.arena = a;
+    // BLACKOUT relights the arena's sites.lamps (contracts.N.blackout); an arena without lamps runs it as SWEEP
+    k.relightTicks = ticks(tunf(3, "contracts.%d.blackout.relightSeconds", i));
+    k.safeRadius = metres(tunf(6, "contracts.%d.blackout.safeMetres", i));
+    if (k.type == Mission::Blackout && c.arenas[k.arena].lampCount == 0) k.type = Mission::Sweep;
     k.parTicks = ticks(tunf(240, "contracts.%d.par", i));
     // a boss row: its kind and affixes (design/contracts.json `boss`; bosses.json's moves are not read yet)
     k.bossKind = -1;
@@ -627,6 +659,18 @@ bool loadContent(const Pack& pack, Content& c) {
             const ArenaSpawner sp = v.spawner(s);
             a.spawners[a.spawnerCount++] = {u8(sp.kind), metres(sp.x), metres(sp.y), u8(sp.quadrant)};
         }
+        // sites.boss (the arena file, packed into the table): a rooted boss's spot and its nodes
+        a.hasBossSite = tunHasf("arenas.%s.sites.boss.at.0", a.id);
+        a.bossX = metres(tunf(0, "arenas.%s.sites.boss.at.0", a.id));
+        a.bossY = metres(tunf(0, "arenas.%s.sites.boss.at.1", a.id));
+        for (a.nodeCount = 0; a.nodeCount < 4 && tunHasf("arenas.%s.sites.boss.nodes.%d.0", a.id, a.nodeCount); ++a.nodeCount) {
+            a.nodeX[a.nodeCount] = metres(tunf(0, "arenas.%s.sites.boss.nodes.%d.0", a.id, a.nodeCount));
+            a.nodeY[a.nodeCount] = metres(tunf(0, "arenas.%s.sites.boss.nodes.%d.1", a.id, a.nodeCount));
+        }
+        for (a.lampCount = 0; a.lampCount < 8 && tunHasf("arenas.%s.sites.lamps.%d.0", a.id, a.lampCount); ++a.lampCount) {
+            a.lampX[a.lampCount] = metres(tunf(0, "arenas.%s.sites.lamps.%d.0", a.id, a.lampCount));
+            a.lampY[a.lampCount] = metres(tunf(0, "arenas.%s.sites.lamps.%d.1", a.id, a.lampCount));
+        }
         char hn[48];
         std::snprintf(hn, sizeof hn, "hazard/%s", a.id);
         const PackEntry he = pack.find(hn);
@@ -637,7 +681,7 @@ bool loadContent(const Pack& pack, Content& c) {
             const HazardRec r = hv.rec(h);
             a.hazards[a.hazardCount++] = {u8(r.kind), u8(r.flags), metres(r.x), metres(r.y), metres(r.a), metres(r.b), ticks(r.every),
                                           ticks(r.warn), ticks(r.lasts), ticks(r.off), hp(r.damage), q8(r.value), metres(r.chain),
-                                          i8(r.region)};
+                                          i8(r.region), r.phase < 0 ? -1 : ticks(r.phase)};
         }
         a.ground = hv.grid, a.groundW = hv.gridW, a.groundH = hv.gridH;
     }
@@ -648,6 +692,14 @@ bool loadContent(const Pack& pack, Content& c) {
     // an attack `spawn` (the Frostmother's brood): its kind by id, now that every kind is loaded
     for (int k = 0; k < c.enemyCount; ++k) {
         EnemyDef& e = c.enemies[k];
+        if (e.tetherKind == -2) {  // a tether's partner kind by id
+            e.tetherKind = k;
+            for (int j = 0; j < e.attackCount; ++j) {
+                const char* to = e.attacks[j].verb == Atk::Tether ? textf("enemies.%d.attacks.%d.to", k, j) : nullptr;
+                for (int o = 0; to && o < c.enemyCount; ++o)
+                    if (!std::strcmp(c.enemies[o].id, to)) e.tetherKind = o;
+            }
+        }
         e.broodKind = -1, e.broodCount = e.broodEvery = e.sacs = 0, e.sacShareQ8 = 256;
         for (int j = 0; j < e.attackCount; ++j) {
             if (e.attacks[j].verb != Atk::Spawn) continue;
@@ -712,6 +764,23 @@ bool loadContent(const Pack& pack, Content& c) {
             }
             e.phaseCount = p + 1;
         }
+        e.nodeKind = textf("bosses.%d.nodes.kind", b) ? enemyIndex(c, textf("bosses.%d.nodes.kind", b)) : -1;
+        for (int p = 0; p < 3; ++p)
+            e.nodeRegrow[p] = ticks(tunf(tunf(8, "bosses.%d.nodes.regrowSeconds", b), "bosses.%d.phases.%d.nodes.regrowSeconds", b, p));
+        for (int p = 1; p < 3; ++p)  // a phase without its own regrowth keeps the one before
+            if (!tunHasf("bosses.%d.phases.%d.nodes.regrowSeconds", b, p)) e.nodeRegrow[p] = e.nodeRegrow[p - 1];
+        e.stunTicks = ticks(tunf(6, "bosses.%d.weakPoint.stunSeconds", b));
+        e.rainEvery = ticks(tunf(0, "bosses.%d.arenaRule.sporeRain.everySeconds", b));
+        e.rainRadius = metres(tunf(2.5f, "bosses.%d.arenaRule.sporeRain.radius", b));
+        e.rainDamage = hp(tunf(0, "bosses.%d.arenaRule.sporeRain.damage", b));
+        e.rainWarn = ticks(tunf(1, "bosses.%d.arenaRule.sporeRain.warnSeconds", b));
+    }
+    // supervisors' rules: Old Shambles raises every body within reach, not `count`. PLACEHOLDER: at most 8 a time (all 32
+    // the ring keeps filled the arena to the director's cap and lost every bake); rule.raiseMax sets it
+    for (int s = 0; textf("supervisors.%d.id", s); ++s) {
+        const int k = enemyIndex(c, textf("supervisors.%d.enemy", s));
+        if (k >= 0 && tunf(0, "supervisors.%d.rule.raisesAll", s) > 0.5f)
+            c.enemies[k].broodCount = rnd(tunf(8, "supervisors.%d.rule.raiseMax", s));
     }
     c.heroCount = 0;
     while (c.heroCount < kMaxHeroes && textf("heroes.%d.id", c.heroCount)) loadHero(c.heroCount, c.heroes[c.heroCount]), ++c.heroCount;

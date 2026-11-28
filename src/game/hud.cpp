@@ -138,6 +138,11 @@ void Game::drawHud() {
     }
     char line[64];
     std::snprintf(line, sizeof line, "%d/%d", g_world.wave() + 1, g_world.waveCount());
+    if (g_world.contract().type == Mission::Blackout) {  // BLACKOUT: the lamps lit of the arena's lamps
+        int lit = 0;
+        for (int l = 0; l < g_world.arena().lampCount; ++l) lit += g_world.lampLit(l);
+        std::snprintf(line, sizeof line, "%d/%d", lit, g_world.arena().lampCount);
+    }
     st.cap = L.px(14);
     st.top = st.bottom = hexLinear(kWhite);
     font.draw(hudLines_, rc.x, rc.y + st.cap * 0.5f, st, line, TextAlign::Center);

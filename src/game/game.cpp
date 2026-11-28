@@ -276,6 +276,7 @@ bool Game::loadStage() {
         if (!parseArena(pack_.find("arena/w01_clearing"), arena_, "w01_clearing")) return false;
     }
     fixedLightCount_ = 0;
+    fixedDim_ = 0;
     for (int i = 0; i < arena_.lights && fixedLightCount_ < 24; ++i) {
         const ArenaLight L = arena_.light(i);
         fixedLights_[fixedLightCount_++] = {{L.x, L.y, L.z}, L.range, V3{L.r, L.g, L.b} * L.strength};
@@ -807,7 +808,7 @@ void Game::render(unsigned fbo, int w, int h) {
     d.fu.sunDir = V4(sunTo_, sunStrength_);
     d.fu.sunColor = V4(sunColor_, 0);
     d.fu.ambient = V4(ambient_, rim_);
-    d.fu.fog = V4(fogColor_, fogDensity_ * (1.0f + 5.0f * storm_));  // PLACEHOLDER: a storm's thickening (the row names view metres)
+    d.fu.fog = V4(fogColor_, fogDensity_ * (1.0f + 1.5f * storm_ + 5.0f * cloud_));  // a storm: x2.5 (the planner's); a cloud: PLACEHOLDER
     d.fu.gobo = V4(goboDrift_.x * time_, goboDrift_.y * time_, 1.0f / goboTile_, goboStrength_);
     d.fu.arena = V4(-arena_.sizeX * 0.5f, -arena_.sizeY * 0.5f, 1.0f / arena_.sizeX, 1.0f / arena_.sizeY);
     d.clear = fogColor_ * 0.3f;
@@ -829,7 +830,7 @@ void Game::render(unsigned fbo, int w, int h) {
     d.faction = faction_;
     d.glowGain = tun("look.hdr.glowMaterialGain");
     d.comp = grade_;
-    d.comp.vignette = grade_.vignette + 0.5f * storm_;
+    d.comp.vignette = grade_.vignette + 0.15f * storm_ + 0.5f * cloud_;
     d.comp.bloomLevels = tier_ == 0 ? 4 : (tier_ == 1 ? 5 : 6);
     d.comp.fxaa = tier_ > 0;
     if (tier_ == 0) d.comp.grain = 0, d.comp.aberrationPx = 0;

@@ -242,14 +242,16 @@ def audio_entries():
 
 
 def arena_weather():
-    """Each arena's `weather` (kind, density, colour) as arenas.<id>.weather.* in the tables."""
+    """Each arena's `weather` (kind, density, colour) and `sites` (points by name) as arenas.<id>.weather.* and
+    arenas.<id>.sites.* in the tables."""
     folder = os.path.join(ROOT, 'assets', 'arena')
     out = {}
     for fn in sorted(os.listdir(folder)):
         if fn.endswith('.json'):
             a = load_json('assets/arena/' + fn)
-            if a and isinstance(a.get('weather'), dict):
-                out[fn[:-5]] = {'weather': a['weather']}
+            row = {k: a[k] for k in ('weather', 'sites') if a and isinstance(a.get(k), dict)}
+            if row:
+                out[fn[:-5]] = row
     return {'arenas': out}
 
 
@@ -426,13 +428,13 @@ HAZARD_KINDS = {'slow-ground': 1, 'cloud': 2, 'falling-prop': 3, 'deep-water': 4
                 'low-gravity': 29, 'breakable-wall': 30}
 # a splat map's channels by the names `where` uses (assets/README.md: each world's splat)
 SPLAT_CHANNELS = {'moss': 0, 'mud': 1, 'litter': 2, 'rust': 0, 'oil': 1, 'plate': 2, 'ice': 0, 'concrete': 1, 'grating': 2,
-                  'wet': 3, 'water': 2}  # world 4: red mycelium, green glow moss, blue black water
+                  'wet': 3, 'water': 2, 'paint': 1}  # world 4: red mycelium, green glow moss, blue black water
 
 
 def hazard_entries():
     """hazard/<arena>, from an arena's `hazards` (TECH_SPEC 9.3): "SQHZ", u32 1, record count, grid width, grid height; records
     {u32 kind (HAZARD_KINDS), u32 flags (1 lifts enemies, 2 bends bullets, 4 lit by burn, 8 heals enemies), f32 x, y, a (radius
-    or width), b (depth), every, warn, lasts (or on), off, damage, value, chain, region}; then the ground grid, one byte a 0.5 m
+    or width), b (depth), every, warn, lasts (or on), off, damage, value, chain, region, phase (-1 none)}; then the ground grid, one byte a 0.5 m
     cell over the arena's rectangle (row 0 at -y): 0, or 1 + the record whose `where` covers it (slow, slick, deep water).
     `where` is "splat.<channel> > t" (the splat map sampled at the cell) or "x|y >|< v" (a region: falling props)."""
     import re
@@ -468,12 +470,13 @@ def hazard_entries():
             r = re.match(r'\s*([xy])\s*([<>])\s*(-?[0-9.]+)', where)
             if r:  # a region: encoded as axis (1 x, 2 y) times the sign of the test, the bound in `chain`
                 region = (1.0 if r.group(1) == 'x' else 2.0) * (1.0 if r.group(2) == '>' else -1.0)
-            recs += struct.pack('<II12f', kind, flags, float(h.get('x', 0)), float(h.get('y', 0)),
+            recs += struct.pack('<II13f', kind, flags, float(h.get('x', 0)), float(h.get('y', 0)),
                                 float(h.get('radius', h.get('w', 0))), float(h.get('d', 0)),
                                 float(h.get('everySeconds', 0)), float(h.get('warnSeconds', 0)),
                                 float(h.get('lastsSeconds', h.get('onSeconds', h.get('crossesInSeconds', 0)))),
                                 float(h.get('offSeconds', 0)), float(h.get('damage', 0)), float(value),
-                                float(h.get('chainMetres', float(r.group(3)) if r else 0)), region)
+                                float(h.get('chainMetres', float(r.group(3)) if r else 0)), region,
+                                float(h.get('phaseSeconds', -1)))
             if m:
                 ch = SPLAT_CHANNELS.get(m.group(1))
                 if ch is None:

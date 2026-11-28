@@ -13,15 +13,6 @@ namespace {
 // 1.5 s red disc of 1.6 m, 25 damage, aimed at a hero in the region half the time
 constexpr i32 kCrackTicks = 60, kHoleTicks = 600, kFuseTicks = 15, kCapRadius = kOne * 3 / 4;
 constexpr i32 kRockEvery = 360, kRockWarn = 90, kRockRadius = kOne * 8 / 5, kRockDamage = 25 * kHp;
-
-// moves (x, y) out of the circle (cx, cy, r) to its rim
-void pushOutOf(i32& x, i32& y, i32 cx, i32 cy, i32 r) {
-    if (!within(x, y, cx, cy, r)) return;
-    const i32 d = length(x - cx, y - cy);
-    const u16 a = d > 8 ? atan2A(y - cy, x - cx) : u16(0);
-    x = cx + dirX(a, r + 1);
-    y = cy + dirY(a, r + 1);
-}
 }  // namespace
 
 const HazardDef* World::groundHazard(i32 x, i32 y) const {
@@ -52,6 +43,7 @@ void World::initHazards() {
         // name no order beyond the Magnet Field's "the two take turns")
         const i32 cycle = h.kind == u8(Hz::Magnet) ? h.lasts + h.off : h.kind == u8(Hz::FallingProp) ? kRockEvery : h.every;
         hz_[i].offset = cycle * seen[k]++ / maxv(1, total[k]);
+        if (h.phase >= 0 && cycle > 0) hz_[i].offset = ((cycle - h.phase) % cycle + cycle) % cycle;  // phaseSeconds: off at that time
     }
 }
 

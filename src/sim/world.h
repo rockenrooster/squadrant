@@ -92,6 +92,7 @@ struct Enemy {
     i32 shoveX = 0, shoveY = 0;
     int lastHitBy = -1;
     u8 swelled = 0;
+    u8 raised = 0;                // raised from a body (fromCorpses): it leaves none to raise again
     u8 chargeHits = 0;
     u8 mark = 0;                  // HUNT's mark, the boss
     i32 bubble = 0, bubbleWait = 0;  // Shielded
@@ -120,7 +121,7 @@ struct Projectile {
     u16 hitMask = 0;              // pierced enemies (low bits of index), so one is hit once
 };
 
-enum class ZoneKind : u8 { None, Pool, Telegraph, Grenade, Wall, Strike, Fire, Field };
+enum class ZoneKind : u8 { None, Pool, Telegraph, Grenade, Wall, Strike, Fire, Field, Cloud };  // Cloud: a hero inside sees `width` (view)
 
 struct Zone {
     u16 gen = 0;
@@ -188,6 +189,14 @@ struct WorldConfig {
     bool overtime = false;        // OVERTIME mode (GAME_DESIGN 9): endless, and the budget grows a beat
 };
 
+// moves (x, y) out of the circle (cx, cy, r) to its rim
+inline void pushOutOf(i32& x, i32& y, i32 cx, i32 cy, i32 r) {
+    if (!within(x, y, cx, cy, r)) return;
+    const u16 a = length(x - cx, y - cy) > 8 ? atan2A(y - cy, x - cx) : u16(0);
+    x = cx + dirX(a, r + 1);
+    y = cy + dirY(a, r + 1);
+}
+
 class World {
 public:
     void init(const WorldConfig& cfg);
@@ -250,6 +259,9 @@ public:
     u32 hazardMask() const { return hzMask_; }
     void netHazards(u32 mask) { hzMask_ = mask; }
     const HazardDef* groundHazard(i32 x, i32 y) const;
+    // BLACKOUT (mission.cpp): lamp l of the arena's sites.lamps is lit (hazardMask's bits 24 up); the nearest unlit one
+    bool lampLit(int l) const { return (hzMask_ >> (24 + l)) & 1; }
+    bool lampSite(i32 fromX, i32 fromY, i32& x, i32& y) const;
 
 private:
     friend struct WorldAccess;
@@ -319,6 +331,21 @@ private:
     const ContractDef* k_ = nullptr;
     const ArenaDef* a_ = nullptr;
     SimRng rng_, dirRng_, dropRng_, hzRng_;
+    // world 4's rules (enemies.cpp): who fired last; bodies to raise; the linked ones coming back
+    int lastFired_ = -1;
+    struct Corpse { int kind; i32 x, y; u8 burnt; } corpse_[32];
+    int corpseNext_ = 0;
+    struct Regrow { int kind; i32 x, y, at; } regrow_[16];
+    int regrowCount_ = 0;
+    void tickTether(int i);
+    // a rooted boss's nodes and arena rule (mission.cpp): which enemy each node is, when it fell, when it grows back
+    void tickBossNodes();
+    int bossIdx_ = -1;
+    int nodeIdx_[4] = {-1, -1, -1, -1};
+    u16 nodeGen_[4] = {};
+    i32 nodeBack_[4] = {}, nodeDied_[4] = {};
+    bool nodesStunned_ = false;
+    i32 lampTicks_[8] = {};  // BLACKOUT: how long a hero has stood at each unlit lamp
     struct HzState { i32 offset, t, x, y; u8 steps, inside; i8 seat; } hz_[kMaxHazards];
     u32 hzMask_ = 0;
     u32 tick_ = 0;

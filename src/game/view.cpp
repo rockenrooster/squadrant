@@ -33,6 +33,8 @@ struct EnemyView {
     int windup = -1, attack = -1, death = -1, step = -1, idle = -1;
     bool shell = false, metal = false;
     float goo = 1, shake = 0;
+    V3 light{};  // an aura's own light (the Lantern): colour times strength, its range
+    float lightRange = 0;
 };
 WeaponView g_wv[kMaxWeapons];
 EnemyView g_evw[kMaxEnemyKinds];
@@ -137,6 +139,14 @@ void Game::resetView() {
         v.metal = hit && !std::strcmp(hit, "metal");
         v.goo = tunf(1, "enemies.%d.gooScale", i);
         v.shake = tunf(0, "enemies.%d.shake", i);
+        v.lightRange = 0;
+        for (int k = 0; k < g_content.enemies[i].attackCount; ++k)
+            if (tunHasf("enemies.%d.attacks.%d.light.range", i, k)) {
+                v.lightRange = tunf(0, "enemies.%d.attacks.%d.light.range", i, k);
+                v.light = V3{tunf(1, "enemies.%d.attacks.%d.light.color.r", i, k), tunf(1, "enemies.%d.attacks.%d.light.color.g", i, k),
+                             tunf(1, "enemies.%d.attacks.%d.light.color.b", i, k)} *
+                          tunf(1, "enemies.%d.attacks.%d.light.strength", i, k);
+            }
     }
     for (int s = 0; s < sCount; ++s) ev_[s] = mixer_.eventIndex(kSoundNames[s]);
 }
@@ -247,6 +257,9 @@ void Game::viewEvents() {
                 }
                 fx_.splash(at, faction_ * 0.8f, 1.2f * scale * v.goo);
                 fx_.stampGoo(simPos(e.x, e.y), 1.1f * scale * v.goo, faction_ * 0.35f);
+                if (g_content.enemies[e.kind].flashRadius > 0)  // a Lantern's death flash (PLACEHOLDER look: a ring in its light)
+                    fx_.ring(simPos(e.x, e.y, 0.2f), float(g_content.enemies[e.kind].flashRadius) / kOne * 2.0f,
+                             v.lightRange > 0 ? v.light * 0.5f : V3{1, 1, 1}, 0.4f);
                 if (deaths <= 3) sound(v.death, at, 1);
                 if (v.shake > 0) shake(v.shake, at);
                 if (e.flags & 1) {  // an elite: hit-stop, a burst of scrap, shake
@@ -577,9 +590,12 @@ void Game::hazardsFrame() {
         const float r = float(h.a) / kOne;
         const bool on = (mask >> i) & 1;
         switch (Hz(h.kind)) {
-            case Hz::Dark:  // a storm or blizzard on the contract's clock; a dark with no clock is a cave
+            case Hz::Dark:  // a storm or blizzard on the contract's clock, in and out over 2 s; a dark with no clock is a cave
                 if (h.every <= 0) cave = true;
-                else if (h.lasts > 0 && fight % h.every < h.lasts) storm_ = maxv(storm_, std::sin(kPi * float(fight % h.every) / float(h.lasts)));
+                else if (h.lasts > 0 && fight % h.every < h.lasts) {
+                    const i32 at = fight % h.every;
+                    storm_ = maxv(storm_, minv(1.0f, float(minv(at, h.lasts - at)) / float(2 * kTicksPerSecond)));
+                }
                 break;
             case Hz::Magnet:
                 fx_.decal("ring", 0, p, r * 2, on ? time_ * 2.0f : 0.0f, V3{0.4f, 0.7f, 1.0f} * (on ? 2.5f : 0.6f), on ? 0.5f : 0.2f, true);
@@ -597,6 +613,37 @@ void Game::hazardsFrame() {
                 break;
             default: break;
         }
+    }
+    // inside a Sporeling's cloud the local hero sees about heroViewMetres (PLACEHOLDER: fog x6 and the vignette +0.5)
+    const Player& me = g_world.player(localSeat_);
+    cloud_ = 0;
+    for (int zi = 0; zi < kMaxZones; ++zi) {
+        const Zone& z = g_world.zone(zi);
+        if (z.kind == ZoneKind::Cloud && within(me.x, me.y, z.x, z.y, z.radius))
+            cloud_ = maxv(cloud_, minv(1.0f, float(z.ticks) / 30.0f));
+    }
+    // world 4's enemies: a Lantern's own light; a Rootling's burning tether to its partner (each pair once, as the sim)
+    for (int i = 0; i < kMaxEnemies; ++i) {
+        const Enemy& en = g_world.enemy(i);
+        if (en.state == EState::Dead || en.state == EState::Arriving) continue;
+        const EnemyView& v = g_evw[en.kind];
+        if (v.lightRange > 0) fx_.light(simPos(en.x, en.y, 1.7f), 1.0f, 1.7f, v.lightRange, v.light, 0);
+        const EnemyDef& d = g_content.enemies[en.kind];
+        if (d.tetherKind < 0) continue;
+        int best = -1;
+        i64 bestD = sq64(d.tetherRange) + 1;
+        for (int j = 0; j < kMaxEnemies; ++j) {
+            const Enemy& o = g_world.enemy(j);
+            if (j == i || o.kind != d.tetherKind || o.state == EState::Dead || o.state == EState::Arriving) continue;
+            const i64 d2 = dist2(o.x, o.y, en.x, en.y);
+            if (d2 < bestD) bestD = d2, best = j;
+        }
+        if (best < i) continue;
+        const V3 a = simPos(en.x, en.y, 0.6f), b = simPos(g_world.enemy(best).x, g_world.enemy(best).y, 0.6f);
+        const V3 mid = (a + b) * 0.5f;
+        const float len = length(b - a), ang = std::atan2(b.y - a.y, b.x - a.x);
+        fx_.decalRect("telegraph_line", mid, 0.5f, len, ang - kPi * 0.5f, V3{1.0f, 0.45f, 0.1f} * 3.0f, 0.7f, true);
+        if (rng_.f01() < 0.3f) fx_.glow(a + (b - a) * rng_.f01(), 0.6f, {1.0f, 0.5f, 0.15f}, 0.25f);
     }
     // a spent puff cap leaves the props (the cap's prop stands on the hazard's spot); a new contract brings it back
     if (capsChanged) {
@@ -618,9 +665,28 @@ void Game::hazardsFrame() {
         capsSeen_ = mask;
         renderer_.setStatic(props_, propMesh_, propCount_);
     }
-    // a cave: each hero's lamp, a pool at the feet and two lights along the aim for the cone
+    // BLACKOUT: the arena's lamps (PLACEHOLDER look: a pulsing ring on an unlit one, the safe circle round a lit one); the
+    // arena's fixed lights at an unlit lamp are dark until it is lit
+    const bool blackout = g_world.contract().type == Mission::Blackout;
+    for (int k = 0; k < fixedLightCount_; ++k) {
+        LightIn& L = fixedLights_[k];
+        bool dark = false;
+        for (int l = 0; blackout && l < ar.lampCount; ++l)
+            if (!g_world.lampLit(l) && std::fabs(L.pos.x - float(ar.lampX[l]) / kOne) < 2.0f && std::fabs(L.pos.y - float(ar.lampY[l]) / kOne) < 2.0f)
+                dark = true;
+        if (dark == (((fixedDim_ >> k) & 1) != 0)) continue;
+        L.color = L.color * (dark ? 0.05f : 20.0f);
+        fixedDim_ ^= 1u << k;
+    }
+    for (int l = 0; blackout && l < ar.lampCount; ++l) {
+        const V3 p = simPos(ar.lampX[l], ar.lampY[l], 0.06f);
+        if (g_world.lampLit(l)) fx_.decal("ring", 0, p, float(g_world.contract().safeRadius) / kOne * 2, 0, lampColor_ * 1.5f, 0.35f, true);
+        else fx_.decal("ring", 0, p, 4.0f, time_ * 1.5f, V3{1.0f, 0.8f, 0.3f} * (1.5f + std::sin(time_ * 4.0f)), 0.5f, true);
+    }
+    // a cave: each hero's lamp, a pool at the feet and two lights along the aim for the cone (BLACKOUT's own length)
     if (cave) {
         const float half = std::tan(lampDegrees_ * 0.5f * kPi / 180.0f);
+        const float cone = blackout ? tunf(lampCone_, "contracts.%d.blackout.heroConeMetres", contract_) : lampCone_;
         for (int s = 0; s < players_; ++s) {
             const Player& pl = g_world.player(s);
             if (pl.state != PState::Standing && pl.state != PState::Down) continue;
@@ -629,7 +695,7 @@ void Game::hazardsFrame() {
             const V3 dir{std::cos(a), std::sin(a), 0};
             fx_.light(at + V3{0, 0, 1.5f}, lampStrength_, 1.5f, lampPool_, lampColor_, 0);
             for (float share : {0.3f, 0.7f}) {
-                const float d = lampCone_ * share;
+                const float d = cone * share;
                 fx_.light(at + dir * d + V3{0, 0, 2.5f}, lampStrength_, 2.5f, d * half + 2.5f, lampColor_, 0);
             }
         }
@@ -691,6 +757,11 @@ void Game::drawZones() {
             case ZoneKind::Field:
                 fx_.decal("ring", 0, p, r * 2, t, seat_[z.owner] * 2.0f, 0.5f, true);
                 fx_.decal("glow", 0, p, r * 2, 0, seat_[z.owner] * 0.6f, 0.25f, true);
+                break;
+            case ZoneKind::Cloud:  // a Sporeling's cloud (PLACEHOLDER look: smoke in the fauna's glow)
+                if (rng_.f01() < 0.25f)
+                    fx_.smoke(p + V3{rng_.range(-r, r) * 0.6f, rng_.range(-r, r) * 0.6f, 0.6f}, r * 0.6f, 1.2f, V3{0, 0, 0.3f});
+                fx_.decal("glow", 0, p, r * 2, 0, faction_ * 0.5f, 0.3f * minv(1.0f, float(z.ticks) / 30.0f), true);
                 break;
             default: break;
         }
@@ -815,10 +886,10 @@ void Game::viewFrame(float dt, float alpha) {
     fx_.update(dt, target);
     scene_.update(dt);
     if (worldActive_) drawZones(), hazardsFrame();
-    else storm_ = 0;
+    else storm_ = cloud_ = 0;
     // the weather: a written contract's, else the arena's (its kind, colour and density), else the world's in look.json.
     // PLACEHOLDER: how a kind moves is ours (snow falls, dust blows, rain pours, embers rise, the rest drift), and its colour
-    // where the arena names none; "none" draws nothing; a storm (storm_) brings three times as much, faster
+    // where the arena names none; "none" draws nothing; a storm (storm_) brings twice as much (the planner's), faster
     const char* wx = weather_[0] ? weather_ : textf("arenas.%s.weather.kind", stageArena_);
     if (!wx) wx = textf("look.worlds.%d.weather", world_);
     if (!wx || std::strcmp(wx, "none")) {
@@ -837,7 +908,7 @@ void Game::viewFrame(float dt, float alpha) {
             col = {tunf(1, "arenas.%s.weather.color.r", stageArena_), tunf(1, "arenas.%s.weather.color.g", stageArena_),
                    tunf(1, "arenas.%s.weather.color.b", stageArena_)};
         const float density = tunf(1, "arenas.%s.weather.density", stageArena_);
-        const int n = int(float(tier_ == 0 ? 60 : 160) * density * (1.0f + 2.0f * storm_));
+        const int n = int(float(tier_ == 0 ? 60 : 160) * density * (1.0f + storm_));
         fx_.weather(n, col, k->drift * (1.0f + storm_), k->size);
     }
     fx_.build(fixedLights_, fixedLightCount_);
