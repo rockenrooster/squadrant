@@ -15,7 +15,7 @@ What the release build is, what was checked, what was not, and the steps only th
 | Size | 11.99 MB | file size |
 | 16 KB pages | Verification successful | `zipalign -c -P 16 -v 4` |
 | Debuggable | No | `aapt2 dump badging` (no `application-debuggable`) |
-| Signing | This PC's debug key (the owner's release key does not exist yet) | `apksigner verify --print-certs` |
+| Signing | GitHub builds: the release key (made 2026-11-28, SHA-256 `5bc68ca16ea1c2944ab8fca9bc24c5dfcfdaa7f3e55bbc58991d26a292e955b0`); this PC's builds: its debug key | `apksigner verify --print-certs` |
 | Permissions | `VIBRATE` (haptics), `INTERNET` (the update check, co-op), `ACCESS_NETWORK_STATE`, `ACCESS_WIFI_STATE`, `CHANGE_WIFI_MULTICAST_STATE`, `ACCESS_LOCAL_NETWORK` (co-op rooms on the Wi-Fi); GitHub builds also `REQUEST_INSTALL_PACKAGES` (the updater) | `aapt2 dump badging` |
 | Network | The update check (GitHub builds, once a launch), co-op on the Wi-Fi (UDP 47787 beacon, 47788 game) only while the CO-OP screens are open. No analytics, ads or accounts | `docs/RELEASE_PIPELINE.md`, `src/net/` |
 | Data collected | None. The only file is the save (progress, the armoury, settings) in the app's private storage | `src/game/save.cpp` |

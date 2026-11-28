@@ -31,7 +31,7 @@ side. The look target is `docs/concept/look_B_clean.png` (`look_B_animated.png` 
 | ASan + UBSan (tests and headless only; llvm-mingw's `bin` on PATH) | `scripts\build-desktop.ps1 -Sanitize`, then `build\desktop-asan\squadrant_tests.exe` and `squadrant_headless.exe` |
 | The campaign bake (every contract, two seeds) | `build\desktop-dev\squadrant_headless.exe --sim campaign --seeds 2 --level auto [--policy novice --world 5]` |
 | The browser build in a headless, muted Chrome at a sideways iPhone's size with touch | `node tools\web_check.mjs http://localhost:8095/ captures\web boot` |
-| The release key (once; the owner runs it) | `scripts\release-key.ps1 [-SecretsOnly] [-NoBuild]` |
+| The release key (made 2026-11-28 with `-Generate`: `keys\` holds it and its password, gitignored; never make another) | `scripts\release-key.ps1 [-Generate] [-SecretsOnly] [-NoBuild]` |
 
 App arguments: `--scenario play|bench_idle|bench_horde|bench_play|sim_hash`, `--contract 4.3` (the contract a `--frames` run plays), `--bot careful|novice|reckless`, `--coop host|join:<ip>|join:<code>|join:list`, `--coop-start N`, `--render-audio x.wav`, `--music S,L` (the band held on a song and layer), `--tier-probe` (the first launch's tier probe anywhere), `--rebuild-gl-at N`, `--pack x.sqpack`, `--seed N`, `--picture
 <name>`, `--tier low|medium|high`, `--screenshot x.png`, `--frames N`, `--strip K`, `--strip-step S`, `--res WxH`,

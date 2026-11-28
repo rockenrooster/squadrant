@@ -47,11 +47,13 @@ The workflow signs with the key in four repository secrets when they are set (`a
 | `SQ_KEY_ALIAS` | the key's alias |
 | `SQ_KEY_PASSWORD` | the key's password |
 
-**The owner makes the key** with `scripts\release-key.ps1` (keytool asks for a new password; the script sets the four
-secrets through gh's standard input, prints the certificate's SHA-256 and starts a build; `-SecretsOnly` uploads an
-existing keystore again, `-NoBuild` starts none). The keystore goes to `keys\squadrant-release.keystore`, ignored by git:
-never commit, copy or print it. Back it and its password up off this PC: a build signed with another key cannot update
-an installed copy.
+**The key exists** (2026-11-28, at the owner's word "do it yourself": `scripts\release-key.ps1 -Generate`, LIGHTWELL's
+way): a random password, never printed, in `keys\squadrant-release.password.txt` beside `keys\squadrant-release.keystore`
+(both ignored by git: never commit or print them; a copy in `D:\Stuff\DevFolder\_backups\Squadrant\keys\`). Its
+certificate's SHA-256: `5bc68ca16ea1c2944ab8fca9bc24c5dfcfdaa7f3e55bbc58991d26a292e955b0`. The four secrets are set; every GitHub build since is signed with it. The owner backs both
+files up off this PC: a build signed with another key cannot update an installed copy. Without `-Generate` keytool asks
+for a password; `-SecretsOnly` uploads the keystore again (reading the password file when it is there), `-NoBuild` starts
+no build.
 
 **Without the secrets** the APK is signed with a debug key made by the run, different every run: it installs only where
 SQUADRANT is not installed. This PC's builds are signed with this PC's debug key (`build\squadrant-0.1.0.apk` is one):
