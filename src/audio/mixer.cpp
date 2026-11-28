@@ -8,6 +8,17 @@ namespace sq::audio {
 
 namespace {
 float dbToGain(float db) { return std::pow(10.0f, db / 20.0f); }
+// The guns' soft knee: a shot's crack peaks some 19 dB over its loudness (pack S1's guns), so at AUDIO_DIRECTION 2's level
+// the limiter held a fifth to two fifths of a fight. Under kKneeAt a gun bus passes untouched; above, it bends toward
+// kKneeTop (before the make-up): the crack's first milliseconds rounded, its body and tail as they were. Measured, not
+// chosen (docs/PROGRESS.md, the mix).
+constexpr float kKneeAt = 0.35f, kKneeTop = 0.55f;
+inline float knee(float x) {
+    const float a = std::fabs(x);
+    if (a <= kKneeAt) return x;
+    const float y = kKneeAt + (kKneeTop - kKneeAt) * std::tanh((a - kKneeAt) / (kKneeTop - kKneeAt));
+    return x < 0 ? -y : y;
+}
 }  // namespace
 
 bool Mixer::load(const void* audio, u32 audioSize, const void* snd, u32 sndSize) {
@@ -227,10 +238,13 @@ void Mixer::mix(float* stereo, int frames) {
             float l = 0, r = 0, sl = 0, sr = 0;
             for (int b = 0; b < kBusCount; ++b) {
                 float g = busGain_[b] * (b == kMusic ? musicVol : fxVol);
-                if (b == kOwnGun || b == kSquadGuns || b == kMusic) g *= d;
-                l += bus_[b][2 * i] * g;
-                r += bus_[b][2 * i + 1] * g;
-                if (b != kMusic && b != kInterface) sl += bus_[b][2 * i] * g, sr += bus_[b][2 * i + 1] * g;  // the room's send
+                const bool gun = b == kOwnGun || b == kSquadGuns;
+                if (gun || b == kMusic) g *= d;
+                float xl = bus_[b][2 * i] * g, xr = bus_[b][2 * i + 1] * g;
+                if (gun) xl = knee(xl), xr = knee(xr);
+                l += xl;
+                r += xr;
+                if (b != kMusic && b != kInterface) sl += xl, sr += xr;  // the room's send
             }
             l += bandOut_[2 * i] * musicVol * d;
             r += bandOut_[2 * i + 1] * musicVol * d;

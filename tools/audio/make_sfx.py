@@ -992,7 +992,7 @@ json.dump(dict(_schema='An event is layers played together; each layer picks one
                        'the lowest goes first; telegraph events are never ducked or dropped. minGapMs: the least time between two starts of the event. loop: the file repeats seamlessly '
                        'until its stop event. Files are assets/audio/<name>, 16-bit mono, 32 kHz.',
                _status='Pack S1: built to numbers, unheard. The owner judges them at P2 and P6.',
-               sampleRate=SR, buses=dict(own_gun=-18, squad_guns=-26, impact=-24, fauna=-22, big=-14, music=-24, interface=-20), events=EVENTS),
+               sampleRate=SR, buses=dict(own_gun=-18, squad_guns=-26, impact=-24, fauna=-22, big=-20, music=-24, interface=-20), events=EVENTS),
           open(os.path.join(ROOT, 'design', 'audio.json'), 'w'), indent=1)
 total = sum(len(x) for x in FILES.values())
 print('SFX wrote %d files, %d events, %.1f s, %.1f MB' % (len(FILES), len(EVENTS), total / SR, total * 2 / 1e6))
