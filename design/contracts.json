@@ -1519,6 +1519,262 @@
      "crate": "powerup"}
    ],
    "ends": "boss-dead", "extract": false,
-   "firstTime": {"guideLines": false, "hints": ["SHOOT ITS LADLE WHILE IT HANGS OVER THE FLOOR. IT POURS ON ITSELF."]}}
+   "firstTime": {"guideLines": false, "hints": ["SHOOT ITS LADLE WHILE IT HANGS OVER THE FLOOR. IT POURS ON ITSELF."]}},
+
+  {"id": "7.1", "world": 7, "number": 1, "index": 73, "type": "hunt", "arena": "w07_prism_field", "name": "Bright Prospects",
+   "clause": "Clause 50: thank you for choosing to have been chosen.", "par": 110, "sweepsForStar": 3,
+   "mutators": [],
+   "marks": 4,
+   "waves": [
+    {"name": "Wave 1", "beats": [
+      {"shape": "trickle", "seconds": 12, "budget": 5, "mix": {"shardling": 1}},
+      {"shape": "build", "seconds": 26, "budget": 21, "mix": {"shardling": 8, "skitter": 2}},
+      {"shape": "peak", "seconds": 12, "budget": 16, "mix": {"shardling": 8, "skitter": 2}}]},
+    {"name": "Wave 2", "beats": [
+      {"shape": "build", "seconds": 26, "budget": 28, "mix": {"shardling": 8, "skitter": 2, "prism": 1}},
+      {"shape": "peak", "seconds": 14, "budget": 24, "mix": {"shardling": 8, "skitter": 2, "prism": 1}}],
+     "crate": "heavy_ammo"},
+    {"name": "Wave 3", "beats": [
+      {"shape": "build", "seconds": 26, "budget": 33, "mix": {"shardling": 8, "skitter": 2, "prism": 1}},
+      {"shape": "peak", "seconds": 14, "budget": 30, "mix": {"shardling": 8, "prism": 1}, "elites": {"shardling": 3}, "eliteAffixes": ["swift"]}],
+     "crate": "powerup"}
+   ],
+   "ends": "last-mark-dead", "extract": false,
+   "firstTime": {"guideLines": false, "hints": ["A SHARDLING BREAKS ON EVERYTHING NEAR IT. POP ONE IN THE PACK.", "CRYSTAL SENDS A SHOT BACK. MIND WHERE YOURS GO."]}},
+
+  {"id": "7.2", "world": 7, "number": 2, "index": 74, "type": "sweep", "arena": "w07_shard_garden", "name": "Glass Ceiling",
+   "clause": "Clause 3: fauna is the contractor's problem.", "par": 240, "sweepsForStar": 3,
+   "mutators": [],
+   "waves": [
+    {"name": "Wave 1", "beats": [
+      {"shape": "trickle", "seconds": 10, "budget": 4, "mix": {"shardling": 3, "prism": 1}, "from": ["left"]},
+      {"shape": "build", "seconds": 22, "budget": 16, "mix": {"shardling": 8, "prism": 1}},
+      {"shape": "peak", "seconds": 10, "budget": 12, "mix": {"shardling": 8, "prism": 1}}]},
+    {"name": "Wave 2", "beats": [
+      {"shape": "trickle", "seconds": 8, "budget": 4, "mix": {"shardling": 1}},
+      {"shape": "build", "seconds": 26, "budget": 23, "mix": {"shardling": 8, "prism": 1, "mirage": 1}},
+      {"shape": "peak", "seconds": 12, "budget": 18, "mix": {"shardling": 8, "prism": 1, "mirage": 1}}],
+     "crate": "heavy_ammo"},
+    {"name": "Wave 3", "beats": [
+      {"shape": "ambush", "seconds": 6, "budget": 9, "mix": {"shardling": 1}, "from": ["up", "down"]},
+      {"shape": "build", "seconds": 28, "budget": 27, "mix": {"shardling": 8, "prism": 1, "mirage": 1, "cinder": 2}},
+      {"shape": "peak", "seconds": 14, "budget": 23, "mix": {"shardling": 8, "prism": 1, "mirage": 1}, "elites": {"prism": 1}, "eliteAffixes": ["shielded"]}],
+     "crate": "powerup"},
+    {"name": "Wave 4", "beats": [
+      {"shape": "build", "seconds": 24, "budget": 30, "mix": {"shardling": 8, "prism": 1, "mirage": 1, "cinder": 2}},
+      {"shape": "peak", "seconds": 24, "budget": 28, "mix": {"shardling": 8, "prism": 1, "mirage": 1}}]}
+   ],
+   "ends": "last-enemy-dead", "extract": false,
+   "firstTime": {"guideLines": false, "hints": ["A PRISM'S FACE SENDS YOUR BULLETS BACK AS THREE. IT TURNS SLOWLY: GO ROUND."]}},
+
+  {"id": "7.3", "world": 7, "number": 3, "index": 75, "type": "blackout", "arena": "w07_glass_flats", "name": "Blue Sky Thinking",
+   "clause": "Clause 7: hazard pay is void if the hazard is survived.", "par": 100, "sweepsForStar": 3,
+   "mutators": [],
+   "blackout": {"lamps": 6, "relightSeconds": 10.0, "safeMetres": 6.0, "heroConeMetres": 9.0},
+   "light": {"name": "after sunset", "sunTimes": 0.12, "ambientTimes": 0.6, "fixedLightTimes": 1.2, "weather": "glitter"},
+   "waves": [
+    {"name": "Wave 1", "beats": [
+      {"shape": "trickle", "seconds": 10, "budget": 5, "mix": {"shardling": 1}},
+      {"shape": "build", "seconds": 22, "budget": 18, "mix": {"shardling": 8, "mirage": 1}},
+      {"shape": "peak", "seconds": 10, "budget": 14, "mix": {"shardling": 8, "mirage": 1}}]},
+    {"name": "Wave 2", "beats": [
+      {"shape": "trickle", "seconds": 8, "budget": 4, "mix": {"shardling": 1}},
+      {"shape": "build", "seconds": 26, "budget": 26, "mix": {"shardling": 8, "mirage": 1, "prism": 1}},
+      {"shape": "peak", "seconds": 12, "budget": 20, "mix": {"shardling": 8, "mirage": 1, "prism": 1}}],
+     "crate": "heavy_ammo"},
+    {"name": "Wave 3", "beats": [
+      {"shape": "ambush", "seconds": 6, "budget": 10, "mix": {"shardling": 1}, "from": ["up", "down"]},
+      {"shape": "build", "seconds": 28, "budget": 30, "mix": {"shardling": 8, "prism": 1, "mirage": 1, "geode": 1, "lancer": 1}},
+      {"shape": "peak", "seconds": 14, "budget": 26, "mix": {"shardling": 8, "prism": 1, "mirage": 1, "geode": 1, "lancer": 1}, "elites": {"mirage": 1}, "eliteAffixes": ["swift"]}],
+     "crate": "powerup"},
+    {"name": "Wave 4", "beats": [
+      {"shape": "build", "seconds": 24, "budget": 33, "mix": {"shardling": 8, "prism": 1, "mirage": 1, "geode": 1, "lancer": 1}},
+      {"shape": "peak", "seconds": 24, "budget": 32, "mix": {"shardling": 8, "prism": 1, "mirage": 1, "geode": 1, "lancer": 1}}]}
+   ],
+   "ends": "last-lamp-lit", "extract": false,
+   "firstTime": {"guideLines": false, "hints": ["THREE MIRAGES, ONE REAL. THE REAL ONE GLINTS BEFORE IT FIRES."]}},
+
+  {"id": "7.4", "world": 7, "number": 4, "index": 76, "type": "hold", "arena": "w07_wind_gap", "name": "Headwinds",
+   "clause": "Clause 9: the client is not liable for the client.", "par": 128, "sweepsForStar": 3,
+   "mutators": [],
+   "objectiveSeconds": 95,
+   "waves": [
+    {"name": "Uplink 1", "beats": [
+      {"shape": "siege", "seconds": 20, "budget": 15, "mix": {"shardling": 8, "lancer": 1}},
+      {"shape": "build", "seconds": 20, "budget": 21, "mix": {"shardling": 8, "lancer": 1, "prism": 1}},
+      {"shape": "peak", "seconds": 12, "budget": 18, "mix": {"shardling": 8, "lancer": 1, "prism": 1}}]},
+    {"name": "Uplink 2", "beats": [
+      {"shape": "siege", "seconds": 22, "budget": 24, "mix": {"shardling": 8, "prism": 1, "mirage": 1, "geode": 1, "lancer": 1}},
+      {"shape": "build", "seconds": 24, "budget": 30, "mix": {"shardling": 8, "prism": 1, "mirage": 1, "geode": 1, "lancer": 1}},
+      {"shape": "peak", "seconds": 14, "budget": 24, "mix": {"shardling": 8, "prism": 1, "mirage": 1, "geode": 1, "lancer": 1}, "elites": {"shardling": 3}, "eliteAffixes": ["swift"]}],
+     "crate": "heavy_ammo"},
+    {"name": "Uplink 3", "beats": [
+      {"shape": "ambush", "seconds": 6, "budget": 12, "mix": {"shardling": 1}, "from": ["left", "right"]},
+      {"shape": "siege", "seconds": 26, "budget": 36, "mix": {"shardling": 8, "prism": 1, "mirage": 1, "geode": 1, "lancer": 1}},
+      {"shape": "peak", "seconds": 14, "budget": 30, "mix": {"shardling": 8, "prism": 1, "mirage": 1, "geode": 1, "lancer": 1}, "elites": {"lancer": 1}, "eliteAffixes": ["shielded"]}],
+     "crate": "powerup"}
+   ],
+   "ends": "upload-complete", "extract": false,
+   "firstTime": {"guideLines": false, "hints": ["A WHITE LINE FOLLOWS YOU, THEN STOPS. DASH WHEN IT STOPS.", "THE WIND BENDS EVERY SHOT. STAND BEHIND A FIN."]}},
+
+  {"id": "7.5", "world": 7, "number": 5, "index": 77, "type": "rush", "arena": "w07_the_slot", "name": "Narrow Margins",
+   "clause": "Clause 12: ammunition is billed at cost. Our cost.", "par": 172, "sweepsForStar": 3,
+   "mutators": [],
+   "objectiveSeconds": 145,
+   "spike": true,
+   "rush": {"gates": 3, "killsToOpen": [30, 40, 50], "hordeEverySeconds": 5},
+   "waves": [
+    {"name": "The run", "beats": [
+      {"shape": "siege", "seconds": 30, "budget": 23, "mix": {"shardling": 8, "mirage": 1}},
+      {"shape": "siege", "seconds": 30, "budget": 29, "mix": {"shardling": 8, "prism": 1, "mirage": 1, "geode": 1}},
+      {"shape": "siege", "seconds": 30, "budget": 34, "mix": {"shardling": 8, "prism": 1, "mirage": 1, "geode": 1}, "elites": {"shardling": 3}, "eliteAffixes": ["volatile"]},
+      {"shape": "siege", "seconds": 30, "budget": 36, "mix": {"shardling": 8, "prism": 1, "mirage": 1, "geode": 1}, "elites": {"geode": 1}, "eliteAffixes": ["swift"]},
+      {"shape": "peak", "seconds": 25, "budget": 34, "mix": {"shardling": 8, "prism": 1, "mirage": 1, "geode": 1}}],
+     "crate": "heavy_ammo"}
+   ],
+   "ends": "everyone-in-the-pod", "extract": true,
+   "firstTime": {"guideLines": false, "hints": ["A GEODE CANNOT BE HURT WHILE IT ROLLS. THREE ROLLS, OR ONE WALL, AND IT OPENS."]}},
+
+  {"id": "7.6", "world": 7, "number": 6, "index": 78, "type": "payday", "arena": "w07_prism_field", "name": "Crystal Clear",
+   "clause": "Clause 14: 'cleared' means cleared.", "par": 80, "sweepsForStar": 1,
+   "mutators": [],
+   "objectiveSeconds": 75,
+   "light": {"name": "last light", "sunColour": "#FFB49A", "sunTimes": 0.8, "ambientTimes": 1.2, "weather": "glitter"},
+   "waves": [
+    {"name": "Payday", "beats": [
+      {"shape": "trickle", "seconds": 75, "budget": 45, "mix": {"shardling": 8, "skitter": 3}}]}
+   ],
+   "ends": "clock", "extract": false},
+
+  {"id": "7.7", "world": 7, "number": 7, "index": 79, "type": "salvage", "arena": "w07_shard_garden", "name": "Fragile Goods",
+   "clause": "Clause 16: the site is as described. The description may vary.", "par": 180, "sweepsForStar": 3,
+   "mutators": [],
+   "salvage": {"quota": 5, "crates": 5, "carrySpeedTimes": 0.8, "throwMetres": 5},
+   "light": {"name": "high wind", "sunTimes": 0.9, "ambientTimes": 1.1, "fogTimes": 2.5, "weather": "glitter"},
+   "waves": [
+    {"name": "Wave 1", "beats": [
+      {"shape": "trickle", "seconds": 10, "budget": 5, "mix": {"shardling": 1}},
+      {"shape": "build", "seconds": 24, "budget": 22, "mix": {"shardling": 8, "prism": 1, "mirage": 1, "geode": 1, "lancer": 1}},
+      {"shape": "peak", "seconds": 12, "budget": 18, "mix": {"shardling": 8, "prism": 1, "mirage": 1, "geode": 1, "lancer": 1}}]},
+    {"name": "Wave 2", "beats": [
+      {"shape": "ambush", "seconds": 6, "budget": 10, "mix": {"shardling": 1}, "from": ["right"]},
+      {"shape": "build", "seconds": 26, "budget": 30, "mix": {"shardling": 8, "prism": 1, "mirage": 1, "geode": 1, "lancer": 1}},
+      {"shape": "peak", "seconds": 14, "budget": 26, "mix": {"shardling": 8, "prism": 1, "mirage": 1, "geode": 1, "lancer": 1}, "elites": {"mirage": 1}, "eliteAffixes": ["shielded"]}],
+     "crate": "heavy_ammo"},
+    {"name": "Wave 3", "beats": [
+      {"shape": "build", "seconds": 26, "budget": 34, "mix": {"shardling": 8, "prism": 1, "mirage": 1, "geode": 1, "lancer": 1}},
+      {"shape": "peak", "seconds": 14, "budget": 32, "mix": {"shardling": 8, "prism": 1, "mirage": 1, "geode": 1, "lancer": 1}}],
+     "crate": "powerup"},
+    {"name": "Wave 4", "beats": [
+      {"shape": "build", "seconds": 24, "budget": 38, "mix": {"shardling": 8, "prism": 1, "mirage": 1, "geode": 1, "lancer": 1}},
+      {"shape": "peak", "seconds": 22, "budget": 36, "mix": {"shardling": 8, "prism": 1, "mirage": 1, "geode": 1, "lancer": 1}, "elites": {"shardling": 3}, "eliteAffixes": ["volatile"]}]}
+   ],
+   "ends": "quota-in", "extract": false},
+
+  {"id": "7.8", "world": 7, "number": 8, "index": 80, "type": "nest", "arena": "w07_echo_bowl", "name": "Pest Control, Phase Seven",
+   "clause": "Clause 19: remains found on site become site property.", "par": 215, "sweepsForStar": 3,
+   "mutators": [],
+   "nest": {"count": 4, "health": 1400, "spawnEverySeconds": 5, "spawn": {"shardling": 5, "mirage": 1}, "armourTimes": 0.25, "glowArcDegrees": 120, "glowTurnDegreesPerSecond": 70},
+   "waves": [
+    {"name": "Wave 1", "beats": [
+      {"shape": "trickle", "seconds": 12, "budget": 4, "mix": {"shardling": 1}},
+      {"shape": "build", "seconds": 24, "budget": 17, "mix": {"shardling": 8, "prism": 1, "mirage": 1, "geode": 1, "lancer": 1}},
+      {"shape": "peak", "seconds": 12, "budget": 14, "mix": {"shardling": 8, "prism": 1, "mirage": 1, "geode": 1, "lancer": 1}}]},
+    {"name": "Wave 2", "beats": [
+      {"shape": "build", "seconds": 26, "budget": 23, "mix": {"shardling": 8, "prism": 1, "mirage": 1, "geode": 1, "lancer": 1}},
+      {"shape": "peak", "seconds": 14, "budget": 21, "mix": {"shardling": 8, "prism": 1, "mirage": 1, "geode": 1, "lancer": 1}}],
+     "crate": "heavy_ammo"},
+    {"name": "Wave 3", "beats": [
+      {"shape": "ambush", "seconds": 6, "budget": 10, "mix": {"shardling": 1}, "from": ["up", "down"]},
+      {"shape": "build", "seconds": 26, "budget": 29, "mix": {"shardling": 8, "prism": 1, "mirage": 1, "geode": 1, "lancer": 1}},
+      {"shape": "peak", "seconds": 14, "budget": 26, "mix": {"shardling": 8, "prism": 1, "mirage": 1, "geode": 1, "lancer": 1}, "elites": {"prism": 1}, "eliteAffixes": ["regenerating"]}],
+     "crate": "powerup"}
+   ],
+   "ends": "last-nest-bursts", "extract": false},
+
+  {"id": "7.9", "world": 7, "number": 9, "index": 81, "type": "haul", "arena": "w07_the_slot", "name": "Supply Chain",
+   "clause": "Clause 21: do not read clause 22.", "par": 175, "sweepsForStar": 3,
+   "mutators": [],
+   "spike": true,
+   "haul": {"speed": 1.5, "withinMetres": 5, "stops": 3, "stopSeconds": 14},
+   "light": {"name": "blue hour", "sunColour": "#8A9CFF", "sunTimes": 0.5, "ambientTimes": 1.5, "weather": "glitter"},
+   "waves": [
+    {"name": "Leg 1", "beats": [
+      {"shape": "trickle", "seconds": 10, "budget": 5, "mix": {"shardling": 1}},
+      {"shape": "build", "seconds": 24, "budget": 24, "mix": {"shardling": 8, "prism": 1, "mirage": 1, "geode": 1, "lancer": 1}},
+      {"shape": "peak", "seconds": 12, "budget": 20, "mix": {"shardling": 8, "prism": 1, "mirage": 1, "geode": 1, "lancer": 1}}]},
+    {"name": "Leg 2", "beats": [
+      {"shape": "build", "seconds": 26, "budget": 30, "mix": {"shardling": 8, "prism": 1, "mirage": 1, "geode": 1, "lancer": 1}},
+      {"shape": "peak", "seconds": 14, "budget": 26, "mix": {"shardling": 8, "prism": 1, "mirage": 1, "geode": 1, "lancer": 1}, "elites": {"lancer": 1}, "eliteAffixes": ["shielded"]}],
+     "crate": "heavy_ammo"},
+    {"name": "Leg 3", "beats": [
+      {"shape": "ambush", "seconds": 6, "budget": 12, "mix": {"shardling": 1}, "from": ["left", "right"]},
+      {"shape": "build", "seconds": 26, "budget": 34, "mix": {"shardling": 8, "prism": 1, "mirage": 1, "geode": 1, "lancer": 1}},
+      {"shape": "peak", "seconds": 14, "budget": 32, "mix": {"shardling": 8, "prism": 1, "mirage": 1, "geode": 1, "lancer": 1}, "elites": {"geode": 1}, "eliteAffixes": ["swift"]}],
+     "crate": "powerup"}
+   ],
+   "ends": "hauler-arrives", "extract": false},
+
+  {"id": "7.10", "world": 7, "number": 10, "index": 82, "type": "last-call", "arena": "w07_wind_gap", "name": "Second Wind",
+   "clause": "Clause 27: supervisors are fauna. Fauna are not supervisors. Usually.", "par": 198, "sweepsForStar": 3,
+   "mutators": [],
+   "objectiveSeconds": 175,
+   "light": {"name": "the gale", "sunTimes": 0.8, "ambientTimes": 1.0, "fogTimes": 3.0, "weather": "glitter"},
+   "waves": [
+    {"name": "The long wait", "beats": [
+      {"shape": "siege", "seconds": 30, "budget": 24, "mix": {"shardling": 8, "mirage": 1, "prism": 1}},
+      {"shape": "siege", "seconds": 30, "budget": 31, "mix": {"shardling": 8, "prism": 1, "mirage": 1, "geode": 1, "lancer": 1}},
+      {"shape": "siege", "seconds": 30, "budget": 38, "mix": {"shardling": 8, "prism": 1, "mirage": 1, "geode": 1, "lancer": 1}, "elites": {"shardling": 3}, "eliteAffixes": ["volatile"]},
+      {"shape": "siege", "seconds": 30, "budget": 41, "mix": {"shardling": 8, "prism": 1, "mirage": 1, "geode": 1, "lancer": 1}, "elites": {"lancer": 1}, "eliteAffixes": ["shielded"]},
+      {"shape": "siege", "seconds": 30, "budget": 43, "mix": {"shardling": 8, "prism": 1, "mirage": 1, "geode": 1, "lancer": 1}, "elites": {"mirage": 1}, "eliteAffixes": ["regenerating"]},
+      {"shape": "peak", "seconds": 20, "budget": 36, "mix": {"shardling": 8, "prism": 1, "mirage": 1, "geode": 1, "lancer": 1}, "elites": {"geode": 1}, "eliteAffixes": ["swift"]}],
+     "crate": "heavy_ammo"}
+   ],
+   "ends": "clock-then-pod", "extract": true,
+   "firstTime": {"guideLines": false, "hints": ["THE POD LANDS WHERE THE RING IS. BE IN IT."]}},
+
+  {"id": "7.11", "world": 7, "number": 11, "index": 83, "type": "boss", "arena": "w07_glass_flats", "name": "Polished Performance",
+   "clause": "Clause 30: overtime is mandatory and unpaid, except where it is neither.", "par": 200, "sweepsForStar": 3,
+   "mutators": [],
+   "boss": {"kind": "the_gem", "supervisor": true, "affixes": ["giant", "splitting"], "arriveSeconds": 6},
+   "waves": [
+    {"name": "Retinue 1", "beats": [
+      {"shape": "trickle", "seconds": 10, "budget": 3, "mix": {"shardling": 1}},
+      {"shape": "build", "seconds": 26, "budget": 11, "mix": {"shardling": 8, "skitter": 2}},
+      {"shape": "peak", "seconds": 14, "budget": 10, "mix": {"shardling": 8, "skitter": 2}}]},
+    {"name": "Retinue 2", "beats": [
+      {"shape": "build", "seconds": 26, "budget": 14, "mix": {"shardling": 8, "skitter": 2, "mirage": 1}},
+      {"shape": "peak", "seconds": 14, "budget": 12, "mix": {"shardling": 8, "skitter": 2, "mirage": 1}}],
+     "crate": "heavy_ammo"},
+    {"name": "Retinue 3", "beats": [
+      {"shape": "build", "seconds": 26, "budget": 15, "mix": {"shardling": 8, "mirage": 1, "prism": 1}},
+      {"shape": "peak", "seconds": 14, "budget": 14, "mix": {"shardling": 8, "mirage": 1, "prism": 1}}],
+     "crate": "health"}
+   ],
+   "ends": "boss-dead", "extract": false,
+   "firstTime": {"guideLines": false, "hints": ["NOTHING TO BREAK IT ON BUT FOUR CRYSTALS. LEAD IT INTO ONE."]}},
+
+  {"id": "7.12", "world": 7, "number": 12, "index": 84, "type": "boss", "arena": "w07_echo_bowl", "name": "Smoke and Mirrors",
+   "clause": "Clause 41: the pod leaves on time. You may not.", "par": 250, "sweepsForStar": 3,
+   "mutators": [],
+   "boss": {"kind": "facet", "supervisor": false, "affixes": [], "arriveSeconds": 6, "at": "sites.boss.at"},
+   "light": {"name": "the last of the sun", "sunColour": "#FFA890", "sunTimes": 0.7, "ambientTimes": 1.3, "fixedLightTimes": 1.5, "weather": "glitter"},
+   "waves": [
+    {"name": "Phase 1", "beats": [
+      {"shape": "trickle", "seconds": 14, "budget": 2, "mix": {"shardling": 1}},
+      {"shape": "build", "seconds": 26, "budget": 9, "mix": {"shardling": 8, "skitter": 2}},
+      {"shape": "peak", "seconds": 12, "budget": 7, "mix": {"shardling": 8, "skitter": 2}}],
+     "crate": "heavy_ammo"},
+    {"name": "Phase 2", "beats": [
+      {"shape": "build", "seconds": 26, "budget": 10, "mix": {"shardling": 8, "skitter": 2}},
+      {"shape": "peak", "seconds": 14, "budget": 10, "mix": {"shardling": 8, "skitter": 2}}],
+     "crate": "health"},
+    {"name": "Phase 3", "beats": [
+      {"shape": "build", "seconds": 26, "budget": 12, "mix": {"shardling": 8, "mirage": 1}},
+      {"shape": "peak", "seconds": 14, "budget": 11, "mix": {"shardling": 8, "mirage": 1}}],
+     "crate": "powerup"}
+   ],
+   "ends": "boss-dead", "extract": false,
+   "firstTime": {"guideLines": false, "hints": ["ITS BEAM NEVER STOPS. SHOOT THE MIRRORS ROUND UNTIL IT COMES BACK ON ITSELF."]}}
  ]
 }

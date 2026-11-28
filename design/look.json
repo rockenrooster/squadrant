@@ -72,7 +72,7 @@
    "grade": {"bloom": 0.70, "saturation": 1.14, "contrast": 1.12, "shadowTint": [1.04, 0.98, 0.94], "highlightTint": [1.04, 1.00, 0.92], "vignette": 0.34, "grain": 0.014, "aberrationPx": 0.6},
    "reverb": {"seconds": 1.4, "lowpassHz": 4500, "send": 0.22}, "casingSurface": "steel",
    "note": "lit from the floor: the molten channels are fixed effect lights in each arena file"},
-  {"id": 7, "name": "Glasswind Canyon", "sun": {"color": "#FF9A6A", "strength": 1.1, "travelsToward": [0.80, -0.48, -0.36]}, "ambient": {"color": "#5A3A78", "strength": 0.28}, "gobo": "w07_gobo.png", "goboStrength": 0.45,
+  {"id": 7, "name": "Glasswind Canyon", "sun": {"color": "#FFCBA8", "strength": 1.1, "travelsToward": [0.80, -0.48, -0.36]}, "ambient": {"color": "#5A3A78", "strength": 0.28}, "gobo": "w07_gobo.png", "goboStrength": 0.45,
    "fog": {"color": "#FFC8A0", "density": 0.004}, "exposure": 0.55, "weather": "glitter",
    "fauna": {"body": "#F0F4FF", "second": "#B8A0FF", "glow": "#3AF0FF"},
    "grade": {"bloom": 0.60, "saturation": 1.20, "contrast": 1.08, "shadowTint": [0.96, 0.96, 1.10], "highlightTint": [1.06, 1.00, 0.92], "vignette": 0.24, "grain": 0.008, "aberrationPx": 0.9},

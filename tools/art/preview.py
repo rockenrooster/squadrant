@@ -21,7 +21,7 @@ def arg(n, d):
 OUT = os.path.abspath(arg('--out', 'captures/preview.png'))
 SHEET = arg('--sheet', 'actors')
 SEATS = [(1.0, 0.25, 0.02), (0.03, 0.30, 1.0), (1.0, 0.66, 0.02), (0.36, 1.0, 0.04)]
-FACTION = {'a5': (0.035, 0.74, 0.63), 'a6': (1.0, 0.195, 0.027), 'a7': (0.56, 0.26, 1.0), 'a8': (1.0, 0.75, 0.07), 'a9': (1.0, 0.102, 0.007)}.get(SHEET[:2], (1.0, 0.03, 0.25))      # the world's fauna glow, linear: 2 teal, 3 ember, 4 violet, 5 lantern yellow, 1 magenta
+FACTION = {'a5': (0.035, 0.74, 0.63), 'a6': (1.0, 0.195, 0.027), 'a7': (0.56, 0.26, 1.0), 'a8': (1.0, 0.75, 0.07), 'a9': (1.0, 0.102, 0.007), 'a1': (0.042, 0.87, 1.0)}.get(SHEET[:2], (1.0, 0.03, 0.25))      # the world's fauna glow, linear: 2 teal, 3 ember, 4 violet, 5 lantern yellow, 1 magenta
 bpy.ops.wm.read_factory_settings(use_empty=True)
 scene = bpy.context.scene
 _cache = {}
@@ -327,6 +327,35 @@ elif SHEET == 'a9_props':
         add(n, at=(x, y), yaw=yaw)
     add('hero', 'idle', 0, at=(12.5, -8.0), yaw=0.5, seat=2, weapon='wpn_timecard')
     target, dist = V((0.0, 2.0, 1.0)), 58.0
+elif SHEET == 'a10_fauna':                    # world 7's five kinds and The Gem, a hero for size
+    for i, (c, f) in enumerate((('idle', 0), ('run', 2), ('attack', 4))):
+        add('shardling', c, f, at=(-14 + i * 2.0, 8.0), yaw=0.4)
+    for i, (c, f) in enumerate((('idle', 0), ('attack', 4))):
+        add('prism', c, f, at=(-6 + i * 2.6, 8.0), yaw=0.4)
+    for i, (c, f) in enumerate((('idle', 0), ('special', 14), ('attack', 9))):
+        add('mirage', c, f, at=(1.5 + i * 2.8, 8.0), yaw=0.4)
+    for i, (c, f) in enumerate((('idle', 0), ('windup', 29), ('attack', 2))):
+        add('lancer', c, f, at=(-13 + i * 4.4, 2.0), yaw=0.4)
+    for i, (c, f) in enumerate((('idle', 0), ('run', 3), ('special', 5))):
+        add('geode', c, f, at=(2 + i * 4.2, 2.0), yaw=0.4)
+    add('the_gem', 'idle', 0, at=(-10.0, -5.5), yaw=0.4)
+    add('the_gem', 'special', 5, at=(-2.5, -5.5), yaw=0.4)
+    add('mirror_pillar', 'idle', 0, at=(5.0, -5.5), yaw=0.6)
+    add('hero', 'idle', 0, at=(11.0, -5.5), yaw=0.5, seat=0, weapon='wpn_timecard')
+    target, dist = V((0.0, 1.5, 1.0)), 42.0
+elif SHEET == 'a10_boss':                     # Facet: standing, charging, the beam, struck; a mirror pillar
+    for i, (c, f) in enumerate((('idle', 0), ('windup', 35), ('attack', 5), ('special', 5))):
+        add('facet', c, f, at=(-24 + i * 14.0, 3.0), yaw=-1.2)
+    add('mirror_pillar', 'idle', 0, at=(-10.0, -9.0), yaw=-1.0)
+    add('hero', 'idle', 0, at=(-4.0, -9.0), yaw=0.5, seat=0, weapon='wpn_timecard')
+    target, dist = V((-3.0, 0.0, 2.5)), 70.0
+elif SHEET == 'a10_props':
+    for n, x, y, yaw in (('w07_crystal_a', -15, -8, 0), ('w07_crystal_b', -12, -8, 0), ('w07_crystal_small', -9.5, -8, 0), ('w07_shard_cover', -7, -8, 0), ('w07_slate', -3.5, -8, 0),
+                         ('w07_lamp', -0.5, -8, 0), ('w07_burrow', 1.5, -8, 0), ('w07_razor_grass', 5.5, -8, 0), ('w07_fin', -13, -1, 0.2), ('w07_rubble', -5, -1, 0.1),
+                         ('w07_slate_wall', 6, 0, 0), ('w07_crystal_big', -10, 9, 0), ('w07_mesa', 4, 11, 0)):
+        add(n, at=(x, y), yaw=yaw)
+    add('hero', 'idle', 0, at=(11.5, -8.0), yaw=0.5, seat=2, weapon='wpn_timecard')
+    target, dist = V((0.0, 2.0, 1.0)), 58.0
 elif SHEET == 'a3_poses':                     # the crew screen's eight stances, and the three pickups of pack A2
     for i, h in enumerate(('brick', 'volt', 'ember', 'boomer', 'patch', 'dozer', 'spook', 'lucky')):
         add('hero', 'pose_' + h, 8, at=(-10.5 + (i % 4) * 4.2, 2.6 - (i // 4) * 5.2), yaw=-0.9, seat=i % 4, weapon='wpn_timecard')
@@ -352,7 +381,7 @@ try:
 except Exception:
     pass
 pb = next(n for n in g.node_tree.nodes if n.bl_idname == 'ShaderNodeBsdfPrincipled')
-pb.inputs['Base Color'].default_value = {'a5': (0.42, 0.36, 0.28, 1), 'a6': (0.16, 0.24, 0.36, 1), 'a7': (0.22, 0.26, 0.28, 1), 'a8': (0.2, 0.24, 0.28, 1), 'a9': (0.25, 0.17, 0.13, 1)}.get(SHEET[:2], (0.14, 0.10, 0.07, 1))
+pb.inputs['Base Color'].default_value = {'a5': (0.42, 0.36, 0.28, 1), 'a6': (0.16, 0.24, 0.36, 1), 'a7': (0.22, 0.26, 0.28, 1), 'a8': (0.2, 0.24, 0.28, 1), 'a9': (0.25, 0.17, 0.13, 1), 'a1': (0.4, 0.14, 0.09, 1)}.get(SHEET[:2], (0.14, 0.10, 0.07, 1))
 pb.inputs['Roughness'].default_value = 0.8
 gm.materials.append(g)
 scene.collection.objects.link(bpy.data.objects.new('ground', gm))
