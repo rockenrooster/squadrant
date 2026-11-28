@@ -449,10 +449,14 @@ void Game::viewEvents() {
             case Ev::ShieldBreak:
                 if (e.seat == localSeat_) sound(ev_[sShieldBreak], at, 1);
                 break;
-            case Ev::Frost:  // a stack (ice chips), frozen (a burst of them), thawed (steam); PLACEHOLDER sounds: world 1's
+            case Ev::Frost:  // a stack (ice chips and a creak), frozen (a burst and the ice closing), thawed (steam)
                 if (e.flags & 2) fx_.smoke(simPos(e.x, e.y, 0.8f), 1.2f, 0.8f, V3{0, 0, 1.5f});
                 else fx_.sparks(simPos(e.x, e.y, 0.9f), (e.flags & 1) ? 14 : 4, {0.6f, 0.9f, 1.0f}, (e.flags & 1) ? 7.0f : 4.0f);
-                if ((e.flags & 1) && e.seat == localSeat_) sound(ev_[sShieldBreak], at, 0.6f), haptic(0.7f);
+                if (e.seat == localSeat_) {
+                    if (e.flags & 1) sound(ev_[sHzIceBreak], at, 0.7f), haptic(0.7f);
+                    else if (e.flags & 2) sound(ev_[sHzVent], at, 0.35f);
+                    else sound(ev_[sHzIceCrack], at, 0.5f);
+                }
                 break;
             case Ev::ShieldBack:
                 if (e.seat == localSeat_) sound(ev_[sShieldBack], at, 0.7f);

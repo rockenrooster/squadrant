@@ -238,8 +238,8 @@ private:
     Pack pack_;
     PackEntry font_;
     ArenaView arena_;
-    // The stage (P7, P8): the contract's arena (props, pod, fixed lights, splat) on its world's ground set and gobo; a world
-    // without its own files yet uses world 1's (PLACEHOLDER until the planner's packs). Reloaded when a contract needs another.
+    // The stage (P7, P8): the contract's arena (props, pod, fixed lights, splat) on its world's ground set and gobo (a world
+    // without its own files would stand on world 1's; every world has them since pack A13). Reloaded when a contract needs another.
     char stageArena_[24] = "w01_clearing";
     int stageWorld_ = 1;
     bool loadStage();

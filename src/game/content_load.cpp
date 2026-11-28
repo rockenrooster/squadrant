@@ -165,9 +165,8 @@ void loadTuning(Tuning& t) {
     t.bossLightsQ8 = q8(tun("sweep.bossLightsPerHealthFraction"));
 }
 
-// PLACEHOLDER (docs/PROGRESS.md, "Waiting on the planner"): the campaign's contracts the planner has not written yet are
-// made here from CONTENT 9's mission table and contract 1.1's shape, so the board can be played end to end. Every row the
-// planner adds to design/contracts.json replaces its generated twin. The same generator makes the Daily Contract (P8).
+// A contract from CONTENT 9's mission table and contract 1.1's shape: the Daily Contract (P8), and any campaign contract
+// design/contracts.json lacks (none since world 10's rows: all 120 are written).
 void generateContract(const Content& c, int world, int number, ContractDef& k) {
     // CONTENT 9: the twelve contracts of each world by mission type
     static const char* kTable[10][12] = {
@@ -703,10 +702,8 @@ void loadContract(const Content& c, int i, ContractDef& k) {
     k.index = rnd(tunf(1, "contracts.%d.index", i));
     k.type = Mission(pick(textf("contracts.%d.type", i), kMissions, countOf(kMissions), where));
     k.shown = k.type;
-    // the mission types this build has no rule for run as their nearest, as generated rows do (docs/FABLE_TODO.md, "For the
-    // coder" 1): NEST as HUNT (the nests stand in as marked elites), SALVAGE and HAUL as HOLD, BLACKOUT as SWEEP, RUSH as
-    // LAST CALL. PLACEHOLDER until their own rules (the rows' nest, salvage and haul numbers; the arenas' sites).
-    // (HAUL, SALVAGE, NEST and RUSH run their own rules where the arena has their sites: below)
+    // every mission type runs its own rule (GAME_DESIGN 7); an arena without the sites a rule needs falls back to the
+    // nearest below (HAUL and SALVAGE to HOLD, NEST to HUNT, RUSH to LAST CALL, BLACKOUT to SWEEP), as the DAILY's rows can
     const char* arena = textf("contracts.%d.arena", i);
     k.arena = 0;
     for (int a = 0; a < c.arenaCount; ++a)
@@ -1234,7 +1231,7 @@ bool loadContent(const Pack& pack, Content& c) {
     c.contractCount = 0;
     while (c.contractCount < kMaxContracts && textf("contracts.%d.id", c.contractCount))
         loadContract(c, c.contractCount, c.contracts[c.contractCount]), ++c.contractCount;
-    // the planner's rows first; the rest of the 120 generated (PLACEHOLDER, see generateContract)
+    // the planner's rows first; any of the 120 missing would be generated (generateContract)
     const int written = c.contractCount;
     for (int w = 1; w <= 10; ++w)
         for (int n = 1; n <= 12 && c.contractCount < kMaxContracts; ++n) {

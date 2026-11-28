@@ -108,8 +108,7 @@ bool Game::loadPack() {
 
 void Game::readLook(int world) {
     // look.json's row of the contract's world (TECH_SPEC 5; P7): its sun, sky, fog, fauna glow and grade. World 1's value
-    // where a row has none. PLACEHOLDER (P7, P8): worlds 2 to 10 still stand on world 1's ground, arena, props and fauna
-    // (packs A4 to A13 are the planner's); only their light and grade are their own.
+    // where a row has none (every world's ground, arenas, props and fauna are its own pack's: A1 to A13).
     world_ = clampv(world, 0, 9);
     char wn[80];
     auto W = [&](const char* field) {
