@@ -186,7 +186,7 @@ contract(4, 'salvage', 'w08_the_plaza', 'Public Works', 70, K=KK, ends='quota-in
     W('Wave 3', [B('build', 26, 115, dict(full)), B('peak', 14, 105, dict(full))], 'powerup'),
     W('Wave 4', [B('build', 24, 125, dict(full)), B('peak', 22, 120, dict(full), elites={HO: 3}, eliteAffixes=['volatile'])])])
 
-contract(5, 'rush', 'w08_metro_mouth', 'Rush Hour', 172, K=0.26, ends='everyone-in-the-pod', objectiveSeconds=145, spike=True, rush=dict(gates=3, killsToOpen=[30, 40, 50], hordeEverySeconds=5),
+contract(5, 'rush', 'w08_metro_mouth', 'Rush Hour', 410, K=0.195, ends='everyone-in-the-pod', objectiveSeconds=145, spike=True, rush=dict(gates=3, killsToOpen=[20, 25, 30], hordeEverySeconds=5),
          hints=["THE SIGNS ARE LIVE. A RED CIRCLE UNDER ONE MEANS IT IS COMING DOWN."], waves=[
     W('The run', [B('siege', 30, 90, dict(pack)), B('siege', 30, 110, dict(roam)), B('siege', 30, 130, dict(roam), elites={HO: 3}, eliteAffixes=['volatile']),
                   B('siege', 30, 140, dict(roam), elites={RB: 1}, eliteAffixes=['swift']), B('peak', 25, 130, dict(roam))], 'heavy_ammo')])

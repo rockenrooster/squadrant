@@ -715,7 +715,8 @@ void World::tickContract() {
     tickMission();
     if (phase_ == Phase::Done) return;
     // SWEEP: the last enemy of the last wave dies (NEST's nests do not hold the waves back: they stand till the end)
-    const int standing = k_->type == Mission::Nest ? alive_ - maxv(0, marksSpawned_ - marksKilled_) : alive_;
+    // (and RUSH's horde behind does not stop: its next wave comes whoever is still about)
+    const int standing = k_->type == Mission::Nest ? alive_ - maxv(0, marksSpawned_ - marksKilled_) : (k_->type == Mission::Rush ? 0 : alive_);
     if (waveDone_ && standing <= 0 && pendCount_ == 0) {
         const WaveDef& w = k_->waves[wave_];
         if (w.crate != CrateKind::None) dropPickup(PickKind::Crate, ax_ + kOne * 3, ay_ + kOne * 2, 0, -1, w.crate, 255);

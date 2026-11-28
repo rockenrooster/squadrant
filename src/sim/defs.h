@@ -298,6 +298,8 @@ struct ContractDef {
     u16 nestArc;
     struct NestMix { int kind; i32 weight; } nestMix[4];
     int nestMixCount;
+    int gateCount;              // RUSH: its gates (checkpoints on the way to the far end), the kills each needs to open
+    i32 gateKills[4];
 };
 
 struct HeroDef {
@@ -384,8 +386,10 @@ struct ArenaDef {
     int crateCount;
     i32 nestX[8], nestY[8];
     int nestCount;
-    u8 hasRushEnd;              // sites.rush.end: RUSH's pod at the far end
+    u8 hasRushEnd;              // sites.rush.end: RUSH's pod at the far end; sites.rush.gates: its gates on the way
     i32 rushX, rushY;
+    i32 gateX[4], gateY[4];
+    int gateCount;
     const u8* ground;           // 0.5 m cells from the arena's -x,-y corner: 0, or 1 + the hazard covering it (in the pack)
     int groundW, groundH;
 };

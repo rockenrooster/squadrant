@@ -101,6 +101,12 @@ Input Bot::think(const World& w) {
     // its arms to the pod
     if (w.contract().type == Mission::Haul && !within(me.x, me.y, w.beaconX(), w.beaconY(), kOne * 4))
         fx += (w.beaconX() - me.x) * 2, fy += (w.beaconY() - me.y) * 2;
+    {  // RUSH: an open gate: through it
+        i32 gx, gy, need;
+        int gi, kills = 0;
+        for (int s = 0; s < w.players(); ++s) kills += w.player(s).kills;
+        if (w.rushGate(gx, gy, gi, need) && kills >= need) fx += (gx - me.x) * 2, fy += (gy - me.y) * 2;
+    }
     if (w.contract().type == Mission::Salvage) {
         if (me.carrying) {
             fx += (w.arena().podX - me.x) * 3, fy += (w.arena().podY - me.y) * 3;

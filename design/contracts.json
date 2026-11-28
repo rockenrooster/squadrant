@@ -283,10 +283,10 @@
    "firstTime": {"guideLines": false, "hints": ["THE DOOR STOPS BULLETS. GO ROUND IT."]}},
 
   {"id": "2.2", "world": 2, "number": 2, "index": 14, "type": "rush", "arena": "w02_tanker_graveyard", "name": "Critical Path",
-   "clause": "Clause 19: remains found on site become site property.", "par": 155, "sweepsForStar": 2,
+   "clause": "Clause 19: remains found on site become site property.", "par": 140, "sweepsForStar": 2,
    "mutators": [],
    "objectiveSeconds": 140,
-   "rush": {"gates": 3, "killsToOpen": [25, 35, 45], "hordeEverySeconds": 6},
+   "rush": {"gates": 3, "killsToOpen": [20, 25, 30], "hordeEverySeconds": 6},
    "waves": [
     {"name": "The run", "beats": [
       {"shape": "siege", "seconds": 30, "budget": 36, "mix": {"skitter": 5, "dustdevil": 4}},
@@ -426,11 +426,11 @@
    "ends": "hauler-arrives", "extract": false},
 
   {"id": "2.9", "world": 2, "number": 9, "index": 21, "type": "rush", "arena": "w02_magnet_field", "name": "Fast Track",
-   "clause": "Clause 7: hazard pay is void if the hazard is survived.", "par": 165, "sweepsForStar": 2,
+   "clause": "Clause 7: hazard pay is void if the hazard is survived.", "par": 130, "sweepsForStar": 2,
    "mutators": [],
    "spike": true,
    "objectiveSeconds": 150,
-   "rush": {"gates": 3, "killsToOpen": [30, 40, 55], "hordeEverySeconds": 5},
+   "rush": {"gates": 3, "killsToOpen": [20, 25, 30], "hordeEverySeconds": 5},
    "waves": [
     {"name": "The run", "beats": [
       {"shape": "siege", "seconds": 30, "budget": 50, "mix": {"skitter": 5, "dustdevil": 3, "magnetick": 1}},
@@ -579,7 +579,7 @@
    "clause": "Clause 3: fauna is the contractor's problem.", "par": 160, "sweepsForStar": 3,
    "mutators": [],
    "objectiveSeconds": 145,
-   "rush": {"gates": 3, "killsToOpen": [25, 35, 45], "hordeEverySeconds": 6},
+   "rush": {"gates": 3, "killsToOpen": [20, 25, 30], "hordeEverySeconds": 6},
    "light": {"name": "aurora", "sunColour": "#9CFFD0", "sunTimes": 0.9, "ambientTimes": 1.3, "weather": "snow"},
    "waves": [
     {"name": "The run", "beats": [
@@ -1095,10 +1095,10 @@
    "firstTime": {"guideLines": false, "hints": ["IT SPITS AT YOU, NOT AT YOUR HERO. THE GLOB IS SLOW: STEP OUT OF ITS DISC.", "A WHITE CROSS ON THE DECK IS WHERE THE CRANE SETS DOWN."]}},
 
   {"id": "5.4", "world": 5, "number": 4, "index": 52, "type": "rush", "arena": "w05_gangways", "name": "Bridging Finance",
-   "clause": "Clause 27: supervisors are fauna. Fauna are not supervisors. Usually.", "par": 165, "sweepsForStar": 3,
+   "clause": "Clause 27: supervisors are fauna. Fauna are not supervisors. Usually.", "par": 205, "sweepsForStar": 3,
    "mutators": [],
    "objectiveSeconds": 145,
-   "rush": {"gates": 3, "killsToOpen": [25, 35, 45], "hordeEverySeconds": 6},
+   "rush": {"gates": 3, "killsToOpen": [20, 25, 30], "hordeEverySeconds": 6},
    "waves": [
     {"name": "The run", "beats": [
       {"shape": "siege", "seconds": 30, "budget": 22, "mix": {"skitter": 6, "deckcrab": 2}},
@@ -1275,10 +1275,10 @@
    "firstTime": {"guideLines": false, "hints": ["SIX ARMS THROUGH THE DECK. PUT THREE DOWN AND THE HEAD COMES UP."]}},
 
   {"id": "6.1", "world": 6, "number": 1, "index": 61, "type": "rush", "arena": "w06_conveyor_hall", "name": "Continuous Improvement",
-   "clause": "Clause 27: supervisors are fauna. Fauna are not supervisors. Usually.", "par": 172, "sweepsForStar": 3,
+   "clause": "Clause 27: supervisors are fauna. Fauna are not supervisors. Usually.", "par": 145, "sweepsForStar": 3,
    "mutators": [],
    "objectiveSeconds": 145,
-   "rush": {"gates": 3, "killsToOpen": [25, 35, 45], "hordeEverySeconds": 6},
+   "rush": {"gates": 3, "killsToOpen": [20, 25, 30], "hordeEverySeconds": 6},
    "waves": [
     {"name": "The run", "beats": [
       {"shape": "siege", "seconds": 30, "budget": 27, "mix": {"skitter": 5, "cinder": 3}},
@@ -1442,11 +1442,11 @@
    "ends": "last-mark-dead", "extract": false},
 
   {"id": "6.9", "world": 6, "number": 9, "index": 69, "type": "rush", "arena": "w06_rolling_mill", "name": "Crunch Time",
-   "clause": "Clause 14: 'cleared' means cleared.", "par": 175, "sweepsForStar": 3,
+   "clause": "Clause 14: 'cleared' means cleared.", "par": 195, "sweepsForStar": 3,
    "mutators": [],
    "objectiveSeconds": 145,
    "spike": true,
-   "rush": {"gates": 3, "killsToOpen": [30, 40, 50], "hordeEverySeconds": 5},
+   "rush": {"gates": 3, "killsToOpen": [20, 25, 30], "hordeEverySeconds": 5},
    "light": {"name": "full production", "fixedLightTimes": 1.4, "ambientTimes": 1.2, "weather": "embers"},
    "waves": [
     {"name": "The run", "beats": [
@@ -1618,18 +1618,18 @@
    "firstTime": {"guideLines": false, "hints": ["A WHITE LINE FOLLOWS YOU, THEN STOPS. DASH WHEN IT STOPS.", "THE WIND BENDS EVERY SHOT. STAND BEHIND A FIN."]}},
 
   {"id": "7.5", "world": 7, "number": 5, "index": 77, "type": "rush", "arena": "w07_the_slot", "name": "Narrow Margins",
-   "clause": "Clause 12: ammunition is billed at cost. Our cost.", "par": 172, "sweepsForStar": 3,
+   "clause": "Clause 12: ammunition is billed at cost. Our cost.", "par": 210, "sweepsForStar": 3,
    "mutators": [],
    "objectiveSeconds": 145,
    "spike": true,
-   "rush": {"gates": 3, "killsToOpen": [30, 40, 50], "hordeEverySeconds": 5},
+   "rush": {"gates": 3, "killsToOpen": [20, 25, 30], "hordeEverySeconds": 5},
    "waves": [
     {"name": "The run", "beats": [
-      {"shape": "siege", "seconds": 30, "budget": 23, "mix": {"shardling": 8, "mirage": 1}},
-      {"shape": "siege", "seconds": 30, "budget": 29, "mix": {"shardling": 8, "prism": 1, "mirage": 1, "geode": 1}},
-      {"shape": "siege", "seconds": 30, "budget": 34, "mix": {"shardling": 8, "prism": 1, "mirage": 1, "geode": 1}, "elites": {"shardling": 3}, "eliteAffixes": ["volatile"]},
-      {"shape": "siege", "seconds": 30, "budget": 36, "mix": {"shardling": 8, "prism": 1, "mirage": 1, "geode": 1}, "elites": {"geode": 1}, "eliteAffixes": ["swift"]},
-      {"shape": "peak", "seconds": 25, "budget": 34, "mix": {"shardling": 8, "prism": 1, "mirage": 1, "geode": 1}}],
+      {"shape": "siege", "seconds": 30, "budget": 17, "mix": {"shardling": 8, "mirage": 1}},
+      {"shape": "siege", "seconds": 30, "budget": 22, "mix": {"shardling": 8, "prism": 1, "mirage": 1, "geode": 1}},
+      {"shape": "siege", "seconds": 30, "budget": 26, "mix": {"shardling": 8, "prism": 1, "mirage": 1, "geode": 1}, "elites": {"shardling": 3}, "eliteAffixes": ["volatile"]},
+      {"shape": "siege", "seconds": 30, "budget": 27, "mix": {"shardling": 8, "prism": 1, "mirage": 1, "geode": 1}, "elites": {"geode": 1}, "eliteAffixes": ["swift"]},
+      {"shape": "peak", "seconds": 25, "budget": 26, "mix": {"shardling": 8, "prism": 1, "mirage": 1, "geode": 1}}],
      "crate": "heavy_ammo"}
    ],
    "ends": "everyone-in-the-pod", "extract": true,
@@ -1872,18 +1872,18 @@
    "firstTime": {"guideLines": false, "hints": ["SHOOT THE SEEDS IN THE AIR. WHERE ONE LANDS, A CREEPER COMES UP."]}},
 
   {"id": "8.5", "world": 8, "number": 5, "index": 89, "type": "rush", "arena": "w08_metro_mouth", "name": "Rush Hour",
-   "clause": "Clause 19: remains found on site become site property.", "par": 172, "sweepsForStar": 3,
+   "clause": "Clause 19: remains found on site become site property.", "par": 410, "sweepsForStar": 3,
    "mutators": [],
    "objectiveSeconds": 145,
    "spike": true,
-   "rush": {"gates": 3, "killsToOpen": [30, 40, 50], "hordeEverySeconds": 5},
+   "rush": {"gates": 3, "killsToOpen": [20, 25, 30], "hordeEverySeconds": 5},
    "waves": [
     {"name": "The run", "beats": [
-      {"shape": "siege", "seconds": 30, "budget": 23, "mix": {"hound": 6, "hound_alpha": 1}},
-      {"shape": "siege", "seconds": 30, "budget": 29, "mix": {"hound": 6, "hound_alpha": 1, "creeper": 2, "stalker": 1, "riotbot": 1}},
-      {"shape": "siege", "seconds": 30, "budget": 34, "mix": {"hound": 6, "hound_alpha": 1, "creeper": 2, "stalker": 1, "riotbot": 1}, "elites": {"hound": 3}, "eliteAffixes": ["volatile"]},
-      {"shape": "siege", "seconds": 30, "budget": 36, "mix": {"hound": 6, "hound_alpha": 1, "creeper": 2, "stalker": 1, "riotbot": 1}, "elites": {"riotbot": 1}, "eliteAffixes": ["swift"]},
-      {"shape": "peak", "seconds": 25, "budget": 34, "mix": {"hound": 6, "hound_alpha": 1, "creeper": 2, "stalker": 1, "riotbot": 1}}],
+      {"shape": "siege", "seconds": 30, "budget": 17, "mix": {"hound": 6, "hound_alpha": 1}},
+      {"shape": "siege", "seconds": 30, "budget": 22, "mix": {"hound": 6, "hound_alpha": 1, "creeper": 2, "stalker": 1, "riotbot": 1}},
+      {"shape": "siege", "seconds": 30, "budget": 26, "mix": {"hound": 6, "hound_alpha": 1, "creeper": 2, "stalker": 1, "riotbot": 1}, "elites": {"hound": 3}, "eliteAffixes": ["volatile"]},
+      {"shape": "siege", "seconds": 30, "budget": 27, "mix": {"hound": 6, "hound_alpha": 1, "creeper": 2, "stalker": 1, "riotbot": 1}, "elites": {"riotbot": 1}, "eliteAffixes": ["swift"]},
+      {"shape": "peak", "seconds": 25, "budget": 26, "mix": {"hound": 6, "hound_alpha": 1, "creeper": 2, "stalker": 1, "riotbot": 1}}],
      "crate": "heavy_ammo"}
    ],
    "ends": "everyone-in-the-pod", "extract": true,
@@ -2188,17 +2188,17 @@
    "firstTime": {"guideLines": false, "hints": ["THE MARKED ONES WEAR A RING. THE REST ARE IN THE WAY."]}},
 
   {"id": "9.8", "world": 9, "number": 8, "index": 104, "type": "rush", "arena": "w09_the_throat", "name": "Peristalsis",
-   "clause": "Clause 41: the pod leaves on time. You may not.", "par": 172, "sweepsForStar": 3,
+   "clause": "Clause 41: the pod leaves on time. You may not.", "par": 150, "sweepsForStar": 3,
    "mutators": [],
    "objectiveSeconds": 145,
-   "rush": {"gates": 3, "killsToOpen": [30, 40, 50], "hordeEverySeconds": 5},
+   "rush": {"gates": 3, "killsToOpen": [20, 25, 30], "hordeEverySeconds": 5},
    "waves": [
     {"name": "The run", "beats": [
-      {"shape": "siege", "seconds": 30, "budget": 22, "mix": {"hatchling": 2, "egg_cluster": 1}},
-      {"shape": "siege", "seconds": 30, "budget": 28, "mix": {"hatchling": 2, "reaver": 2, "bladeguard": 1, "egg_cluster": 1}},
-      {"shape": "siege", "seconds": 30, "budget": 32, "mix": {"hatchling": 2, "reaver": 2, "bladeguard": 1, "egg_cluster": 1}, "elites": {"reaver": 1}, "eliteAffixes": ["volatile"]},
-      {"shape": "siege", "seconds": 30, "budget": 35, "mix": {"hatchling": 2, "reaver": 2, "bladeguard": 1, "egg_cluster": 1, "carrier": 1}, "elites": {"bladeguard": 1}, "eliteAffixes": ["swift"]},
-      {"shape": "peak", "seconds": 25, "budget": 32, "mix": {"hatchling": 2, "reaver": 2, "bladeguard": 1, "egg_cluster": 1, "carrier": 1}}],
+      {"shape": "siege", "seconds": 30, "budget": 16, "mix": {"hatchling": 2, "egg_cluster": 1}},
+      {"shape": "siege", "seconds": 30, "budget": 21, "mix": {"hatchling": 2, "reaver": 2, "bladeguard": 1, "egg_cluster": 1}},
+      {"shape": "siege", "seconds": 30, "budget": 24, "mix": {"hatchling": 2, "reaver": 2, "bladeguard": 1, "egg_cluster": 1}, "elites": {"reaver": 1}, "eliteAffixes": ["volatile"]},
+      {"shape": "siege", "seconds": 30, "budget": 26, "mix": {"hatchling": 2, "reaver": 2, "bladeguard": 1, "egg_cluster": 1, "carrier": 1}, "elites": {"bladeguard": 1}, "eliteAffixes": ["swift"]},
+      {"shape": "peak", "seconds": 25, "budget": 24, "mix": {"hatchling": 2, "reaver": 2, "bladeguard": 1, "egg_cluster": 1, "carrier": 1}}],
      "crate": "heavy_ammo"}
    ],
    "ends": "everyone-in-the-pod", "extract": true,
@@ -2337,10 +2337,10 @@
    "firstTime": {"guideLines": false, "hints": ["AN AUDITOR'S RED LINE MARKS YOU: 30% MORE DAMAGE. BREAK ITS LINE OF SIGHT.", "SHOOT A TURRET'S POST AND IT WORKS FOR YOU FOR A WHILE."]}},
 
   {"id": "10.3", "world": 10, "number": 3, "index": 111, "type": "rush", "arena": "w10_server_floor", "name": "Fast Track",
-   "clause": "Clause 16: the site is as described. The description may vary.", "par": 172, "sweepsForStar": 3,
+   "clause": "Clause 16: the site is as described. The description may vary.", "par": 140, "sweepsForStar": 3,
    "mutators": [],
    "objectiveSeconds": 145,
-   "rush": {"gates": 3, "killsToOpen": [30, 40, 50], "hordeEverySeconds": 5},
+   "rush": {"gates": 3, "killsToOpen": [20, 25, 30], "hordeEverySeconds": 5},
    "waves": [
     {"name": "The run", "beats": [
       {"shape": "siege", "seconds": 30, "budget": 22, "mix": {"intern": 3, "middle_manager": 1, "auditor": 1}},

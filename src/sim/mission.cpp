@@ -27,6 +27,40 @@ void World::startMission() {
         objectiveTotal_ = maxv(1, len);
     }
     if (k_->type == Mission::Salvage) objectiveTotal_ = maxv(1, k_->quota);
+    if (k_->type == Mission::Rush) {
+        // RUSH: the far end (sites.rush.end, else three fifths of the way to the spawner furthest from the drop), its gates
+        // (sites.rush.gates, else evenly on the way there); the objective: the gates, then the pod
+        rushEndX_ = a_->rushX, rushEndY_ = a_->rushY;
+        if (!a_->hasRushEnd) {
+            i64 far = -1;
+            for (int s = 0; s < a_->spawnerCount; ++s) {
+                const i64 d = dist2(a_->spawners[s].x, a_->spawners[s].y, a_->podX, a_->podY);
+                if (d > far) far = d, rushEndX_ = a_->spawners[s].x * 3 / 5, rushEndY_ = a_->spawners[s].y * 3 / 5;
+            }
+        }
+        pushOut(rushEndX_, rushEndY_, kOne * 2);
+        const int n = minv(k_->gateCount, 4);
+        for (int g = 0; g < n; ++g) {
+            if (g < a_->gateCount) {
+                gateX_[g] = a_->gateX[g], gateY_[g] = a_->gateY[g];
+            } else {
+                gateX_[g] = a_->podX + i32(i64(rushEndX_ - a_->podX) * (g + 1) / (n + 1));
+                gateY_[g] = a_->podY + i32(i64(rushEndY_ - a_->podY) * (g + 1) / (n + 1));
+            }
+            pushOut(gateX_[g], gateY_[g], kOne * 2);
+        }
+        objectiveTotal_ = n + 1;
+    }
+}
+
+bool World::rushGate(i32& x, i32& y, int& index, i32& need) const {
+    if (k_->type != Mission::Rush) return false;
+    index = int((i64(objectiveQ8()) * objectiveTotal_ + 128) / 256);  // the gates passed (a co-op client has the share)
+    if (index >= minv(k_->gateCount, 4)) return false;
+    need = 0;
+    for (int g = 0; g <= index; ++g) need += k_->gateKills[g];
+    x = gateX_[index], y = gateY_[index];
+    return true;
 }
 
 void World::haulAmbush() {
@@ -77,6 +111,7 @@ i32 World::objectiveQ8() const {
         case Mission::Blackout:
         case Mission::Haul:
         case Mission::Salvage:
+        case Mission::Rush:
         case Mission::Payday: return i32(i64(objective_) * 256 / objectiveTotal_);
         case Mission::Hunt:
         case Mission::Nest: return marksTotal_ ? marksKilled_ * 256 / marksTotal_ : 0;
@@ -129,6 +164,52 @@ void World::tickMission() {
             if (marksTotal_ > 0 && marksKilled_ >= marksTotal_) {
                 phase_ = Phase::Done;
                 emit({Ev::End, 255, 1, 0});
+            }
+            break;
+        }
+        case Mission::Rush: {
+            // RUSH (GAME_DESIGN 7; on these open floors its gates are checkpoints on the way): each gate in turn opens once the
+            // squad's kills reach its count, and is passed when a standing hero reaches it; past the last, the pod comes down at
+            // the far end in 5 s, and everyone standing in its ring ends it. The horde behind does not stop (the waves run on)
+            if (phase_ == Phase::Drop) break;
+            const int n = minv(k_->gateCount, 4);
+            if (objective_ < n) {
+                int kills = 0;
+                for (int s = 0; s < cfg_.players; ++s) kills += p_[s].kills;
+                i32 need = 0;
+                for (int g = 0; g <= objective_; ++g) need += k_->gateKills[g];
+                if (kills < need) break;
+                for (int s = 0; s < cfg_.players; ++s)
+                    if (p_[s].state == PState::Standing && within(p_[s].x, p_[s].y, gateX_[objective_], gateY_[objective_], kOne * 4)) {
+                        emit({Ev::Mark, u8(s), 4, 0, gateX_[objective_], gateY_[objective_]});
+                        ++objective_;
+                        break;
+                    }
+                if (objective_ == n) {  // past the last gate: the pod comes
+                    siteX_ = rushEndX_, siteY_ = rushEndY_;
+                    siteTicks_ = 5 * kTicksPerSecond;
+                    emit({Ev::PodWarn, 255, 0, 0, siteX_, siteY_, 0, 0, siteTicks_});
+                }
+                break;
+            }
+            if (siteTicks_ > 0 && --siteTicks_ == 0) {
+                siteDown_ = true;
+                emit({Ev::PodLand, 255, 0, 0, siteX_, siteY_});
+                blast(siteX_, siteY_, kOne * 4, kHp * 200, 0, kOne * 3, -1, false, 0);
+            }
+            if (siteDown_) {
+                bool all = true;
+                int standing = 0;
+                for (int s = 0; s < cfg_.players; ++s) {
+                    if (p_[s].state != PState::Standing) continue;
+                    ++standing;
+                    all &= within(p_[s].x, p_[s].y, siteX_, siteY_, kOne * 4);
+                }
+                if (all && standing > 0) {
+                    objective_ = objectiveTotal_;
+                    phase_ = Phase::Done;
+                    emit({Ev::End, 255, 1, 0});
+                }
             }
             break;
         }

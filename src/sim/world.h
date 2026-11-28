@@ -306,6 +306,8 @@ public:
         return siteTicks_ > 0 || siteDown_;
     }
     bool podDown() const { return siteDown_; }
+    // RUSH: the gate the squad heads for (its place; open once the kills reach `need`), or false past the last one
+    bool rushGate(i32& x, i32& y, int& index, i32& need) const;
 
     u64 hash() const;
     const WorldConfig& config() const { return cfg_; }
@@ -493,6 +495,7 @@ private:
     int haulLeg_ = 0, haulStopsLeft_ = 0;    // HAUL: the rail point the hauler heads for; the stops it has still to make
     i32 haulStop_ = 0;                       // ... ticks it still waits at this stop (an ambush)
     i32 nestSpawnIn_ = 0;                    // NEST: ticks till the nests next spawn
+    i32 gateX_[4] = {}, gateY_[4] = {}, rushEndX_ = 0, rushEndY_ = 0;  // RUSH: its gates and its far end
     void haulAmbush();                       // HAUL: a stop's ambush round the hauler (mission.cpp)
     void throwCrate(int s);                  // SALVAGE: a carried crate thrown down the aim (mission.cpp)
     bool netClient_ = false;

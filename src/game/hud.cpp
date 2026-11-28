@@ -181,6 +181,19 @@ void Game::drawHud() {
                 break;
             case Mission::Hunt: std::snprintf(obj, sizeof obj, "MARKS LEFT %d", g_world.marksLeft()); break;
             case Mission::Nest: std::snprintf(obj, sizeof obj, "NESTS LEFT %d", g_world.marksLeft()); break;
+            case Mission::Rush: {
+                i32 gx, gy, need;
+                int gi;
+                int kills = 0;
+                for (int s = 0; s < g_world.players(); ++s) kills += g_world.player(s).kills;
+                if (g_world.rushGate(gx, gy, gi, need)) {
+                    if (kills < need) std::snprintf(obj, sizeof obj, "GATE %d/%d: %d KILLS", gi + 1, kc.gateCount, int(need - kills));
+                    else std::snprintf(obj, sizeof obj, "GATE %d/%d IS OPEN", gi + 1, kc.gateCount);
+                } else {
+                    std::snprintf(obj, sizeof obj, g_world.podDown() ? "GET TO THE POD" : "THE POD IS COMING");
+                }
+                break;
+            }
             case Mission::Haul: std::snprintf(obj, sizeof obj, "HAULER %d%%", int(q * 100 / 256)); break;
             case Mission::Salvage: std::snprintf(obj, sizeof obj, "SALVAGE %d/%d", int((q * kc.quota + 128) / 256), kc.quota); break;
             case Mission::Payday: std::snprintf(obj, sizeof obj, "PAYDAY %d:%02d", left / 60, left % 60); break;
@@ -294,7 +307,7 @@ void Game::drawHud() {
         // under the Sweep ring and any boss bar (it ran over the ring)
         const Mission mt = g_world.contract().type;  // (under the mission's line, when it has one)
         const bool objLine = mt == Mission::Hold || mt == Mission::LastCall || mt == Mission::Hunt || mt == Mission::Payday || mt == Mission::Nest ||
-                             mt == Mission::Haul || mt == Mission::Salvage;
+                             mt == Mission::Haul || mt == Mission::Salvage || mt == Mission::Rush;
         const float hy = L.top() + L.px(44) + L.px(30) + L.px(g_world.bossHealthShare() >= 0 ? 66 : 26) + (objLine ? L.px(22) : 0.0f);
         if (h && g_world.contractTicks() < 60 * 24) ui_.text(h, float(L.w) * 0.5f, hy, 16, kWhite);
     }

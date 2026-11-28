@@ -706,9 +706,7 @@ void loadContract(const Content& c, int i, ContractDef& k) {
     // the mission types this build has no rule for run as their nearest, as generated rows do (docs/FABLE_TODO.md, "For the
     // coder" 1): NEST as HUNT (the nests stand in as marked elites), SALVAGE and HAUL as HOLD, BLACKOUT as SWEEP, RUSH as
     // LAST CALL. PLACEHOLDER until their own rules (the rows' nest, salvage and haul numbers; the arenas' sites).
-    // (HAUL, SALVAGE and NEST run their own rules where the arena has their sites: below; RUSH runs as LAST CALL, its pod at
-    // the far end: mission.cpp. PLACEHOLDER: RUSH's gates that open on a kill count)
-    if (k.type == Mission::Rush) k.type = Mission::LastCall;
+    // (HAUL, SALVAGE, NEST and RUSH run their own rules where the arena has their sites: below)
     const char* arena = textf("contracts.%d.arena", i);
     k.arena = 0;
     for (int a = 0; a < c.arenaCount; ++a)
@@ -732,6 +730,10 @@ void loadContract(const Content& c, int i, ContractDef& k) {
     k.nestArmourQ8 = q8(tunf(0.25f, "contracts.%d.nest.armourTimes", i));
     k.nestArc = angle(tunf(120, "contracts.%d.nest.glowArcDegrees", i));
     k.nestTurn = rnd(double(tunf(40, "contracts.%d.nest.glowTurnDegreesPerSecond", i)) * 65536.0 / 360.0 / kTicksPerSecond);
+    k.gateCount = 0;  // RUSH: a gate for each kill count (sites.rush.gates where the arena has them, else along the way)
+    for (; k.gateCount < 4 && tunHasf("contracts.%d.rush.killsToOpen.%d", i, k.gateCount); ++k.gateCount)
+        k.gateKills[k.gateCount] = rnd(tunf(30, "contracts.%d.rush.killsToOpen.%d", i, k.gateCount));
+    if (k.type == Mission::Rush && k.gateCount == 0) k.type = Mission::LastCall;
     k.nestMixCount = 0;
     {
         char np[64];
@@ -941,6 +943,9 @@ bool loadContent(const Pack& pack, Content& c) {
         for (a.nestCount = 0; a.nestCount < 8 && tunHasf("arenas.%s.sites.nests.%d.0", a.id, a.nestCount); ++a.nestCount)
             a.nestX[a.nestCount] = metres(tunf(0, "arenas.%s.sites.nests.%d.0", a.id, a.nestCount)),
             a.nestY[a.nestCount] = metres(tunf(0, "arenas.%s.sites.nests.%d.1", a.id, a.nestCount));
+        for (a.gateCount = 0; a.gateCount < 4 && tunHasf("arenas.%s.sites.rush.gates.%d.0", a.id, a.gateCount); ++a.gateCount)
+            a.gateX[a.gateCount] = metres(tunf(0, "arenas.%s.sites.rush.gates.%d.0", a.id, a.gateCount)),
+            a.gateY[a.gateCount] = metres(tunf(0, "arenas.%s.sites.rush.gates.%d.1", a.id, a.gateCount));
         a.hasRushEnd = tunHasf("arenas.%s.sites.rush.end.0", a.id);
         a.rushX = metres(tunf(0, "arenas.%s.sites.rush.end.0", a.id)), a.rushY = metres(tunf(0, "arenas.%s.sites.rush.end.1", a.id));
         for (a.laneCount = 0; a.laneCount < 8 && tunHasf("arenas.%s.sites.boss.lanes.%d.3", a.id, a.laneCount); ++a.laneCount) {  // (Permafrost's)

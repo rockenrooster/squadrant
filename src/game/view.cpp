@@ -1118,6 +1118,19 @@ void Game::hazardsFrame() {
             fx_.light(c + V3{0, 0, 2.0f}, 2.0f, 2.0f, 9.0f, col, 0);
         }
     }
+    {  // RUSH: the gate the squad heads for: a ring and a pillar, amber while its kills are still owed, green once it is open
+        i32 gx, gy, need;
+        int gi;
+        if (g_world.rushGate(gx, gy, gi, need)) {
+            int kills = 0;
+            for (int s = 0; s < players_; ++s) kills += g_world.player(s).kills;
+            const bool open = kills >= need;
+            const V3 c = simPos(gx, gy, 0.06f), col = open ? V3{0.35f, 1.0f, 0.5f} : V3{1.0f, 0.6f, 0.2f};
+            fx_.decal("ring", 0, c, 8.0f, time_ * (open ? 1.5f : 0.3f), col * (open ? 2.6f : 1.4f), 0.75f, true);
+            fx_.standing("pillar", c, 1.2f, open ? 12.0f : 5.0f, col * 0.6f, 0.4f);
+            if (open) fx_.light(c + V3{0, 0, 2.0f}, 1.8f, 2.0f, 8.0f, col, 0);
+        }
+    }
     if (g_world.contract().type == Mission::Salvage) {  // SALVAGE: the pod's ring, where crates go (green while one is carried);
         bool carried = false;                            // a carrier's own ring and glow
         for (int s = 0; s < players_; ++s) {

@@ -222,8 +222,8 @@ contract(7, 'hunt', 'w09_egg_hall', 'Head Count', 120, K=KK, ends='last-mark-dea
     W('Wave 2', [B('build', 26, 95, dict(full)), B('peak', 14, 80, dict(full))], 'heavy_ammo'),
     W('Wave 3', [B('build', 26, 110, dict(full)), B('peak', 14, 100, dict(full), elites={BG: 1}, eliteAffixes=['shielded'])], 'powerup')])
 
-contract(8, 'rush', 'w09_the_throat', 'Peristalsis', 172, K=0.25, ends='everyone-in-the-pod', objectiveSeconds=145,
-         rush=dict(gates=3, killsToOpen=[30, 40, 50], hordeEverySeconds=5),
+contract(8, 'rush', 'w09_the_throat', 'Peristalsis', 150, K=0.1875, ends='everyone-in-the-pod', objectiveSeconds=145,
+         rush=dict(gates=3, killsToOpen=[20, 25, 30], hordeEverySeconds=5),
          hints=["THE THROAT SQUEEZES ON THE BEAT. GO THROUGH WHILE IT IS OPEN."], waves=[
     W('The run', [B('siege', 30, 90, dict(brood)), B('siege', 30, 110, dict(roam)), B('siege', 30, 130, dict(roam), elites={RV: 1}, eliteAffixes=['volatile']),
                   B('siege', 30, 140, dict(full), elites={BG: 1}, eliteAffixes=['swift']), B('peak', 25, 130, dict(full))], 'heavy_ammo')])

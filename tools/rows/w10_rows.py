@@ -224,8 +224,8 @@ contract(2, 'hold', 'w10_open_plan', 'Hot Desking', 110, K=0.24, ends='upload-co
     W('Uplink 3', [B('ambush', 6, 40, {IN: 1}, **{'from': ['left', 'right']}), B('siege', 26, 120, dict(corp)), B('peak', 14, 100, dict(corp), elites={MM: 1},
                                                                                                                   eliteAffixes=['shielded'])], 'powerup')])
 
-contract(3, 'rush', 'w10_server_floor', 'Fast Track', 172, K=0.24, ends='everyone-in-the-pod', objectiveSeconds=145,
-         rush=dict(gates=3, killsToOpen=[30, 40, 50], hordeEverySeconds=5),
+contract(3, 'rush', 'w10_server_floor', 'Fast Track', 140, K=0.24, ends='everyone-in-the-pod', objectiveSeconds=145,
+         rush=dict(gates=3, killsToOpen=[20, 25, 30], hordeEverySeconds=5),
          hints=["LASER GRIDS RUN ON A PATTERN. DASH THROUGH THEM, OR WAIT.", "LEGAL'S DOME STOPS EVERY SHOT FROM OUTSIDE IT. STEP IN, OR USE AN ARC."], waves=[
     W('The run', [B('siege', 30, 90, dict(corp)), B('siege', 30, 110, dict(full)), B('siege', 30, 130, dict(full), elites={LG: 1}, eliteAffixes=['armoured']),
                   B('siege', 30, 140, dict(full), elites={AU: 1}, eliteAffixes=['swift']), B('peak', 25, 130, dict(full))], 'heavy_ammo')])
