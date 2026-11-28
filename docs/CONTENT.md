@@ -19,7 +19,7 @@ Totals: 10 worlds, 60 arenas, 50 enemy kinds, 10 supervisors, 10 bosses, 12 affi
 | 6 | **Slagworks** | A foundry that never shut down | Orange glow from below, black smoke, sparks | Fire brick, slag, steel walkway, molten channel | Lava (60 a second); conveyors (carry everything 3 m/s); crushers on a clock; flame stacks | Cinderkin and rogue plant |
 | 7 | **Glasswind Canyon** | A canyon of crystal at sunset | Low red sun split into colours by the crystal, long shadows | Red sand, glass sand, crystal bed, slate | Crystals that bounce beams and bullets; gusts every 20 s that bend shots and push the light things; razor grass | Facets |
 | 8 | **Greenfall City** | A megacity the plants took back | Night rain, dead neon that still flickers, headlights | Cracked asphalt, moss-eaten pavement, tram steel, shallow flood | Cars that explode when shot; live signs that fall; flooded streets (−20% speed, shocks carry through them) | The Overgrowth and old security |
-| 9 | **The Brood Deep** | Inside the hive | Wet red-amber glow through membrane, heartbeat pulse | Resin, membrane, chitin plate, acid pool | Acid pools (40 a second and corroded); sphincter doors on a rhythm; ceilings that drop eggs | Skitterkind, evolved |
+| 9 | **The Brood Deep** | Inside the hive | Wet red-amber glow through membrane, heartbeat pulse | Resin, membrane, chitin plate, acid pool | Acid pools (15 a second and corroded); sphincter doors on a rhythm; ceilings that drop eggs | Skitterkind, evolved |
 | 10 | **Brightacre Tower** | The client's orbital head office | White marble and gold, blue earthlight through glass, red alarm | Marble, carpet, glass floor, server grille | Laser grids on a pattern; turrets that can be turned by shooting their panel; the Atrium's low gravity; glass that shatters and vents | Corporate Security |
 
 ### 1.1 Arenas (six a world)
@@ -138,6 +138,7 @@ Columns: health · speed in m/s · threat cost · how it moves and attacks · wh
 
 | Enemy | Health | Speed | Cost | Moves, attacks | Different because | Answer |
 |---|---|---|---|---|---|---|
+| **Hatchling** | 10 | 5.0 | 1 | chase, bite 4 | The brood the others hatch and drop: world 9's Skitter, at the deep's own numbers | Sweep them; break the clusters before they hatch |
 | **Bladeguard** | 140 | 4.8 | 6 | chase, parry: deflects bullets 0.6 s after the first hit of a burst, then lunges 6 m for 22 | Punishes holding the trigger | Fire, stop, fire; or do not use bullets |
 | **Egg Cluster** | 60 | 0 | 3 | hatch: six Skitters after 8 s, pulsing faster as it nears | A clock on the wall | Break it before the last pulse |
 | **Reaver** | 90 | 4.4 | 4 | chase, bite 14, trail: acid for 6 s; dies into a 4 m pool | The floor it crosses is lost for a while | Kill it where you will not need to stand |

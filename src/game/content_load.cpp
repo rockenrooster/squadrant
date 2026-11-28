@@ -932,11 +932,13 @@ bool loadContent(const Pack& pack, Content& c) {
             e.sacShareQ8 = q8(tunf(0.2f, "enemies.%d.attacks.%d.sacHealthShare", k, j));
         }
     }
-    // world 9's hazards drop the world's egg and hold its Skitters (the vocabulary's, not a row's)
+    // world 9's hazards drop the world's egg and hold its brood (the vocabulary's, not a row's): the Hatchling, world 1's
+    // Skitter when a pack has none
     c.eggKind = c.toothKind = -1;
     for (int k = 0; k < c.enemyCount; ++k) {
         if (!std::strcmp(c.enemies[k].id, "egg_cluster")) c.eggKind = k;
-        if (!std::strcmp(c.enemies[k].id, "skitter")) c.toothKind = k;
+        if (!std::strcmp(c.enemies[k].id, "skitter") && c.toothKind < 0) c.toothKind = k;
+        if (!std::strcmp(c.enemies[k].id, "hatchling")) c.toothKind = k;
     }
     // the hit radius a row does not give: the radius on the ground that holds 80% of its model's vertices (the rest pose at
     // the row's scale), never less than the body's. Shots that cross the legs or the tail now hit (the owner, 2026-11-27).

@@ -143,8 +143,8 @@ class Hive(Arena):
         self.sp = sat(np.stack([membrane, chitin, acid, wet], -1))
         self.wet = np.maximum(acid, pit)                       # (scatter keeps props out of what is wet)
         if float((acid > 0.5).mean()) > 0.0:
-            self.base_hazards.append(dict(kind='acid', where='splat.acid > 0.5', damage=40, status='acid', heroesOnly=True,
-                                          note='acid (CONTENT 1): 40 a second to a hero in it, and corroded (+15% damage taken) while in it and 5 s after; '
+            self.base_hazards.append(dict(kind='acid', where='splat.acid > 0.5', damage=15, status='acid', heroesOnly=True,
+                                          note='acid (CONTENT 1): 15 a second to a hero in it, and corroded (+15% damage taken) while in it and 5 s after; '
                                                'the brood is of the hive and walks it unhurt'))
         print('%s splat: membrane %.2f, chitin %.2f, acid %.3f, pits %.3f' % (self.key, float(membrane.mean()), float(chitin.mean()),
                                                                              float((acid > 0.5).mean()), float((pit > 0.5).mean())))
@@ -212,7 +212,7 @@ class Hive(Arena):
         self.prop('w09_cocoon', x, y, self.r.uniform(0, 6.28), s)
         self.circle(x, y, 0.7 * s)
         self.hazards.append(dict(kind='breakable-wall', x=round(x, 2), y=round(y, 2), radius=round(0.7 * s, 2), health=90, mesh='w09_cocoon',
-                                 holds=dict(scrap=30, teeth=2, teethShare=0.5, kind='skitter'),
+                                 holds=dict(scrap=30, teeth=2, teethShare=0.5, kind='hatchling'),
                                  note='shot to nothing it splits: 30 scrap, or (half of them) two Skitters that were waiting in it'))
 
     def pit(self, x, y, r):

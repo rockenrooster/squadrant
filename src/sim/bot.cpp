@@ -72,6 +72,7 @@ Input Bot::think(const World& w) {
         if (w.hasBeacon() && within(e.x, e.y, w.beaconX(), w.beaconY(), kOne * 5)) score -= kOne * 5;
         if (ed.move == Move::KeepRange) score -= kOne * 2;
         if (e.guarded) score += kOne * 30;                         // the Queen-Regent while guarded: her guards first
+        else if (!novice && ed.guardKind >= 0 && e.mark == 2) score -= kOne * 4;  // ... and once they are down, her
         if (!novice && ed.hatchKind >= 0 && e.hatchIn < e.hatchTotal / 2) score -= kOne * 6;  // an egg about to hatch: break it
         if (!novice && e.parry > 0 && ed.parryOnHit) score += kOne * 8;  // a Bladeguard's blades up: another, for now
         if (score < bestScore && d < range + kOne * 2) bestScore = score, best = i;
@@ -119,6 +120,10 @@ Input Bot::think(const World& w) {
         if (p.kind == PickKind::None) continue;
         if (p.kind == PickKind::Scrap && p.seat != seat_) continue;
         if (p.kind == PickKind::Health && me.health > me.maxHealth * 3 / 4) continue;
+        if (!reckless) {  // not one lying in acid (world 9)
+            const HazardDef* g = w.groundHazard(p.x, p.y);
+            if (g && g->kind == u8(Hz::Acid)) continue;
+        }
         const i64 d2 = dist2(p.x, p.y, me.x, me.y);
         const i64 want = p.kind == PickKind::Scrap ? d2 * 2 : d2;
         if (want < pickD) pickD = want, pick = i;
@@ -194,15 +199,26 @@ Input Bot::think(const World& w) {
             return g && g->kind == u8(Hz::Acid);
         };
         const u16 want = atan2A(i32(clampv<i64>(fy, -(1 << 28), 1 << 28)), i32(clampv<i64>(fx, -(1 << 28), 1 << 28)));
-        const bool in = acid(me.x, me.y);
-        const i32 look = in ? kOne * 2 : kOne * 3 / 2;
-        if (in || acid(me.x + dirX(want, look), me.y + dirY(want, look))) {
+        const bool inAcid = acid(me.x, me.y);
+        if (inAcid) {
+            // in it: the nearest dry ground, looking out to 8 m round; a careful hero dashes there when it is past 2 m (a
+            // dash skims acid)
+            static const i32 kReach[4] = {kOne * 3 / 2, kOne * 3, kOne * 5, kOne * 8};
+            bool found = false;
+            for (int r = 0; r < 4 && !found; ++r)
+                for (int k = 0; k < 16 && !found; ++k) {
+                    const u16 a = u16(want + ((k & 1) ? 1 : -1) * ((k + 1) / 2) * 4096);
+                    if (acid(me.x + dirX(a, kReach[r]), me.y + dirY(a, kReach[r]))) continue;
+                    fx = dirX(a, kOne * 8), fy = dirY(a, kOne * 8), found = true;
+                    if (careful && r >= 2 && me.dashCharges > 0) in.buttons |= kDash, in.aim = a;
+                }
+        } else if (acid(me.x + dirX(want, kOne * 3 / 2), me.y + dirY(want, kOne * 3 / 2))) {
             bool found = false;
             for (int k = 1; k <= 16 && !found; ++k) {
                 const u16 a = u16(want + ((k & 1) ? 1 : -1) * ((k + 1) / 2) * 2048);
-                if (!acid(me.x + dirX(a, look), me.y + dirY(a, look))) fx = dirX(a, kOne * 8), fy = dirY(a, kOne * 8), found = true;
+                if (!acid(me.x + dirX(a, kOne * 3 / 2), me.y + dirY(a, kOne * 3 / 2))) fx = dirX(a, kOne * 8), fy = dirY(a, kOne * 8), found = true;
             }
-            if (!found && !in) fx = fy = 0;
+            if (!found) fx = fy = 0;
         }
     }
     // world 8: held by a Creeper's vine: tear out with a dash, away from it (careful; the novice waits it out)
@@ -211,6 +227,24 @@ Input Bot::think(const World& w) {
         const u16 away = atan2A(me.y - c.y, me.x - c.x);
         in.buttons |= kDash, in.aim = away;
         fx = dirX(away, kOne * 8), fy = dirY(away, kOne * 8);
+    }
+    // world 9: a dash that would land in acid turns to the nearest dry landing, or waits (careful and novice)
+    if ((in.buttons & kDash) && !reckless) {
+        const i32 reach = w.content().t.dashDist;
+        auto wet = [&](u16 a) {
+            const HazardDef* g = w.groundHazard(me.x + dirX(a, reach), me.y + dirY(a, reach));
+            return g && g->kind == u8(Hz::Acid);
+        };
+        u16 a = (fx || fy) ? atan2A(i32(clampv<i64>(fy, -(1 << 28), 1 << 28)), i32(clampv<i64>(fx, -(1 << 28), 1 << 28))) : in.aim;
+        if (wet(a)) {
+            bool found = false;
+            for (int k = 1; k <= 12 && !found; ++k) {
+                const u16 b = u16(a + ((k & 1) ? 1 : -1) * ((k + 1) / 2) * 2730);
+                if (!wet(b)) a = b, found = true;
+            }
+            if (found) fx = dirX(a, kOne * 8), fy = dirY(a, kOne * 8), in.aim = a;
+            else in.buttons &= u8(~kDash);
+        }
     }
     const i32 fl = length(i32(clampv<i64>(fx, -(1 << 28), 1 << 28)), i32(clampv<i64>(fy, -(1 << 28), 1 << 28)));
     if (fl > kOne / 2) {

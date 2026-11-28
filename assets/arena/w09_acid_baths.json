@@ -995,10 +995,10 @@
   {
    "kind": "acid",
    "where": "splat.acid > 0.5",
-   "damage": 40,
+   "damage": 15,
    "status": "acid",
    "heroesOnly": true,
-   "note": "acid (CONTENT 1): 40 a second to a hero in it, and corroded (+15% damage taken) while in it and 5 s after; the brood is of the hive and walks it unhurt"
+   "note": "acid (CONTENT 1): 15 a second to a hero in it, and corroded (+15% damage taken) while in it and 5 s after; the brood is of the hive and walks it unhurt"
   },
   {
    "kind": "drop-egg",

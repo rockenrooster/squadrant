@@ -73,6 +73,8 @@ Run play(const Content& c, int contract, int players, BotPolicy policy, u64 seed
     static World w;
     i64 hurtBy[kMaxEnemyKinds + 3] = {};
     int arrived[kMaxEnemyKinds] = {};
+    int inAcid = 0;  // ticks seat 0 stood on acid ground (world 9)
+    int bossTicks = 0, guardedTicks = 0, nearBoss = 0;  // a boss up: ticks it was guarded, ticks seat 0 was within 12 m of it
     WorldConfig cfg;
     cfg.content = &c;
     cfg.contract = contract;
@@ -103,6 +105,19 @@ Run play(const Content& c, int contract, int players, BotPolicy policy, u64 seed
         w.tick(in);
         ++r.ticks;
         r.peakAlive = maxv(r.peakAlive, w.aliveCount());
+        if (g_traceHurt && w.player(0).state == PState::Standing) {
+            const HazardDef* g = w.groundHazard(w.player(0).x, w.player(0).y);
+            inAcid += g && g->kind == u8(Hz::Acid);
+        }
+        if (g_traceHurt)
+            for (int i = 0; i < kMaxEnemies; ++i) {
+                const Enemy& o = w.enemy(i);
+                if (o.state == EState::Dead || o.mark != 2) continue;
+                ++bossTicks;
+                guardedTicks += o.guarded != 0;
+                nearBoss += within(o.x, o.y, w.player(0).x, w.player(0).y, kOne * 12);
+                break;
+            }
         for (int k = 0; k < w.eventCount(); ++k) {
             const Event& e = w.event(k);
             if (e.type == Ev::HeroDown) ++r.downs;
@@ -127,6 +142,9 @@ Run play(const Content& c, int contract, int players, BotPolicy policy, u64 seed
         std::printf("  | came (peak %d):", r.peakAlive);
         for (int k = 0; k < c.enemyCount; ++k)
             if (arrived[k] > 0) std::printf(" %s %d", c.enemies[k].id, arrived[k]);
+        if (w.bossHealthShare() >= 0) std::printf("  | boss left %d%%", w.bossHealthShare() * 100 / 256);
+        if (inAcid > 0) std::printf("  | in acid %d%%", inAcid * 100 / maxv(1, r.ticks));
+        if (bossTicks > 0) std::printf("  | boss guarded %d%%, hero near it %d%%", guardedTicks * 100 / bossTicks, nearBoss * 100 / bossTicks);
         std::printf("\n");
     }
     r.finished = w.phase() == Phase::Done;
