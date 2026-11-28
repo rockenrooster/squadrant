@@ -118,7 +118,7 @@ private:
     void ambientSounds(float dt);
     float stepClock_ = 0, fauna_ = 0;
     void viewFrame(float dt, float alpha);
-    void syncActors(float alpha);
+    void syncActors(float alpha, float dt);
     void drawZones();
     void hazardsFrame();  // the arena's hazards between their events, the storms, the cave's lamps (view.cpp)
     float storm_ = 0;     // a storm's or blizzard's strength now, 0..1

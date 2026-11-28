@@ -21,6 +21,9 @@ int Scene::addMesh(const char* name, const MeshView& m, const ClipSet* clips, in
         s.clipAttack = clips->find("attack");
         s.clipWindup = clips->find("windup");
         s.clipSpecial = clips->find("special");
+        s.clipBack = clips->find("back");
+        s.clipStrafeL = clips->find("strafe_l");
+        s.clipStrafeR = clips->find("strafe_r");
     }
     for (int b = 0; b < m.bones; ++b)
         if (!std::strncmp(m.bone[b].name, "torso", 16)) s.torso = b;
@@ -72,9 +75,21 @@ void Scene::pose(const Actor& a, Pose& p) const {
         restPose(s.mesh, p);
         return;
     }
-    // The base: idle and run blended by speed, the run's pace set by the stride.
-    const int base = a.speed > 0.3f && s.clipRun >= 0 ? s.clipRun : (s.clipIdle >= 0 ? s.clipIdle : 0);
-    sampleClip(s.clips, base, a.clipTime, p);
+    // The base: a hero's legs clip (the view picks run, back, strafe or idle, faded over 0.15 s, both at the same point of
+    // the cycle), else idle and run by speed, the run's pace set by the stride.
+    if (a.loco >= 0) {
+        float whole = 0;
+        const float frac = a.phase - std::modf(a.phase, &whole);
+        sampleClip(s.clips, a.loco, frac * clipSeconds(s.clips, a.loco), p);
+        if (a.locoPrev >= 0 && a.locoFade < 1) {
+            Pose from;
+            sampleClip(s.clips, a.locoPrev, frac * clipSeconds(s.clips, a.locoPrev), from);
+            blendPose(from, p, smoothstep(0.0f, 1.0f, a.locoFade), p);
+        }
+    } else {
+        const int base = a.speed > 0.3f && s.clipRun >= 0 ? s.clipRun : (s.clipIdle >= 0 ? s.clipIdle : 0);
+        sampleClip(s.clips, base, a.clipTime, p);
+    }
     if (a.act >= 0 && a.actTime >= 0) {
         Pose over;
         sampleClip(s.clips, a.act, a.actTime, over);
@@ -86,7 +101,7 @@ void Scene::pose(const Actor& a, Pose& p) const {
         float d = a.aim - a.yaw;
         while (d > kPi) d -= 2 * kPi;
         while (d < -kPi) d += 2 * kPi;
-        aimTurn(s.mesh, p, s.torso, clampv(d, -1.8f, 1.8f));
+        aimTurn(s.mesh, p, s.torso, clampv(d, -1.3f, 1.3f));  // the hips twist at most ~75 degrees (the legs follow)
     }
 }
 
@@ -99,6 +114,11 @@ void Scene::update(float dt) {
         if (a.alive) {
             const float pace = a.speed > 0.3f && s.clipRun >= 0 ? a.speed / maxv(a.stride, 0.1f) * clipSeconds(s.clips, s.clipRun) : 1.0f;
             a.clipTime += dt * pace;
+            if (a.loco >= 0) {  // cycles a second: the stride's at a run, the clip's own standing
+                a.phase += dt * (a.speed > 0.3f ? a.speed / maxv(a.stride, 0.1f) : 1.0f / maxv(clipSeconds(s.clips, a.loco), 0.1f));
+                if (a.phase > 1000.0f) a.phase -= 1000.0f;
+                a.locoFade = minv(1.0f, a.locoFade + dt / 0.15f);
+            }
             if (a.actTime >= 0) {
                 a.actTime += dt;
                 if (a.act < 0 || a.actTime > clipSeconds(s.clips, a.act)) a.actTime = -1, a.act = -1;

@@ -3,18 +3,6 @@
 
 namespace sq::sim {
 
-namespace {
-// The closest approach of segment a->b to point c, squared (64-bit).
-i64 segDist2(i32 ax, i32 ay, i32 bx, i32 by, i32 cx, i32 cy) {
-    const i64 dx = bx - ax, dy = by - ay;
-    const i64 l2 = dx * dx + dy * dy;
-    i64 t = 0;
-    if (l2 > 0) t = clampv<i64>(((i64(cx) - ax) * dx + (i64(cy) - ay) * dy) * 1024 / l2, 0, 1024);
-    const i64 px = ax + dx * t / 1024, py = ay + dy * t / 1024;
-    return (px - cx) * (px - cx) + (py - cy) * (py - cy);
-}
-}  // namespace
-
 int World::addZone(ZoneKind k) {
     for (int i = 0; i < kMaxZones; ++i)
         if (z_[i].kind == ZoneKind::None) {
@@ -245,22 +233,7 @@ void World::blast(i32 x, i32 y, i32 r, i32 dmg, i32 falloffQ8, i32 shove, int se
 void World::reflectShot(int enemy, int seat, i32 dmg) {
     const Enemy& e = e_[enemy];
     const Player& h = p_[seat];
-    for (Projectile& p : pr_) {
-        if (p.alive) continue;
-        const u16 g = p.gen;
-        p = Projectile{};
-        p.gen = u16(g + 1);
-        p.alive = true;
-        p.fromEnemy = 1;
-        p.owner = 255;
-        p.x = p.px = e.x, p.y = p.py = e.y;
-        p.ticks = maxv(4, length(h.x - e.x, h.y - e.y) / (kOne / 2));
-        p.vx = (h.x - e.x) / p.ticks;
-        p.vy = (h.y - e.y) / p.ticks;
-        p.damage = dmg;
-        p.radius = kOne * 8 / 10;
-        return;
-    }
+    enemyShot(enemy, e.x, e.y, atan2A(h.y - e.y, h.x - e.x), length(h.x - e.x, h.y - e.y), kOne / 2, dmg, kOne * 8 / 10);
 }
 
 i32 World::damageEnemy(int i, i32 dmg, int seat, Status st, i32 fromX, i32 fromY, i32 shove, bool crit, bool blastDamage) {
@@ -268,16 +241,30 @@ i32 World::damageEnemy(int i, i32 dmg, int seat, Status st, i32 fromX, i32 fromY
     if (e.state == EState::Dead || e.state == EState::Arriving || dmg <= 0) return 0;
     const EnemyDef& d = c_->enemies[e.kind];
     if (e.state == EState::Leaping && d.move == Move::Burrow) return 0;  // under the ground
+    if (d.turnPerDamage > 0) {
+        // a mirror pillar (Facet's bowl): never hurt; each turnPerDamage on it turns its mirror an eighth, clockwise
+        e.turnAcc += dmg;
+        while (e.turnAcc >= d.turnPerDamage) {
+            e.turnAcc -= d.turnPerDamage;
+            e.yaw = u16(e.yaw - d.turnStep);
+            emit({Ev::Attack, 255, u8(Atk::Reflect), u8(e.kind), e.x, e.y, 0, 0, 0, e.yaw, u16(i)});
+        }
+        e.flash = 2;
+        return 0;
+    }
+    if (e.affixes & kClone) dmg = maxv(dmg, e.health);  // a Mirage's copy: one hit
     const u16 from = atan2A(fromY - e.y, fromX - e.x);
     const i32 off = angleDiff(e.yaw, from);
     const i32 aoff = off < 0 ? -off : off;
     const bool weak = e.state == EState::Stunned && d.weakQ8 != 256;  // a boss's weak point, open while it is stuck
     if (weak) dmg = i32(i64(dmg) * d.weakQ8 / 256);
+    const bool opened = e.open > 0 && d.openTimesQ8 > 0;  // a Geode lying open after its rolls: its core
+    if (opened) dmg = i32(i64(dmg) * d.openTimesQ8 / 256);
     if (e.parry > 0 && seat == e.parrySeat) dmg = maxv(1, i32(i64(dmg) * d.parryTimesQ8 / 256));  // claws up against that hero
     // front armour (the kind's defence, the Armoured affix): blasts go round it, and the weak point; flame or arc too
     // when the kind's defence says so (ignoredBy)
     const bool around = (st == Status::Burn && (d.armourIgnore & 2)) || (st == Status::Shock && (d.armourIgnore & 4));
-    if (!blastDamage && !weak && !around) {
+    if (!blastDamage && !weak && !opened && !around) {
         if (d.defence == Def::FrontArmour && aoff <= d.defenceArc / 2) dmg = i32(i64(dmg) * d.defenceTimesQ8 / 256);
         if ((e.affixes & kArmoured) && aoff <= c_->t.armouredArc / 2) dmg = i32(i64(dmg) * c_->t.armouredQ8 / 256);
     }
@@ -395,7 +382,43 @@ void World::tickProjectiles() {
         const i32 ox = p.x, oy = p.y;
         p.x += p.vx;
         p.y += p.vy;
+        // world 7: a crystal (`reflector`) sends a shot (not a rocket's) off at the mirror angle with keepsDamageShare of
+        // its damage, and from then on it can hit heroes too
+        if (p.blast == 0)
+            for (int h = 0; h < a_->hazardCount; ++h) {
+                const HazardDef& hz = a_->hazards[h];
+                if (hz.kind != u8(Hz::Reflector) || ((hzMask_ >> h) & 1) || !within(p.x, p.y, hz.x, hz.y, hz.a + p.radius)) continue;
+                const u16 n = atan2A(p.y - hz.y, p.x - hz.x);
+                const u16 a = u16(2 * i32(n) - i32(atan2A(p.vy, p.vx)) + 32768);
+                p.vx = dirX(a, p.speed), p.vy = dirY(a, p.speed);
+                p.x = hz.x + dirX(n, hz.a + p.radius + kOne / 16), p.y = hz.y + dirY(n, hz.a + p.radius + kOne / 16);
+                p.damage = i32(i64(p.damage) * hz.valueQ8 / 256);
+                p.bounced = 1;
+                emit({Ev::Hazard, 255, 4, hz.kind, p.x, p.y, 0, 0, hz.a, 0, u16(h)});
+                break;
+            }
         bool done = --p.ticks <= 0 || blocked(p.x, p.y, 0, true);
+        if (done && p.ticks > 0) {
+            // into a wall: shard cover takes the shot's damage; at none it breaks (its prop and blocker go) and shatters
+            for (int h = 0; h < a_->hazardCount; ++h) {
+                const HazardDef& hz = a_->hazards[h];
+                if (hz.kind != u8(Hz::BreakableWall) || ((hzMask_ >> h) & 1) || !within(p.x, p.y, hz.x, hz.y, hz.a + kOne / 2)) continue;
+                hz_[h].t -= p.damage;
+                if (hz_[h].t <= 0) {
+                    hzMask_ |= 1u << h;
+                    breakBlockerAt(hz.x, hz.y, hz.a + kOne / 4);
+                    emit({Ev::Hazard, u8(p.owner), 0, hz.kind, hz.x, hz.y, 0, 0, hz.a, 0, u16(h)});
+                    if (shatterCount_ < 32) shatter_[shatterCount_++] = {hz.x, hz.y, hz.chain, hz.damage, int(p.owner)};
+                }
+                break;
+            }
+        }
+        if (!done && p.bounced)  // sent back off a crystal: it hits a hero as well as an enemy
+            for (int s = 0; s < cfg_.players && !done; ++s)
+                if (p_[s].state == PState::Standing && segDist2(ox, oy, p.x, p.y, p_[s].x, p_[s].y) <= sq64(c_->t.heroRadius + p.radius)) {
+                    hurtPlayer(s, p.damage, ox, oy);
+                    done = true;
+                }
         // the enemies under the path, in the 2 m grid's cells round it
         if (!done) {
             const int gx0 = clampv(int((minv(ox, p.x) - flowX0_ - kOne * 2) / (kOne * 2)), 0, kGridW - 1);
@@ -416,6 +439,27 @@ void World::tickProjectiles() {
                         }
                         const WeaponDef& w = c_->weapons[p.weapon];
                         const EnemyDef& ed = c_->enemies[e.kind];
+                        if (ed.reflectCount > 0) {
+                            // a Prism's front face sends the shot back as a fan of reflectCount (reflectSpread wide) at
+                            // reflectShare of its damage, toward where it came from; it takes nothing from it
+                            const u16 back = atan2A(oy - e.y, ox - e.x);
+                            const i32 off = angleDiff(e.yaw, back);
+                            if ((off < 0 ? -off : off) <= ed.reflectArc / 2) {
+                                const i32 dist = p.owner < cfg_.players ? maxv(kOne * 4, length(p_[p.owner].x - e.x, p_[p.owner].y - e.y))
+                                                                        : kOne * 10;
+                                const i32 dmg = i32(i64(p.damage) * ed.reflectShareQ8 / 256);
+                                // one fan each 0.25 s; the shots between stop on its face (as the curl's)
+                                const int fans = tick_ - e.hurtTick >= 15 ? ed.reflectCount : 0;
+                                if (fans) e.hurtTick = tick_;
+                                for (int k = 0; k < fans; ++k) {
+                                    const i32 a = ed.reflectCount > 1 ? -i32(ed.reflectSpread) / 2 + i32(ed.reflectSpread) * k / (ed.reflectCount - 1) : 0;
+                                    enemyShot(i, e.x, e.y, u16(back + a), dist, kOne / 2, dmg, kOne / 2);
+                                }
+                                emit({Ev::Hazard, 255, 4, u8(Hz::Reflector), e.x, e.y, 0, 0, e.radius, 0, 255});
+                                done = true;
+                                break;
+                            }
+                        }
                         if (ed.defence == Def::Curl && e.curl > 0) {
                             // curled: the shot comes back at whoever fired it ("YOUR BULLETS COME BACK", 3.2's hint)
                             // one shot back each 0.25 s; the rest stop on the shell (PLACEHOLDER rate)

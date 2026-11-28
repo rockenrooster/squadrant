@@ -38,6 +38,18 @@ inline u16 turnToward(u16 from, u16 to, i32 step) {
 }
 // Degrees (as the tables give them, rounded at load) to angle units.
 inline u16 degToA(i32 deg) { return u16((i64(deg) * 65536) / 360); }
+// The closest approach of segment a->b to point c, squared (64-bit).
+inline i64 segDist2(i32 ax, i32 ay, i32 bx, i32 by, i32 cx, i32 cy) {
+    const i64 dx = i64(bx) - ax, dy = i64(by) - ay;
+    const i64 l2 = dx * dx + dy * dy;
+    i64 t = 0;
+    if (l2 > 0) {
+        t = ((i64(cx) - ax) * dx + (i64(cy) - ay) * dy) * 1024 / l2;
+        t = t < 0 ? 0 : (t > 1024 ? 1024 : t);
+    }
+    const i64 px = ax + dx * t / 1024, py = ay + dy * t / 1024;
+    return (px - cx) * (px - cx) + (py - cy) * (py - cy);
+}
 
 // The pools' handles: an index and a generation, so a stale handle is caught.
 struct Handle {

@@ -81,6 +81,10 @@ struct Enemy {
     i32 curl = 0, curlWait = 0;   // Curl: ticks curled (shots come back), ticks till it can curl again
     i32 bounces = 0;              // a charge's bounces off walls so far
     i32 broodIn = 0;              // ticks since its last brood (EnemyDef::broodEvery)
+    i32 cloneIn = 0;              // ticks since its last copies (a Mirage)
+    u8 rolls = 0;                 // a roller's charges since it last lay open
+    i32 open = 0;                 // ticks it lies open (a Geode after its rolls: openDamageTimes; Facet struck by its beam)
+    i32 turnAcc = 0;              // a mirror pillar: damage toward its next turn
     i32 scaleQ8 = 256;
     i32 timer = 0;                // the state's ticks left
     int attack = 0;               // which attack the windup is for
@@ -132,6 +136,12 @@ struct Projectile {
     int src = -1, maxPools = 0;   // the enemy that threw it, its pools at most (the Ladler)
     u8 crit = 0, pierce = 0;
     u16 hitMask = 0;              // pierced enemies (low bits of index), so one is hit once
+    u8 bounced = 0;               // a hero's shot sent back off a crystal: it can hit heroes too
+};
+
+// A beam's path (traceBeam): straight segments, bent at mirror pillars and (when it may) the arena's crystals.
+struct BeamSeg {
+    i32 x0, y0, x1, y1;
 };
 
 enum class ZoneKind : u8 { None, Pool, Telegraph, Grenade, Wall, Strike, Fire, Field, Cloud };  // Cloud: a hero inside sees `width` (view)
@@ -169,9 +179,11 @@ enum class Ev : u8 {
     HeroDown, Revive, Dash, Gadget, Overtime, OvertimeHit, Wave, Crate, End, ShieldBreak, ShieldBack, Bolt, Vent, Swap, Insurance,
     Drop, Landing, Nuke, Mark, PodWarn, PodLand, Blink,
     Frost,  // a hero's frost stacks changed (value: the stacks; flags 1: frozen, 2: thawed)
-    Hazard,  // an arena hazard went off (kind: Hz; id: its index; flags 0 struck, 1 on, 2 off, 3 cracked; value: a radius)
+    Hazard,  // an arena hazard went off (kind: Hz; id: its index; flags 0 struck, 1 on, 2 off, 3 cracked, 4 a shot glanced
+             // off it, 5 warned; value: a radius)
     Ink,     // a hero hit by ink (value: ticks; kind: the screen's share x256 / 2; x2, y2: where it came from)
-    Last = Ink
+    Beam,    // an enemy's beam fired (x, y to x2, y2, one segment an event; value: its width; kind: the enemy kind)
+    Last = Beam
 };
 
 struct Event {
@@ -278,6 +290,12 @@ public:
     // BLACKOUT (mission.cpp): lamp l of the arena's sites.lamps is lit (hazardMask's bits 24 up); the nearest unlit one
     bool lampLit(int l) const { return (hzMask_ >> (24 + l)) & 1; }
     bool lampSite(i32 fromX, i32 fromY, i32& x, i32& y) const;
+    // world 7 (enemies.cpp): a beam's path from (x, y) along `ang`, at most `range` long and `bounces` bends, off mirror
+    // pillars (and the arena's unbroken crystals when `crystals`); it stops at a wall, or at enemy `self` once it has bent.
+    // Returns the segments written (at most `cap`); *selfHit when it came back to `self`. The view draws Facet's with it.
+    int traceBeam(i32 x, i32 y, u16 ang, i32 range, int bounces, int self, bool crystals, BeamSeg* out, int cap, bool* selfHit) const;
+    // a blocker taken out (a broken shard cover or crystal): bit b of the arena's blockers
+    bool blockerGone(int b) const { return (blockerOff_ >> b) & 1; }
 
 private:
     friend struct WorldAccess;
@@ -296,6 +314,14 @@ private:
     void hurtPlayer(int s, i32 dmg, i32 fromX, i32 fromY);
     void frostPlayer(int s, i32 stacks);
     void reflectShot(int enemy, int seat, i32 dmg);
+    // an enemy's shot from (x, y) along `ang` landing `dist` away, at `speed` units a tick (0: 0.5 m a tick)
+    void enemyShot(int src, i32 x, i32 y, u16 ang, i32 dist, i32 speed, i32 dmg, i32 radius);
+    void facetBeam(int i, u16 toTarget);     // Facet's endless beams (enemies.cpp)
+    void turnPillars(u16 by, bool random);   // every mirror pillar turns `by` (or a random eighth each)
+    void breakBlockerAt(i32 x, i32 y, i32 r);  // the blockers within r of (x, y) go (and the flow fields' cells)
+    struct Shatter { i32 x, y, r, dmg; int seat; } shatter_[32];  // shatters waiting for the next tick (a chain ripples)
+    int shatterCount_ = 0;
+    u64 blockerOff_ = 0;
     void giveScrap(int seat, i32 amount, i32 x, i32 y);
     void dropPickup(PickKind k, i32 x, i32 y, i32 value, int powerup, CrateKind crate, int seat);
     void applyPowerup(int pu, int seat);

@@ -45,7 +45,13 @@ bool World::inFire(i32 x, i32 y) const {
 
 i32 World::groundSpeedQ8(i32 x, i32 y) const {
     const HazardDef* g = groundHazard(x, y);
-    return g && g->kind == u8(Hz::SlowGround) ? g->valueQ8 : 256;
+    if (g && g->kind == u8(Hz::SlowGround)) return g->valueQ8;
+    // a patch with a place (world 7's razor grass: x, y, radius) rather than a splat `where`
+    for (int i = 0; i < a_->hazardCount; ++i) {
+        const HazardDef& h = a_->hazards[i];
+        if (h.kind == u8(Hz::SlowGround) && h.a > 0 && h.valueQ8 > 0 && within(x, y, h.x, h.y, h.a)) return h.valueQ8;
+    }
+    return 256;
 }
 
 void World::initHazards() {
@@ -63,6 +69,7 @@ void World::initHazards() {
         hz_[i].offset = h.kind == u8(Hz::Vent) ? 0 : cycle * seen[k] / maxv(1, total[k]);
         ++seen[k];
         if (h.phase >= 0 && cycle > 0) hz_[i].offset = ((cycle - h.phase) % cycle + cycle) % cycle;  // phaseSeconds: off at that time
+        if (h.kind == u8(Hz::BreakableWall)) hz_[i].t = maxv(kHp, h.valueQ8 * kHp / 256);  // its health (hp units)
     }
 }
 
@@ -90,6 +97,57 @@ void World::tickHazards() {
         HzState& st = hz_[i];
         const u32 bit = 1u << i;
         switch (Hz(h.kind)) {
+            case Hz::SlowGround: {
+                // a patch with a place and a `damage` (razor grass): that much a second to anything walking in it (its
+                // slow is groundSpeedQ8's)
+                if (h.a <= 0 || h.damage <= 0 || tick_ % 6 != 0) break;
+                for (int s = 0; s < cfg_.players; ++s)
+                    if (p_[s].state == PState::Standing && p_[s].dashTicks == 0 && within(p_[s].x, p_[s].y, h.x, h.y, h.a))
+                        hurtPlayer(s, h.damage / 10, h.x, h.y);
+                for (int e = 0; e < kMaxEnemies; ++e)
+                    if (e_[e].state != EState::Dead && e_[e].state != EState::Arriving && e_[e].z == 0 && within(e_[e].x, e_[e].y, h.x, h.y, h.a))
+                        damageEnemy(e, h.damage / 10, -1, Status::None, h.x, h.y, 0, false, true);
+                break;
+            }
+            case Hz::Gust: {
+                // a gust down the canyon: a warning warnSeconds ahead (the view), then for lastsSeconds shots bend toward
+                // downwind (bendDegrees over half a second of flight) and the light things slide: small enemies, pickups
+                // at pushLight m/s, heroes at the row's pushHeroes. PLACEHOLDER: no lee behind a fin yet
+                const i32 every = maxv(1, h.every);
+                const i32 at = (fightTicks_ + st.offset) % every;
+                if (h.warn > 0 && at == every - h.warn) emit({Ev::Hazard, 255, 5, h.kind, h.x, h.y, 0, 0, 0, 0, u16(i)});
+                const bool on = at < h.lasts;
+                if (on != ((hzMask_ & bit) != 0)) {
+                    hzMask_ ^= bit;
+                    emit({Ev::Hazard, 255, u8(on ? 1 : 2), h.kind, h.x, h.y, 0, 0, 0, 0, u16(i)});
+                }
+                if (!on) break;
+                const bool alongY = h.region == 2 || h.region == -2;
+                const u16 way = alongY ? u16(h.region > 0 ? 16384 : 49152) : u16(h.region < 0 ? 32768 : 0);
+                const i32 bendStep = i32(i64(h.chain) * 65536 / 360 / kOne / 30);  // degrees in `chain`, over 30 ticks
+                if (h.flags & 2)
+                    for (Projectile& pr : pr_) {
+                        if (!pr.alive || pr.speed <= 0) continue;
+                        const u16 a = turnToward(atan2A(pr.vy, pr.vx), way, maxv(1, bendStep));
+                        pr.vx = dirX(a, pr.speed), pr.vy = dirY(a, pr.speed);
+                    }
+                const i32 light = i32(i64(h.valueQ8) * kOne / 256 / kTicksPerSecond), heroes = i32(i64(h.damage) * kOne / kHp / kTicksPerSecond);
+                for (Enemy& en : e_)
+                    if (en.state != EState::Dead && en.state != EState::Arriving && en.z == 0 && !c_->enemies[en.kind].large) {
+                        en.x += dirX(way, light), en.y += dirY(way, light);
+                        pushOut(en.x, en.y, en.radius);
+                    }
+                for (Pickup& pk : pk_)
+                    if (pk.kind != PickKind::None) pk.x += dirX(way, light), pk.y += dirY(way, light);
+                if (heroes > 0)
+                    for (int s = 0; s < cfg_.players; ++s) {
+                        Player& p = p_[s];
+                        if (p.state != PState::Standing || p.dashTicks > 0) continue;
+                        p.x += dirX(way, heroes), p.y += dirY(way, heroes);
+                        pushOut(p.x, p.y, t.heroRadius);
+                    }
+                break;
+            }
             case Hz::Lava: {
                 // molten metal: `damage` a second to anything in it; its lip is a low blocker, so only a push, a pull or a
                 // belt puts a hero in, and the lips do not hold a hero in it till it is out

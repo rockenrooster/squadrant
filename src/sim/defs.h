@@ -26,7 +26,8 @@ enum class Mission : u8 { Sweep, Hold, Haul, Hunt, Nest, Salvage, Blackout, Rush
 enum class Telegraph : u8 { None, Disc, Line, Ring };
 enum Affix : u16 {
     kArmoured = 1, kVolatile = 2, kSwift = 4, kRegenerating = 8, kSplitting = 16, kShielded = 32, kMagnetic = 64, kFrenzied = 128,
-    kVampiric = 256, kGiant = 512, kPhasing = 1024, kCommanding = 2048
+    kVampiric = 256, kGiant = 512, kPhasing = 1024, kCommanding = 2048,
+    kClone = 0x8000  // not an affix: a Mirage's copy (one hit kills it, it does no damage, it drops nothing)
 };
 enum class OvertimeKind : u8 { None, Lockdown, LiveWire, Backdraft, SiteClearance, Triage, Overbuild, DeadAir, BonusRound };
 
@@ -85,6 +86,13 @@ struct AttackDef {
     i32 pushDist = 0;              // a push's metres
     i32 after = 0;                 // gate 4: ticks after the push that it follows (the Bellows' pull)
     int maxPools = 0;              // a lob's pools at one time (the Ladler; its next puts out its first)
+    // world 7
+    u16 spread = 0;                // a spit's `count` as a fan this wide (spreadDegrees) instead of side by side
+    i32 lock = 0;                  // a beam: its line stops tracking this long before it fires (lockSeconds)
+    u8 endless = 0, offCrystal = 0;  // a beam that never stops (Facet); one that bounces off the arena's crystals
+    i32 dps = 0;                   // an endless beam's damage a second
+    i32 sweep = 0;                 // an endless beam's turn (angle units a tick)
+    i32 rolls = 0, openTicks = 0, wallStun = 0;  // a roll: after `rolls` charges (or one into a wall) it lies open
 };
 
 struct EnemyDef {
@@ -159,6 +167,21 @@ struct EnemyDef {
     i32 railSpeed[3];
     i32 ladleShareQ8, ladleSelfQ8;      // hits while it winds up or swings, to this share of its health, stun it
                                         // stunTicks and hurt it ladleSelfQ8 of its health (the Foreman's ladle)
+    // world 7
+    i32 shatterRadius, shatterDamage;   // onDeath.shatter: this much to everything within (heroes and its own kind)
+    u16 reflectArc, reflectSpread;      // attack `reflect`: shots into its front face come back as a fan
+    i32 reflectCount, reflectShareQ8;
+    int cloneCount;                     // attack `clone`: copies that die in one hit and do no damage, each cloneEvery
+    i32 cloneEvery, cloneHealth, cloneDamageQ8;
+    i32 openTimesQ8;                    // defence.openDamageTimes: while it lies open after its rolls
+    u8 breaksCrystals;                  // a roll that ends in one of the arena's crystals breaks it (The Gem)
+    u16 turnStep;                       // `turn`: a mirror pillar turns turnStep clockwise each turnPerDamage on it
+    i32 turnPerDamage;
+    u8 phaseBeams[3];                   // an endless beam's beams by phase (Facet); their sweep; the spit by phase
+    i32 phaseSweep[3], phaseSpitCount[3];
+    u16 phaseSpitSpread[3];
+    i32 pillarTurnEvery[3];             // every pillar turns an eighth this often (0 never)
+    i32 selfShareQ8;                    // its own beam on it: this share of its health, then stunTicks open
 };
 
 struct BeatDef {
@@ -241,7 +264,8 @@ struct SuitDef {
 constexpr int kMaxHazards = 24;
 enum class Hz : u8 {
     None, SlowGround, Cloud, FallingProp, DeepWater, Dark, Slick, Crusher, Magnet, ThinIce, Vent, ChainExplosive, HealPool, WaveLane, Lightning,
-    Edge, Lava, Conveyor, FlameStack
+    Edge, Lava, Conveyor, FlameStack, Reflector, Gust, ExplodingProp, FallingSign, Flood, Acid, RhythmDoor, DropEgg, LaserGrid,
+    Turret, LowGravity, BreakableWall
 };
 struct HazardDef {
     u8 kind, flags;               // flags: 1 lifts enemies, 2 bends bullets, 4 lit by burn, 8 heals enemies

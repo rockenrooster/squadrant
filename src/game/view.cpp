@@ -421,8 +421,37 @@ void Game::viewEvents() {
                         fx_.splash(at, {0.7f, 0.85f, 1.0f}, 1.5f);
                         sound(ev_[sHurt], at, 0.6f);
                         break;
+                    case Hz::Reflector:  // world 7's crystal: a glint where a shot glanced off it; broken (The Gem): shards
+                        if (e.flags == 4) {
+                            fx_.sparks(at + V3{0, 0, 1.0f}, 3, {0.8f, 0.9f, 1.0f}, 5.0f);
+                            fx_.glow(at + V3{0, 0, 1.0f}, 0.8f, {0.8f, 0.9f, 1.0f}, 0.12f);
+                            if (rng_.f01() < 0.25f) sound(ev_[sHitShield], at, 0.35f);
+                        } else if (e.flags == 0) {
+                            fx_.sparks(at + V3{0, 0, 0.8f}, 24, {0.7f, 0.8f, 1.0f}, 7.0f);
+                            fx_.smoke(at + V3{0, 0, 0.5f}, r, 1.0f, {0, 0, 0.6f});
+                            sound(ev_[sShieldBreak], at, 1);
+                            shake(0.3f, at);
+                        }
+                        break;
+                    case Hz::BreakableWall:  // shard cover broken: it shatters
+                        fx_.sparks(at + V3{0, 0, 0.8f}, 20, {0.75f, 0.6f, 1.0f}, 7.0f);
+                        fx_.smoke(at + V3{0, 0, 0.5f}, r, 0.9f, {0, 0, 0.6f});
+                        sound(ev_[sShieldBreak], at, 0.9f);
+                        shake(0.2f, at);
+                        break;
+                    case Hz::Gust:  // PLACEHOLDER: the gust's warning is a rush of sand past the squad (hazardsFrame)
+                        if (e.flags == 5) sound(ev_[sDash], camTarget_, 0.5f);
+                        break;
                     default: break;
                 }
+                break;
+            }
+            case Ev::Beam: {  // a Lancer's beam along its locked line (PLACEHOLDER look: a white bolt and a light)
+                const V3 a = simPos(e.x, e.y, 1.2f), b = simPos(e.x2, e.y2, 1.0f);
+                fx_.bolt(a, b, {0.9f, 0.95f, 1.0f});
+                fx_.bolt(a, b, {0.6f, 0.85f, 1.0f});
+                fx_.light(a, 1.5f, 1.2f, 6.0f, {0.8f, 0.9f, 1.0f}, 0.12f);
+                fx_.glow(b, 0.9f, {0.9f, 0.95f, 1.0f}, 0.2f);
                 break;
             }
             case Ev::HeroDown:
@@ -487,7 +516,7 @@ void Game::viewEvents() {
 
 // ---------------------------------------------------------------------------------------------------------------- the frame
 
-void Game::syncActors(float alpha) {
+void Game::syncActors(float alpha, float dt) {
     auto lerpPos = [&](i32 px, i32 py, i32 x, i32 y, float z) {
         return simPos(px, py, z) + (simPos(x, y, z) - simPos(px, py, z)) * alpha;
     };
@@ -525,15 +554,49 @@ void Game::syncActors(float alpha) {
         }
         Actor& a = scene_.actor(heroActor_[s]);
         a.pos = lerpPos(p.px, p.py, p.x, p.y, 0);
-        // the legs face the run (the sim's body) but never more than 1.8 rad from the aim, so the torso, which turns the rest
-        // of the way, always faces where the gun points (scene.cpp clamps its turn to the same 1.8)
         a.aim = angleRad(p.aim);
-        float d = angleRad(p.body) - a.aim;
-        while (d > kPi) d -= 2 * kPi;
-        while (d < -kPi) d += 2 * kPi;
-        a.yaw = a.aim + clampv(d, -1.8f, 1.8f);
         a.speed = p.state == PState::Down ? 0 : length(V3{float(p.vx), float(p.vy), 0}) * 60.0f / kOne;
         if (p.dashTicks > 0) a.speed = 12;
+        // The legs (the owner, 2026-11-27: "legs do not backpedal or strafe. make sure hip angles make sense"): by the run's
+        // angle to the aim, within 50 degrees a forward run, past 130 a backpedal (the legs face the aim's way, the run
+        // behind them), between them a side shuffle with the legs square to the aim; 8 degrees of hysteresis between them.
+        // So the hips never twist much past 50 degrees and the chest always faces the gun. Standing, the legs stay put
+        // until the twist passes 55 degrees, then step round toward the aim.
+        auto wrap = [](float r) {
+            while (r > kPi) r -= 2 * kPi;
+            while (r < -kPi) r += 2 * kPi;
+            return r;
+        };
+        const SceneMesh& hm = scene_.meshAt(a.mesh);
+        const bool legs = hm.clipBack >= 0 && hm.clipStrafeL >= 0 && hm.clipStrafeR >= 0 && p.state != PState::Down;
+        if (a.loco < 0) a.legYaw = angleRad(p.body);
+        int clip = hm.clipIdle;
+        float want = a.legYaw;
+        if (legs && a.speed > 0.3f) {
+            const float move = angleRad(p.body), rel = wrap(move - a.aim), ar = std::fabs(rel);
+            const float fwd = 0.87f, back = 2.27f, hy = 0.14f;
+            int sec = a.sector;
+            if (sec == 0 && ar > fwd + hy) sec = ar >= back ? 1 : 2;
+            else if (sec == 1 && ar < back - hy) sec = ar <= fwd ? 0 : 2;
+            else if (sec == 2 && (ar < fwd - hy || ar > back + hy)) sec = ar < fwd - hy ? 0 : 1;
+            a.sector = sec;
+            if (sec == 0) want = move, clip = hm.clipRun, a.stride = 2.2f;
+            else if (sec == 1) want = move + kPi, clip = hm.clipBack, a.stride = 1.7f;
+            else want = move - (rel > 0 ? 0.5f : -0.5f) * kPi, clip = rel > 0 ? hm.clipStrafeL : hm.clipStrafeR, a.stride = 1.6f;
+        } else if (legs) {
+            a.sector = 0;
+            const float tw = wrap(a.aim - a.legYaw);
+            if (std::fabs(tw) > 0.96f) want = a.legYaw + tw;  // step round (below at most 7 rad a second)
+        } else {
+            // (a pack without the hero's back and strafe clips: the legs face the run, the old way)
+            clip = a.speed > 0.3f ? hm.clipRun : hm.clipIdle;
+            want = a.aim + clampv(wrap(angleRad(p.body) - a.aim), -1.3f, 1.3f);
+        }
+        const float step = (a.speed > 0.3f ? 14.0f : 7.0f) * maxv(dt, 1.0f / 240.0f);
+        const float dl = wrap(want - a.legYaw);
+        a.legYaw = wrap(a.legYaw + clampv(dl, -step, step));
+        a.yaw = a.legYaw;
+        if (clip >= 0 && clip != a.loco) a.locoPrev = a.loco, a.loco = clip, a.locoFade = a.locoPrev >= 0 ? 0.0f : 1.0f;
         const int def = p.slots[p.active].def;
         a.weapon = def >= 0 ? g_wv[def].mesh : -1;
         if (p.slots[p.active].firing && def >= 0 && g_content.weapons[def].pattern == Pattern::SpinUp) a.spin += 0.5f;
@@ -565,7 +628,9 @@ void Game::syncActors(float alpha) {
         if (e.flash > 0 && a.flashWait <= 0) a.flash = 1, a.flashWait = 0.12f;  // at most one flash in 0.12 s
         if (int(e.state) != a.lastState) {
             const SceneMesh& m = scene_.meshAt(a.mesh);
-            if (e.state == EState::Windup || e.state == EState::Swelling || e.state == EState::Leaping)
+            if (e.state == EState::Windup && g_content.enemies[e.kind].cloneCount > 0 && m.clipSpecial >= 0)
+                a.act = (e.affixes & kClone) ? m.clipIdle : m.clipSpecial, a.actTime = 0;  // the Mirage's glint: the real one's
+            else if (e.state == EState::Windup || e.state == EState::Swelling || e.state == EState::Leaping)
                 a.act = m.clipWindup >= 0 ? m.clipWindup : m.clipAttack, a.actTime = 0;
             else if (e.state == EState::Attacking) a.act = m.clipAttack, a.actTime = 0;
             else if (e.state == EState::Stunned && m.clipSpecial >= 0) a.act = m.clipSpecial, a.actTime = 0;  // stuck: the weak point open
@@ -648,10 +713,52 @@ void Game::hazardsFrame() {
                 break;
             }
             case Hz::ChainExplosive:
+            case Hz::BreakableWall:
+            case Hz::Reflector:  // (a broken crystal or shard cover leaves the props too)
                 capsChanged |= on != (((capsSeen_ >> i) & 1) != 0);
+                break;
+            case Hz::Gust:  // PLACEHOLDER look: sand streaming downwind past the camera's spot while it blows
+                if (!on) break;
+                for (int k = 0; k < 4; ++k) {
+                    const bool alongY = h.region == 2 || h.region == -2;
+                    const float sgn = h.region < 0 ? -1.0f : 1.0f;
+                    const V3 w = alongY ? V3{0, sgn, 0} : V3{sgn, 0, 0};
+                    const V3 p0 = camTarget_ + V3{rng_.range(-16.0f, 16.0f), rng_.range(-10.0f, 10.0f), rng_.range(0.2f, 2.0f)};
+                    fx_.smoke(p0, rng_.range(0.3f, 0.7f), 0.6f, w * rng_.range(9.0f, 14.0f));
+                }
                 break;
             default: break;
         }
+    }
+    // Facet's beams: each frame from its place, facing and the pillars (the same trace as the simulation's)
+    for (int i = 0; i < kMaxEnemies; ++i) {
+        const Enemy& en = g_world.enemy(i);
+        const EnemyDef& d = g_content.enemies[en.kind];
+        if (en.state == EState::Dead || en.state == EState::Arriving || en.state == EState::Stunned || d.phaseBeams[0] == 0) continue;
+        const AttackDef* bm = nullptr;
+        for (int k = 0; k < d.attackCount; ++k)
+            if (d.attacks[k].verb == Atk::Beam && d.attacks[k].endless) bm = &d.attacks[k];
+        if (!bm) continue;
+        int ph = 0;
+        for (int k = 0; k < d.phaseCount; ++k)
+            if (i64(en.health) * 256 <= i64(en.maxHealth) * d.phaseBelowQ8[k]) ph = k;
+        const int beams = maxv(1, int(d.phaseBeams[ph]));
+        const i32 step = degToA(60);
+        for (int b = 0; b < beams; ++b) {
+            BeamSeg seg[8];
+            const int n = g_world.traceBeam(en.x, en.y, u16(i32(en.yaw) + (b * 2 - (beams - 1)) * step / 2), bm->range, bm->bounces, i, true,
+                                            seg, 8, nullptr);
+            for (int k = 0; k < n; ++k) {
+                const V3 a = simPos(seg[k].x0, seg[k].y0, 0.1f), c = simPos(seg[k].x1, seg[k].y1, 0.1f);
+                const float len = length(c - a), ang = std::atan2(c.y - a.y, c.x - a.x);
+                if (len < 0.05f) continue;
+                fx_.decalRect("telegraph_line", (a + c) * 0.5f, float(bm->width) / kOne * 1.4f, len, ang - kPi * 0.5f, V3{1.0f, 0.95f, 1.0f} * 3.0f,
+                              0.9f, true);
+                if (rng_.f01() < 0.5f) fx_.glow(a + (c - a) * rng_.f01() + V3{0, 0, 1.0f}, 0.7f, {0.9f, 0.85f, 1.0f}, 0.15f);
+                if (k > 0) fx_.glow(a + V3{0, 0, 1.2f}, 1.4f, {1.0f, 0.95f, 1.0f}, 0.06f);  // where it bent
+            }
+        }
+        fx_.light(simPos(en.x, en.y, 2.5f), 1.5f, 2.5f, 12.0f, {0.9f, 0.85f, 1.0f}, 0);
     }
     // inside a Sporeling's cloud the local hero sees about heroViewMetres (PLACEHOLDER: fog x6 and the vignette +0.5)
     const Player& me = g_world.player(localSeat_);
@@ -693,11 +800,11 @@ void Game::hazardsFrame() {
     if (capsChanged) {
         for (int i = 0; i < ar.hazardCount; ++i) {
             const HazardDef& h = ar.hazards[i];
-            if (h.kind != u8(Hz::ChainExplosive)) continue;
-            const float x = float(h.x) / kOne, y = float(h.y) / kOne;
+            if (h.kind != u8(Hz::ChainExplosive) && h.kind != u8(Hz::BreakableWall) && h.kind != u8(Hz::Reflector)) continue;
+            const float x = float(h.x) / kOne, y = float(h.y) / kOne, tol = h.kind == u8(Hz::ChainExplosive) ? 0.25f : 0.6f;
             for (int k = 0; k < propCount_; ++k) {
                 StaticInst& s = props_[k];
-                if (std::fabs(s.posScale[0] - x) > 0.25f || std::fabs(s.posScale[1] - y) > 0.25f) continue;
+                if (std::fabs(s.posScale[0] - x) > tol || std::fabs(s.posScale[1] - y) > tol) continue;
                 if ((mask >> i) & 1) s.posScale[3] = 0;
                 else
                     for (int j = 0; j < arena_.props; ++j) {  // its scale back from the arena
@@ -914,7 +1021,7 @@ void Game::viewFrame(float dt, float alpha) {
     V3 eye, target;
     M4 view, proj;
     if (worldActive_) {
-        syncActors(alpha);
+        syncActors(alpha, dt);
         if (screen_ == Screen::Fight) ambientSounds(dt);
         // the fire streams: a burner's puffs and light each frame it fires
         for (int s = 0; s < players_; ++s) {

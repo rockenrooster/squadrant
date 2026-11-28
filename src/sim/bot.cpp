@@ -37,10 +37,38 @@ Input Bot::think(const World& w) {
             fx -= i64(dx) * k / 256;
             fy -= i64(dy) * k / 256;
         }
+        if (ed.turnPerDamage > 0) continue;  // a mirror pillar is not a target (shots only turn it)
+        // world 7: Facet's beams follow you round: keep circling it at 10 to 14 m, away from the beam, and dash across one
+        // about to land (careful and novice; the novice late)
+        if (ed.phaseBeams[0] > 0 && !reckless && e.state != EState::Stunned) {
+            const u16 at = atan2A(me.y - e.y, me.x - e.x);
+            const i32 off = angleDiff(e.yaw, at), ao = off < 0 ? -off : off;
+            const u16 t = u16(at + (off >= 0 ? 16384 : -16384));
+            const i32 push = ao < (novice ? 4096 : 9000) ? kOne * 16 : kOne * 6;
+            fx += dirX(t, push), fy += dirY(t, push);
+            if (d < kOne * 10) fx += dirX(at, kOne * 6), fy += dirY(at, kOne * 6);
+            if (d > kOne * 14) fx -= dirX(at, kOne * 4), fy -= dirY(at, kOne * 4);
+            if (careful && ao < 1800 && me.dashCharges > 0) in.buttons |= kDash, in.aim = t;
+        }
         // the target: near first; swelling Bursters and charging things first of all
         i64 score = d;
+        if (!novice && (e.curl > 0 || ed.reflectCount > 0)) {
+            // a curled Shardback, a Prism facing you: shots come back; another target first, and round the Prism
+            bool back = e.curl > 0;
+            if (ed.reflectCount > 0) {
+                const i32 off = angleDiff(e.yaw, atan2A(me.y - e.y, me.x - e.x));
+                back = back || (off < 0 ? -off : off) <= ed.reflectArc / 2;
+                if (back && d < kOne * 14) {  // round it, close in (it turns 60 degrees a second: near, you outrun it)
+                    const u16 t = u16(atan2A(dy, dx) + (off >= 0 ? -16384 : 16384));
+                    fx += dirX(t, kOne * 9), fy += dirY(t, kOne * 9);
+                    if (d > kOne * 4) fx += dx * 2, fy += dy * 2;
+                }
+            }
+            if (back) score += kOne * 14;
+        }
         if (e.state == EState::Swelling || e.state == EState::Windup) score -= kOne * 3;
         if (e.mark) score -= kOne * 4;
+        if (!novice && (e.open > 0 || (e.state == EState::Stunned && ed.weakQ8 != 256))) score -= kOne * 10;  // lying open
         if (w.hasBeacon() && within(e.x, e.y, w.beaconX(), w.beaconY(), kOne * 5)) score -= kOne * 5;
         if (ed.move == Move::KeepRange) score -= kOne * 2;
         if (score < bestScore && d < range + kOne * 2) bestScore = score, best = i;
@@ -171,7 +199,14 @@ Input Bot::think(const World& w) {
         const Enemy& e = w.enemy(target_);
         if (!(in.buttons & kDash)) in.aim = u16(atan2A(e.y - me.y, e.x - me.x) + aimErr_);
         in.buttons |= kAiming;
-        if (e.curl == 0 || novice) in.buttons |= kFire;  // a curled one sends shots back: wait (the novice does not)
+        // a curled one sends shots back: wait; a Prism's front face too: hold fire inside it (the novice does neither)
+        const EnemyDef& td = c.enemies[e.kind];
+        bool facing = false;
+        if (td.reflectCount > 0) {
+            const i32 off = angleDiff(e.yaw, atan2A(me.y - e.y, me.x - e.x));
+            facing = (off < 0 ? -off : off) <= td.reflectArc / 2;
+        }
+        if ((e.curl == 0 && !facing) || novice) in.buttons |= kFire;
     }
     // the heavy for the big ones and the crowds; the gadget into a crowd; Overtime when it pays
     const bool heavyReady = me.slots[1].def >= 0 && me.slots[1].ammo > 0;

@@ -465,7 +465,11 @@ def hazard_entries():
             flags = (1 if h.get('liftsEnemies') else 0) | (2 if h.get('bendsBullets') else 0) | \
                 (4 if h.get('litBy') == 'burn' else 0) | (8 if h.get('heals') == 'enemies' else 0)
             value = h.get('speed', h.get('traction', h.get('dragHeroes', h.get('healPerSecond', h.get('steps', h.get('viewMetres',
-                          h.get('pushMetres', 0)))))))
+                          h.get('pushMetres', h.get('pushLight', h.get('keepsDamageShare', h.get('health', 0))))))))))
+            # a gust's heroes' push (m/s) and a breakable wall's shatter ride in `damage`; their bend (degrees) and the
+            # shatter's radius in `chain`
+            shatter = h.get('shatter', {})
+            damage = h.get('damage', h.get('pushHeroes', shatter.get('damage', 0)))
             region = 0.0
             if 'direction' in h:  # a wave lane's way: the axis (1 x, 2 y) times its sign
                 dx, dy = h['direction']
@@ -479,8 +483,9 @@ def hazard_entries():
                                 float(h.get('radius', h.get('w', 0))), float(h.get('d', 0)),
                                 float(h.get('everySeconds', 0)), float(h.get('warnSeconds', 0)),
                                 float(h.get('lastsSeconds', h.get('onSeconds', h.get('crossesInSeconds', 0)))),
-                                float(h.get('offSeconds', 0)), float(h.get('damage', 0)), float(value),
-                                float(h.get('chainMetres', float(r.group(3)) if r else 0)), region,
+                                float(h.get('offSeconds', 0)), float(damage), float(value),
+                                float(h.get('chainMetres', h.get('bendDegrees', shatter.get('radius', float(r.group(3)) if r else 0)))),
+                                region,
                                 float(h.get('phaseSeconds', -1)))
             if m:
                 ch = SPLAT_CHANNELS.get(m.group(1))

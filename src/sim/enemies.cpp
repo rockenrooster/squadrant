@@ -283,6 +283,9 @@ void World::killEnemy(int i, int seat, i32 pushX, i32 pushY, bool lights) {
             }
         }
     }
+    // a Shardling's shatter: everything within, next tick (tickEnemies)
+    if (d.shatterRadius > 0 && shatterCount_ < 32) shatter_[shatterCount_++] = {x, y, d.shatterRadius, d.shatterDamage, seat};
+    if (e.affixes & kClone) return;  // a Mirage's copy leaves nothing
     // scrap: each player's own copy; an elite's is x10
     i32 scrap = d.scrap * (e.elite ? c_->t.eliteScrap : 1);
     if (scrap > 0) giveScrap(-1, scrap, x, y);
@@ -339,6 +342,19 @@ void World::tickTether(int i) {
 
 void World::tickEnemies() {
     buildGrid();
+    // last tick's shatters (a Shardling's death, broken shard cover): everything within, heroes and enemies alike; one
+    // that kills another queues the next for the tick after, so a chain ripples through a pack
+    if (shatterCount_ > 0) {
+        Shatter now[32];
+        const int n = shatterCount_;
+        for (int k = 0; k < n; ++k) now[k] = shatter_[k];
+        shatterCount_ = 0;
+        for (int k = 0; k < n; ++k) {
+            const Shatter& s = now[k];
+            emit({Ev::Explosion, u8(s.seat < 0 ? 255 : s.seat), 3, 0, s.x, s.y, 0, 0, s.r});
+            blast(s.x, s.y, s.r, s.dmg, 0, kOne / 2, s.seat, true, i32(i64(s.dmg) * damageScaleQ8() / 256));
+        }
+    }
     // arrivals scheduled by the director
     for (int k = 0; k < pendCount_;) {
         Pending& pd = pend_[k];
@@ -396,6 +412,7 @@ void World::tickEnemy(int i, bool think) {
         if (--e.timer <= 0) e.state = EState::Moving;
         return;
     }
+    if (d.turnPerDamage > 0) return;  // a mirror pillar stands; only shots turn it (damageEnemy)
     if (d.growStages > 0) {  // grow (the Barnacle): stages over growTicks, each its scale and share of the full health
         if (e.age == 0) e.growBase = e.maxHealth, e.growScale = e.scaleQ8;
         const int st = minv(d.growStages - 1, int(i64(e.age) * d.growStages / maxv(1, d.growTicks)));
@@ -449,6 +466,26 @@ void World::tickEnemy(int i, bool think) {
     }
     if (e.curlWait > 0) --e.curlWait;
     if (e.curl > 0) --e.curl;  // curled (Def::Curl): Stunned meanwhile (still, the `special` clip); shots come back
+    // open (a Geode after its rolls; Facet struck by its own beam): when it closes, Facet's pillars all turn anew
+    if (e.open > 0 && --e.open == 0 && d.selfShareQ8 > 0) turnPillars(0, true);
+    // `clone` (the Mirage): cloneCount copies each cloneEvery that die in one hit and do cloneDamageShare of its damage;
+    // they move and fire as it does but without its glint (the view). PLACEHOLDER: at most 8 copies of a kind at once
+    if (d.cloneCount > 0 && !(e.affixes & kClone) && e.state == EState::Moving && ++e.cloneIn >= d.cloneEvery) {
+        e.cloneIn = 0;
+        int have = 0;
+        for (const Enemy& o : e_) have += o.state != EState::Dead && o.kind == e.kind && (o.affixes & kClone);
+        for (int k = 0; k < d.cloneCount && have < 8; ++k, ++have) {
+            const u16 a = u16(e.yaw + (k & 1 ? 16384 : -16384));
+            const int j = spawnEnemy(e.kind, e.x + dirX(a, kOne * 3 / 2), e.y + dirY(a, kOne * 3 / 2), u16(kClone), false, 0);
+            if (j < 0) break;
+            Enemy& c = e_[j];
+            c.maxHealth = c.health = maxv(1, d.cloneHealth);
+            c.damageQ8 = i32(i64(c.damageQ8) * d.cloneDamageQ8 / 256);
+            c.timer = 1;
+            c.cloneIn = 0;
+            c.yaw = e.yaw;
+        }
+    }
     if (e.shockTicks > 0) {
         --e.shockTicks;
         pushOut(e.x, e.y, e.radius);
@@ -505,6 +542,7 @@ void World::tickEnemy(int i, bool think) {
     const i32 dx = tp.x - e.x, dy = tp.y - e.y;
     const i32 dist = length(dx, dy);
     const u16 toTarget = atan2A(dy, dx);
+    if (d.phaseBeams[0] > 0) facetBeam(i, toTarget);  // Facet's beams never stop (they turn it)
 
     switch (e.state) {
         case EState::Stunned:
@@ -514,7 +552,14 @@ void World::tickEnemy(int i, bool think) {
         case EState::Windup:
         case EState::Swelling: {
             const AttackDef& a = d.attacks[e.attack];
-            if (a.verb != Atk::Charge) e.yaw = turnToward(e.yaw, toTarget, d.turn);
+            if (a.verb == Atk::Beam && !a.endless) {
+                // the Lancer: its white line follows the target until `lock` before it fires, then holds
+                if (e.timer > a.lock) e.yaw = toTarget;
+                for (Zone& z : z_)
+                    if (z.kind == ZoneKind::Telegraph && z.source == i) z.angle = e.yaw, z.x = e.x, z.y = e.y;
+            } else if (a.verb != Atk::Charge && d.phaseBeams[0] == 0) {
+                e.yaw = turnToward(e.yaw, toTarget, d.turn);
+            }
             if (--e.timer <= 0) enemyAttack(i);
             return;
         }
@@ -542,11 +587,28 @@ void World::tickEnemy(int i, bool think) {
                 return;
             }
             if (--e.timer <= 0 || ox != e.x || oy != e.y) {
+                const bool wall = ox != e.x || oy != e.y;
                 e.bounces = 0;
                 e.state = EState::Stunned;
                 e.timer = maxv(1, a.stunAfter);
                 e.chargeHits = 0;
                 e.cooldown[e.attack] = a.cooldown;
+                if (a.rolls > 0 && (wall || ++e.rolls >= a.rolls)) {
+                    // a roller (the Geode): after its rolls, or at once when one ends in a wall or a crystal, it lies
+                    // open (its core takes openDamageTimes); The Gem's roll breaks the crystal it ends in
+                    e.rolls = 0;
+                    e.timer = e.open = maxv(1, wall && a.wallStun > 0 ? a.wallStun : a.openTicks);
+                    emit({Ev::Attack, 255, u8(Atk::Slam), u8(e.kind), e.x, e.y, 0, 0, e.radius * 2, e.yaw, u16(i)});
+                    if (wall && d.breaksCrystals)
+                        for (int h = 0; h < a_->hazardCount; ++h) {
+                            const HazardDef& hz = a_->hazards[h];
+                            if (hz.kind != u8(Hz::Reflector) || ((hzMask_ >> h) & 1) || !within(hz.x, hz.y, e.x, e.y, e.radius + hz.a + kOne))
+                                continue;
+                            hzMask_ |= 1u << h;
+                            breakBlockerAt(hz.x, hz.y, hz.a + kOne / 4);
+                            emit({Ev::Hazard, 255, 0, hz.kind, hz.x, hz.y, 0, 0, hz.a, 0, u16(h)});
+                        }
+                }
             }
             return;
         }
@@ -636,6 +698,7 @@ void World::tickEnemy(int i, bool think) {
             const AttackDef& a = d.attacks[k];
             if (a.onLanding || e.cooldown[k] > 0 || a.verb == Atk::Aura || a.verb == Atk::Tether || a.verb == Atk::Spawn) continue;
             if (a.verb == Atk::Trail || a.verb == Atk::Split || a.verb == Atk::Heal) continue;  // standing rules, not swings
+            if (a.verb == Atk::Reflect || a.verb == Atk::Clone || (a.verb == Atk::Beam && a.endless)) continue;  // world 7's
             if (a.gate == 1 || (a.gate == 2 && !e.widowed) || (a.gate == 3 && e.stage + 1 < d.growStages) || a.gate == 4) continue;
             if (d.move == Move::Dive) continue;  // the Gullwing drops its lobs from its dive
             const i32 reach = a.trigger > 0 ? a.trigger : a.range + (a.verb == Atk::Bite ? e.radius + c_->t.heroRadius : 0);
@@ -663,6 +726,10 @@ void World::tickEnemy(int i, bool think) {
             emit({Ev::TeleStart, 255, u8(a.verb), u8(e.kind), e.x, e.y, tp.x, tp.y, e.timer, e.yaw, u16(i)});
             return;
         }
+    }
+    if (d.phaseBeams[0] > 0) {  // Facet stands where it came up; its beam turns it
+        pushOut(e.x, e.y, e.radius);
+        return;
     }
 
     // movement verbs (Commanding: ordinary ones within 8 m of a commander are faster)
@@ -943,6 +1010,35 @@ void World::enemyAttack(int i) {
             break;
         case Atk::Lob:
         case Atk::Spit: {
+            if (a.verb == Atk::Spit && (a.spread > 0 || d.phaseSpitCount[0] > 0)) {
+                // a fan of shards (the Mirage's five; Facet's by phase): straight out at `speed` to `range`, each into the
+                // first hero it meets
+                int count = a.count;
+                i32 spread = a.spread;
+                if (d.phaseSpitCount[0] > 0) {
+                    int ph = 0;
+                    for (int k = 0; k < d.phaseCount; ++k)
+                        if (i64(e.health) * 256 <= i64(e.maxHealth) * d.phaseBelowQ8[k]) ph = k;
+                    count = d.phaseSpitCount[ph], spread = d.phaseSpitSpread[ph];
+                }
+                const u16 aim = atan2A(e.ty - e.y, e.tx - e.x);
+                const i32 sp = maxv(1, a.speed > 0 ? a.speed : kOne / 4);
+                for (int k = 0, put = 0; k < kMaxProjectiles && put < count; ++k) {
+                    Projectile& p = pr_[k];
+                    if (p.alive) continue;
+                    const u16 dirA = u16(i32(aim) + (count > 1 ? -spread / 2 + spread * put / (count - 1) : 0));
+                    ++put;
+                    const u16 g = p.gen;
+                    p = Projectile{};
+                    p.gen = u16(g + 1), p.alive = true, p.fromEnemy = 1, p.owner = 255, p.kind = Proj::Pellet, p.src = i;
+                    p.x = p.px = e.x + dirX(dirA, e.radius), p.y = p.py = e.y + dirY(dirA, e.radius);
+                    p.vx = dirX(dirA, sp), p.vy = dirY(dirA, sp);
+                    p.ticks = maxv(1, a.range / sp);
+                    p.damage = dmg;
+                    p.radius = kOne / 4;
+                }
+                break;
+            }
             // `count` globs a volley, side by side 1.5 m apart across the line to the mark (the Ventworm's three)
             const u16 across = u16(atan2A(e.ty - e.y, e.tx - e.x) + 16384);
             for (int k = 0, put = 0; k < kMaxProjectiles && put < a.count; ++k) {
@@ -992,6 +1088,23 @@ void World::enemyAttack(int i) {
                 if (within(p_[s].x, p_[s].y, e.x, e.y, a.radius)) hurtPlayer(s, dmg, e.x, e.y);
             if (a.diesAfter) killEnemy(i, -1, 0, 0, false);
             break;
+        case Atk::Beam: {
+            // the Lancer's beam along its locked line: `damage` to every hero within width of it; off a crystal when the
+            // row says so (PLACEHOLDER: two bends at most); a wall stops it; a dash (safe ticks) goes through it
+            BeamSeg seg[4];
+            const int n = traceBeam(e.x, e.y, e.yaw, a.range, a.offCrystal ? 2 : 0, -1, a.offCrystal != 0, seg, 4, nullptr);
+            for (int k = 0; k < n; ++k) emit({Ev::Beam, 255, 0, u8(e.kind), seg[k].x0, seg[k].y0, seg[k].x1, seg[k].y1, a.width});
+            for (int s = 0; s < cfg_.players; ++s) {
+                const Player& p = p_[s];
+                if (p.state != PState::Standing) continue;
+                for (int k = 0; k < n; ++k)
+                    if (segDist2(seg[k].x0, seg[k].y0, seg[k].x1, seg[k].y1, p.x, p.y) <= sq64(a.width / 2 + c_->t.heroRadius)) {
+                        hurtPlayer(s, dmg, seg[k].x0, seg[k].y0);
+                        break;
+                    }
+            }
+            break;
+        }
         case Atk::Slam:
             for (int s = 0; s < cfg_.players; ++s)
                 if (within(p_[s].x, p_[s].y, e.x, e.y, a.radius)) hurtPlayer(s, dmg, e.x, e.y);

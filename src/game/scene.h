@@ -15,6 +15,7 @@ struct SceneMesh {
     bool hasClips = false;
     int gpu = -1;  // the renderer's id
     int clipIdle = -1, clipRun = -1, clipAttack = -1, clipWindup = -1, clipSpecial = -1, torso = -1, grip = -1, muzzle = -1, eject = -1;
+    int clipBack = -1, clipStrafeL = -1, clipStrafeR = -1;  // the hero's backpedal and side steps
 };
 
 struct Actor {
@@ -39,6 +40,10 @@ struct Actor {
     int tag = -1;          // the simulation's thing it shows (kind * 1024 + index); -1 none
     float z = 0;           // height above the ground (a leap)
     int lastState = -1;    // the simulation state last seen (clips start on a change)
+    // a hero's legs (the view picks them): the base clip (run, back, strafe or idle; -1: idle and run by speed), the one
+    // it fades from, the fade, the cycle's phase shared by both, the sector it is in and the legs' facing
+    int loco = -1, locoPrev = -1, sector = 0;
+    float locoFade = 1, phase = 0, legYaw = 0;
 };
 
 class Scene {

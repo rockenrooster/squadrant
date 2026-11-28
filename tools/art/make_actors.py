@@ -103,6 +103,30 @@ def hero():
                 'torso': R(y=0.13, z=-0.05 * s), 'head': R(y=-0.09),
                 'arm_l': R(y=0.03 * sin01(2 * t)), 'arm_r': R(y=0.03 * sin01(2 * t))}
 
+    def back(t):
+        """A backpedal (the owner, 2026-11-27: "legs do not backpedal or strafe"): the run's swing turned round and shorter,
+        each knee lifting as its leg reaches back; the chest upright, a little back, as if still facing the fight."""
+        s, c = sin01(t), cos01(t)
+        return {'pelvis': R(z=0.04 * s, d=(0, 0, 0.025 * cos01(2 * t))),
+                'thigh_l': R(y=0.46 * s), 'shin_l': R(y=0.14 + 0.80 * max(0.0, c)),
+                'thigh_r': R(y=-0.46 * s), 'shin_r': R(y=0.14 + 0.80 * max(0.0, -c)),
+                'torso': R(y=-0.05, z=-0.04 * s), 'head': R(y=0.03),
+                'arm_l': R(y=0.02 * sin01(2 * t)), 'arm_r': R(y=0.02 * sin01(2 * t))}
+
+    def strafe(sgn):
+        """A side shuffle toward +y (the hero's left) when sgn is 1, -y when -1: both feet swing out toward the travel a
+        quarter cycle apart (they never cross), each knee lifting the foot clear as it reaches; the hips sway, the chest
+        leans a little into the move."""
+        def fn(t):
+            sl, cl = sin01(t), cos01(t)
+            sr, cr = sin01(t - 0.25), cos01(t - 0.25)
+            return {'pelvis': R(x=0.04 * sgn * sin01(2 * t), d=(0, 0, 0.02 * cos01(2 * t))),
+                    'thigh_l': R(x=sgn * 0.27 * sl, y=-0.16 * max(0.0, cl)), 'shin_l': R(y=0.12 + 0.70 * max(0.0, cl)),
+                    'thigh_r': R(x=sgn * 0.27 * sr, y=-0.16 * max(0.0, cr)), 'shin_r': R(y=0.12 + 0.70 * max(0.0, cr)),
+                    'torso': R(x=-0.05 * sgn, y=0.07), 'head': R(x=0.03 * sgn, y=-0.05),
+                    'arm_l': R(y=0.02 * sin01(2 * t)), 'arm_r': R(y=0.02 * sin01(2 * t))}
+        return fn
+
     def idle(t):
         s = sin01(t)
         return {'torso': R(y=0.02 * s, d=(0, 0, 0.008 * s)), 'head': R(y=-0.02 * s, z=0.04 * sin01(t * 0.5 + 0.1)),
@@ -156,7 +180,8 @@ def hero():
     }
     m.export_clips(os.path.join(ANIM, 'hero.sqa'), [('idle', 30, 30, True, idle), ('run', 20, 30, True, run),
                                                     ('dash', 8, 30, False, dash), ('down', 24, 30, True, down), ('hit', 6, 30, False, hit)]
-                   + [('pose_' + k, 30, 30, True, pose(v)) for k, v in poses.items()])
+                   + [('pose_' + k, 30, 30, True, pose(v)) for k, v in poses.items()]
+                   + [('back', 20, 30, True, back), ('strafe_l', 18, 30, True, strafe(1)), ('strafe_r', 18, 30, True, strafe(-1))])
 
 
 # ------------------------------------------------------------------ weapons (origin at the grip, +x down the barrel)

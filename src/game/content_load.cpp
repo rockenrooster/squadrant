@@ -355,6 +355,16 @@ void loadAttack(const char* base, AttackDef& a) {
         if (a.hold == 0) a.hold = kTicksPerSecond;
         a.dragSpeed = maxv(1, a.pushDist / a.hold);
     }
+    // world 7: a fan of shards, a beam that tracks then locks (or never stops), a roll that ends open
+    a.spread = angle(tunf(0, "%s.spreadDegrees", base));
+    a.lock = ticks(tunf(0, "%s.lockSeconds", base));
+    a.endless = tunf(0, "%s.endless", base) > 0.5f;
+    a.offCrystal = tunf(0, "%s.reflectsOffCrystal", base) > 0.5f;
+    a.dps = hp(tunf(0, "%s.damagePerSecond", base));
+    a.sweep = rnd(double(tunf(0, "%s.sweepDegreesPerSecond", base)) * 65536.0 / 360.0 / kTicksPerSecond);
+    a.rolls = rnd(tunf(0, "%s.rolls", base));
+    a.openTicks = ticks(tunf(0, "%s.thenOpenSeconds", base));
+    a.wallStun = ticks(tunf(0, "%s.wallStunSeconds", base));
 }
 
 void loadEnemy(int i, EnemyDef& e) {
@@ -450,6 +460,30 @@ void loadEnemy(int i, EnemyDef& e) {
             e.corpseRange = metres(tunf(12, "enemies.%d.attacks.%d.corpseMetres", i, k));
         }
     }
+    // world 7: a Shardling's shatter, a Prism's reflection, a Mirage's copies, a Geode's open core, a mirror pillar's
+    // turn, Facet's endless beam (its phases from bosses.json)
+    e.shatterRadius = metres(tunf(0, "enemies.%d.onDeath.shatter.radius", i));
+    e.shatterDamage = hp(tunf(0, "enemies.%d.onDeath.shatter.damage", i));
+    for (int k = 0; k < e.attackCount; ++k) {
+        const Atk v = e.attacks[k].verb;
+        if (v == Atk::Reflect) {
+            e.reflectArc = angle(tunf(120, "enemies.%d.attacks.%d.arcDegrees", i, k));
+            e.reflectCount = maxv(1, rnd(tunf(1, "enemies.%d.attacks.%d.returns.count", i, k)));
+            e.reflectSpread = angle(tunf(0, "enemies.%d.attacks.%d.returns.spreadDegrees", i, k));
+            e.reflectShareQ8 = q8(tunf(1, "enemies.%d.attacks.%d.returns.damageShare", i, k));
+        }
+        if (v == Atk::Clone) {
+            e.cloneCount = maxv(1, rnd(tunf(1, "enemies.%d.attacks.%d.count", i, k)));
+            e.cloneEvery = maxv(1, ticks(tunf(10, "enemies.%d.attacks.%d.everySeconds", i, k)));
+            e.cloneHealth = hp(tunf(1, "enemies.%d.attacks.%d.cloneHealth", i, k));
+            e.cloneDamageQ8 = q8(tunf(0, "enemies.%d.attacks.%d.cloneDamageShare", i, k));
+        }
+        if (v == Atk::Beam && e.attacks[k].endless)
+            for (int p = 0; p < 3; ++p) e.phaseBeams[p] = 1, e.phaseSweep[p] = e.attacks[k].sweep;
+    }
+    e.openTimesQ8 = q8(tunf(0, "enemies.%d.defence.openDamageTimes", i));
+    e.turnStep = angle(tunf(0, "enemies.%d.turn.degrees", i));
+    e.turnPerDamage = hp(tunf(0, "enemies.%d.turn.perDamage", i));
     e.flashRadius = metres(tunf(0, "enemies.%d.onDeath.flash.radius", i));
     e.flashStun = ticks(tunf(0, "enemies.%d.onDeath.flash.stunSeconds", i));
     e.cloudRadius = metres(tunf(0, "enemies.%d.onDeath.cloud.radius", i));
@@ -748,7 +782,9 @@ bool loadContent(const Pack& pack, Content& c) {
         a.hasBossSite = tunHasf("arenas.%s.sites.boss.at.0", a.id);
         a.bossX = metres(tunf(0, "arenas.%s.sites.boss.at.0", a.id));
         a.bossY = metres(tunf(0, "arenas.%s.sites.boss.at.1", a.id));
-        const char* parts = tunHasf("arenas.%s.sites.boss.arms.0.0", a.id) ? "arms" : "nodes";
+        const char* parts = tunHasf("arenas.%s.sites.boss.arms.0.0", a.id)      ? "arms"
+                            : tunHasf("arenas.%s.sites.boss.mirrors.0.0", a.id) ? "mirrors"
+                                                                                : "nodes";
         for (a.nodeCount = 0; a.nodeCount < 8 && tunHasf("arenas.%s.sites.boss.%s.%d.0", a.id, parts, a.nodeCount); ++a.nodeCount) {
             a.nodeX[a.nodeCount] = metres(tunf(0, "arenas.%s.sites.boss.%s.%d.0", a.id, parts, a.nodeCount));
             a.nodeY[a.nodeCount] = metres(tunf(0, "arenas.%s.sites.boss.%s.%d.1", a.id, parts, a.nodeCount));
@@ -855,8 +891,26 @@ bool loadContent(const Pack& pack, Content& c) {
             }
             e.phaseCount = p + 1;
         }
-        // its parts: the Mother Cap's `nodes`, Undertow's `arms` (at the arena's sites.boss.nodes or .arms)
-        const char* parts = textf("bosses.%d.arms.kind", b) ? "arms" : "nodes";
+        // Facet: its beams, their sweep and its spit by phase; its pillars' turns; what its own beam takes from it
+        for (int p = 0; e.phaseBeams[0] > 0 && p < e.phaseCount; ++p) {
+            e.phaseBeams[p] = u8(maxv(1, rnd(tunf(p > 0 ? float(e.phaseBeams[p - 1]) : 1.0f, "bosses.%d.phases.%d.arenaRule.beams", b, p))));
+            e.pillarTurnEvery[p] = ticks(tunf(0, "bosses.%d.phases.%d.arenaRule.pillarsTurnEverySeconds", b, p));
+            if (p > 0) e.phaseSweep[p] = e.phaseSweep[p - 1], e.phaseSpitCount[p] = e.phaseSpitCount[p - 1], e.phaseSpitSpread[p] = e.phaseSpitSpread[p - 1];
+            for (int s = 0; s < 6; ++s) {
+                const char* verb = textf("bosses.%d.phases.%d.loop.%d.verb", b, p, s);
+                if (!verb) break;
+                if (!std::strcmp(verb, "beam") && tunHasf("bosses.%d.phases.%d.loop.%d.sweepDegreesPerSecond", b, p, s))
+                    e.phaseSweep[p] = rnd(double(tunf(20, "bosses.%d.phases.%d.loop.%d.sweepDegreesPerSecond", b, p, s)) * 65536.0 / 360.0 /
+                                          kTicksPerSecond);
+                if (!std::strcmp(verb, "spit")) {
+                    e.phaseSpitCount[p] = maxv(1, rnd(tunf(5, "bosses.%d.phases.%d.loop.%d.count", b, p, s)));
+                    e.phaseSpitSpread[p] = angle(tunf(40, "bosses.%d.phases.%d.loop.%d.spreadDegrees", b, p, s));
+                }
+            }
+        }
+        e.selfShareQ8 = q8(tunf(0, "bosses.%d.weakPoint.selfDamageShare", b));
+        // its parts: the Mother Cap's `nodes`, Undertow's `arms`, Facet's `mirrors` (at the arena's sites.boss.*)
+        const char* parts = textf("bosses.%d.arms.kind", b) ? "arms" : (textf("bosses.%d.mirrors.kind", b) ? "mirrors" : "nodes");
         e.nodeKind = textf("bosses.%d.%s.kind", b, parts) ? enemyIndex(c, textf("bosses.%d.%s.kind", b, parts)) : -1;
         for (int p = 0; p < 3; ++p)
             e.nodeRegrow[p] = ticks(tunf(tunf(8, "bosses.%d.%s.regrowSeconds", b, parts), "bosses.%d.phases.%d.%s.regrowSeconds", b, p, parts));
@@ -882,6 +936,13 @@ bool loadContent(const Pack& pack, Content& c) {
         const int k = enemyIndex(c, textf("supervisors.%d.enemy", s));
         if (k >= 0 && tunf(0, "supervisors.%d.rule.raisesAll", s) > 0.5f)
             c.enemies[k].broodCount = rnd(tunf(8, "supervisors.%d.rule.raiseMax", s));
+        if (k >= 0 && tunf(0, "supervisors.%d.rule.breaksCrystals", s) > 0.5f) {  // The Gem: its rolls break crystals
+            EnemyDef& e = c.enemies[k];
+            e.breaksCrystals = 1;
+            e.openTimesQ8 = q8(tunf(float(e.openTimesQ8) / 256.0f, "supervisors.%d.rule.openDamageTimes", s));
+            for (int j = 0; j < e.attackCount; ++j)
+                if (e.attacks[j].rolls > 0) e.attacks[j].openTicks = ticks(tunf(float(e.attacks[j].openTicks) / kTicksPerSecond, "supervisors.%d.rule.openSeconds", s));
+        }
         if (k >= 0 && tunHasf("supervisors.%d.rule.splitInto", s)) {  // the Shift Boss: its split, a cap, none in fire
             EnemyDef& e = c.enemies[k];
             e.splitInto = rnd(tunf(float(e.splitInto), "supervisors.%d.rule.splitInto", s));

@@ -23,6 +23,8 @@ void World::init(const WorldConfig& cfg) {
     fightTicks_ = 0;
     evCount_ = 0;
     alive_ = 0;
+    blockerOff_ = 0;
+    shatterCount_ = 0;
     for (Enemy& e : e_) e = Enemy{};
     for (Projectile& p : pr_) p = Projectile{};
     for (Zone& z : z_) z = Zone{};
@@ -153,6 +155,7 @@ void World::anchor() {
 
 bool World::blocked(i32 x, i32 y, i32 r, bool shot) const {
     for (int i = 0; i < a_->blockerCount; ++i) {
+        if ((blockerOff_ >> i) & 1) continue;  // broken (shard cover, a crystal)
         const ArenaDef::Blocker& b = a_->blockers[i];
         if (shot && b.low) continue;  // water, a trench's lip: shots pass over
         if (!b.box) {
@@ -170,7 +173,7 @@ bool World::blocked(i32 x, i32 y, i32 r, bool shot) const {
 void World::pushOut(i32& x, i32& y, i32 r, bool overLow) const {
     for (int i = 0; i < a_->blockerCount; ++i) {
         const ArenaDef::Blocker& b = a_->blockers[i];
-        if (overLow && b.low) continue;
+        if ((overLow && b.low) || ((blockerOff_ >> i) & 1)) continue;
         if (!b.box) {
             const i32 dx = x - b.x, dy = y - b.y, rr = b.a + r;
             const i64 d2 = sq64(dx) + sq64(dy);

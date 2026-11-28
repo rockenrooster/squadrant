@@ -356,6 +356,11 @@ elif SHEET == 'a10_props':
         add(n, at=(x, y), yaw=yaw)
     add('hero', 'idle', 0, at=(11.5, -8.0), yaw=0.5, seat=2, weapon='wpn_timecard')
     target, dist = V((0.0, 2.0, 1.0)), 58.0
+elif SHEET == 'hero_moves':                   # the hero's legs: run and backpedal side on, the two shuffles face on
+    for row, (clip, n, yaw) in enumerate((('run', 20, 0.0), ('back', 20, 0.0), ('strafe_l', 18, -1.5708), ('strafe_r', 18, -1.5708))):
+        for k in range(5):
+            add('hero', clip, (k * n) // 5, at=(-8.0 + k * 4.0, 15.0 - row * 10.0), yaw=yaw, seat=row, weapon='wpn_timecard')
+    target, dist = V((0.0, 0.0, 1.0)), 46.0
 elif SHEET == 'a3_poses':                     # the crew screen's eight stances, and the three pickups of pack A2
     for i, h in enumerate(('brick', 'volt', 'ember', 'boomer', 'patch', 'dozer', 'spook', 'lucky')):
         add('hero', 'pose_' + h, 8, at=(-10.5 + (i % 4) * 4.2, 2.6 - (i // 4) * 5.2), yaw=-0.9, seat=i % 4, weapon='wpn_timecard')
@@ -405,7 +410,7 @@ cam = bpy.data.cameras.new('cam')
 cam.lens = 40
 co = bpy.data.objects.new('cam', cam)
 scene.collection.objects.link(co)
-pitch = math.radians(57)
+pitch = math.radians(24 if SHEET == 'hero_moves' else 57)  # (the legs' sheet from low down, to see them)
 co.location = target + V((0, -math.cos(pitch) * dist, math.sin(pitch) * dist))
 co.rotation_euler = (target - co.location).to_track_quat('-Z', 'Y').to_euler()
 scene.camera = co
