@@ -21,8 +21,8 @@ committed. Worlds 7 to 10 still stand on world 1's art.
 
 | **Pack A10: world 7 (Fable, finished by Opus)** | `../assets/tex/w07_*` (ground set: red sand, glass sand, crystal bed, slate; a gobo), `../assets/arena/w07_*` (six arenas), 13 props `mesh/w07_*`, the five Facets, `the_gem`, `mirror_pillar`, `facet` (`mesh/` and `anim/`), `design/enemies.json` (+8 rows), `design/bosses.json` (+2), `design/contracts.json` (7.1 to 7.12) | Fable made all of it, its sheets (`captures/fable/a10_*.png`) and engine captures (`eng7_*.png`) before the owner paused it; the owner then said to go on without Fable (2026-11-27). Opus checked: `sq_check.py` on the 29 mesh and clip files, no bad file; `content.py --check` passes (450 entries, 33.22 MB); `a10_fauna.png` and `eng7_facet.png` looked at (Facet blooms to white at the play camera: to calibrate) |
 
-| **Pack A12: world 9, The Brood Deep (Opus as planner)** | `../assets/tex/w09_*` (resin, membrane, chitin plate, acid pool; no sun), `../assets/arena/w09_*` (The Throat, Egg Hall, Acid Baths, The Lattice, Royal Antechamber, The Larder), props `mesh/w09_*`, `bladeguard`, `egg_cluster`, `reaver`, `carrier`, `royal_guard`, `queen_regent` (`mesh/` and `anim/`; the Hatchling and the Nurse wear the Skitter's and the Carrier's, the Queen's Guard the Royal Guard's), `design/enemies.json` (+9 rows), `design/bosses.json` (The Nurse, the Queen-Regent), `design/contracts.json` (9.1 to 9.12); generators `tools/art/make_w09.py`, `make_actors_w09.py`, `captures/fable/w09_rows.py` | `content.py --check` passes (575 entries, 40.4 MB). Looked at: `captures/fable/a12_*.png`, `eng9_*.png` (dark share 0.13 to 0.48). Balance: world 9's brood is its own kind (the Hatchling) at the deep's numbers; acid 15 a second; the Queen lighter and her chambers longer. Bake (2 seeds): 18 and 19 of 24 |
-| **Pack A11: world 8, Greenfall City (Opus as planner)** | `../assets/tex/w08_*` (cracked asphalt, moss-eaten paving, tram steel, shallow flood; a plain white gobo: night), `../assets/arena/w08_*` (Crossroads, The Plaza, Parking Structure, Metro Mouth, Rooftop Garden, Arcade Row), 21 props `mesh/w08_*`, `creeper`, `stalker`, `hound`, `hound_alpha` (the collar light: the Alpha Hound and Alpha), `riotbot`, `podmortar`, `vine_arm`, `topiary` (`mesh/` and `anim/`), `design/enemies.json` (+9 rows), `design/bosses.json` (Alpha, Topiary), `design/contracts.json` (8.1 to 8.12); generators `tools/art/make_w08.py`, `make_actors_w08.py`, `captures/fable/w08_rows.py` | `content.py --check` passes (514 entries, 36.3 MB). Looked at: `captures/fable/a11_ground.png`, `a11_arena_*.png`, `a11_fauna.png`, `eng8_*.png`. The first night was too dark to read: `look.json` world 8 now moon 0.8 (was 0.25), ambient #263046 at 1.0 (was #141A28 at 0.5), fog 0.008, exposure 1.5. The tower blocks were 14 m and stood close enough to hide heroes: now 9 m and past the far corners only. Bake (2 seeds): 18 of 24 |
+| **Pack A12: world 9, The Brood Deep (Opus as planner)** | `../assets/tex/w09_*` (resin, membrane, chitin plate, acid pool; no sun), `../assets/arena/w09_*` (The Throat, Egg Hall, Acid Baths, The Lattice, Royal Antechamber, The Larder), props `mesh/w09_*`, `bladeguard`, `egg_cluster`, `reaver`, `carrier`, `royal_guard`, `queen_regent` (`mesh/` and `anim/`; the Hatchling and the Nurse wear the Skitter's and the Carrier's, the Queen's Guard the Royal Guard's), `design/enemies.json` (+9 rows), `design/bosses.json` (The Nurse, the Queen-Regent), `design/contracts.json` (9.1 to 9.12); generators `tools/art/make_w09.py`, `make_actors_w09.py`, `tools/rows/w09_rows.py` | `content.py --check` passes (575 entries, 40.4 MB). Looked at: `captures/fable/a12_*.png`, `eng9_*.png` (dark share 0.13 to 0.48). Balance: world 9's brood is its own kind (the Hatchling) at the deep's numbers; acid 15 a second; the Queen lighter and her chambers longer. Bake (2 seeds): 18 and 19 of 24 |
+| **Pack A11: world 8, Greenfall City (Opus as planner)** | `../assets/tex/w08_*` (cracked asphalt, moss-eaten paving, tram steel, shallow flood; a plain white gobo: night), `../assets/arena/w08_*` (Crossroads, The Plaza, Parking Structure, Metro Mouth, Rooftop Garden, Arcade Row), 21 props `mesh/w08_*`, `creeper`, `stalker`, `hound`, `hound_alpha` (the collar light: the Alpha Hound and Alpha), `riotbot`, `podmortar`, `vine_arm`, `topiary` (`mesh/` and `anim/`), `design/enemies.json` (+9 rows), `design/bosses.json` (Alpha, Topiary), `design/contracts.json` (8.1 to 8.12); generators `tools/art/make_w08.py`, `make_actors_w08.py`, `tools/rows/w08_rows.py` | `content.py --check` passes (514 entries, 36.3 MB). Looked at: `captures/fable/a11_ground.png`, `a11_arena_*.png`, `a11_fauna.png`, `eng8_*.png`. The first night was too dark to read: `look.json` world 8 now moon 0.8 (was 0.25), ambient #263046 at 1.0 (was #141A28 at 0.5), fog 0.008, exposure 1.5. The tower blocks were 14 m and stood close enough to hide heroes: now 9 m and past the far corners only. Bake (2 seeds): 18 of 24 |
 
 From pack A10 on the planner's work is Opus's (the owner, 2026-11-27: "continue without Fable, just do its work
 yourself and try to emulate fable's level of detail and smarts").
@@ -33,7 +33,7 @@ with the plan. World 5 has none: it was built from `CONTENT` 1 and 3.5 and `ART_
 **Changed outside world 6 in the A9 run:**
 
 - `make_arenas.py` (world 6's pocket filler, `w06_slag_small`), `preview.py` (the three `a9_*` sheets). New:
-  `tools/art/make_w06.py`, `make_actors_w06.py`, `captures/fable/w06_rows.py`.
+  `tools/art/make_w06.py`, `make_actors_w06.py`, `tools/rows/w06_rows.py`.
 - **World 4, on the coder's questions** (baked on build d5bee63, 10 seeds, careful):
   - BLACKOUT's `relightSeconds`: 3 to 10 (4.1, 4.4) and 4 to 12 (4.9). The runs take 77, 73 and 101 s, all 10 of 10;
     pars are now 90, 88 and 118. The rule stays as coded (progress kept when a hero steps off).
@@ -43,7 +43,7 @@ with the plan. World 5 has none: it was built from `CONTENT` 1 and 3.5 and `ART_
 
 **Changed outside world 5 in the A8 run:** `make_arenas.py` (world 5's pocket filler, `w05_crate`), `preview.py` (the
 three `a8_*` sheets, their glow and ground colours). New: `tools/art/make_w05.py`, `make_actors_w05.py`,
-`captures/fable/w05_rows.py` (it writes the enemy and boss rows too, a line a row).
+`tools/rows/w05_rows.py` (it writes the enemy and boss rows too, a line a row).
 
 Generators: `tools/art/make_actors.py`, `make_arenas.py` (also the library: `fbm`, `save_material`, `Arena`),
 `make_ui.py`, `make_w02.py`, `make_actors_w02.py`, `make_w03.py`, `make_actors_w03.py`, `make_w04.py`,
@@ -148,8 +148,8 @@ Shardback, Ventworm, Frostmother) and mixes in Skitters, Bursters, Dustdevils, a
 
 ### The bake (the planner's, 2026-11-27)
 
-`python -I -B captures/fable/bake_w.py <world> --seeds 10`: `squadrant_headless --sim bake --level auto` of the build
-in `build/desktop-dev` on a pack of these files, one player, the careful bot. Lines in `captures/fable/bake_w01.txt`,
+`python -I -B tools/rows/bake_w.py <world> --seeds 10`: `squadrant_headless --sim bake --level auto` of the build
+in `build/desktop-dev` on a pack of these files, one player, the careful bot. Lines in `tools/rows/bake_w01.txt`,
 `bake_w02.txt`, `bake_w03.txt`. No run had a bleed-out. All three were run after the pockets were filled.
 
 | Contract | Finished | Time / par | Contract | Finished | Time / par | Contract | Finished | Time / par |
