@@ -285,7 +285,7 @@ private:
     float alpha_ = 1;
     float tickSeconds_ = 0;
     float hitStop_ = 0;
-    int musicLayer_ = 0;
+    int musicLayer_ = 0, musicLogged_ = -1, musicSongLogged_ = -1;
     float musicCalm_ = 0;
     float resultsAt_ = -1;
 

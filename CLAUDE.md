@@ -16,6 +16,7 @@ side. The look target is `docs/concept/look_B_clean.png` (`look_B_animated.png` 
 | Every check without a device: the content check, unit tests (core, the pack, the net layers), the room server | `scripts\test.ps1 [-NoBuild]` |
 | Build the APK (the pack first, into `build\content\`, which Gradle packs as an asset; `$env:SQ_APP_ID_SUFFIX = '.dev'` installs beside a GitHub build) | `scripts\build-android.ps1 [-Config dev\|debug\|release] [-Offline]` |
 | Install and launch on a device (lock, foreground checks) | `scripts\deploy-android.ps1 -Serial moto\|tablet\|<serial> [-NoBuild] [-AppArgs '...']` |
+| The emulator (the owner, 2026-11-28: tests there, not on the owner's 12R): boot it silent and off screen, then deploy to `emulator-5560`; a contract from the arguments needs `--frames` | `& "$env:LOCALAPPDATA\Android\Sdk\emulator\emulator.exe" -avd Squadrant_API35 -no-window -no-audio -gpu host -no-boot-anim -no-snapshot -port 5560`; `scripts\deploy-android.ps1 -Serial emulator-5560 -AppArgs '--bot careful --contract 10.4 --frames 4800'`; stop it with `adb -s emulator-5560 emu kill` |
 | Benchmark on a device | `scripts\bench-android.ps1 -Serial moto -Scenario bench_idle\|bench_horde\|bench_play [-Seconds 60] [-Warmup 180] [-AppArgs '--tier low']` |
 | Screenshot of a device (SQUADRANT in front only) | `scripts\capture-android.ps1 -Serial moto [-Out x.png]` |
 | 20 background/foreground cycles | `scripts\lifecycle-android.ps1 -Serial moto` |

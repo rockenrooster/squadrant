@@ -192,6 +192,11 @@ void Game::music(float dt) {
     if (!fighting || want >= musicLayer_) musicLayer_ = want, musicCalm_ = 0;
     else if ((musicCalm_ += dt) >= 4.0f) musicLayer_ = want, musicCalm_ = 0;
     band.setLayer(musicLayer_);
+    if (musicLayer_ != musicLogged_ || world_ + 1 != musicSongLogged_) {  // (a line a change: the device runs show the layers)
+        static const char* kLayer[4] = {"Idle", "Work", "Rush", "Boss"};
+        SQ_LOG("music: %s, %s", audio::Band::songName(world_ + 1), kLayer[musicLayer_ & 3]);
+        musicLogged_ = musicLayer_, musicSongLogged_ = world_ + 1;
+    }
     const bool down = g_world.player(localSeat_).state == sim::PState::Down;
     band.setDown(down);
     mixer_.setDown(down);
