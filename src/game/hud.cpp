@@ -265,6 +265,12 @@ void Game::drawHud() {
         st.top = st.bottom = hexLinear(kAccent);
         font.draw(hudLines_, float(L.w) * 0.5f, float(L.h) * 0.3f, st, g_world.contract().id, TextAlign::Center);
     }
+    // an Inker's ink: its share of the screen from the side it came, fading in its last half second (PLACEHOLDER look)
+    if (inkTime_ > 0) {
+        const float w = float(L.w) * inkShare_;
+        uiBatch_.rect(inkLeft_ ? w * 0.5f : float(L.w) - w * 0.5f, float(L.h) * 0.5f, w, float(L.h), 0,
+                      rgba(kInk, u8(235.0f * minv(1.0f, inkTime_ * 2.0f))));
+    }
     // a hit: the screen's edge in red; the Sweep: a white flash at most 10% a frame with reduce-flashing
     if (hurtEdge_ > 0) {
         const u8 a = u8(110 * hurtEdge_);

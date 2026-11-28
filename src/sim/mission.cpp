@@ -201,8 +201,9 @@ void World::tickBossNodes() {
     int phase = 0;
     for (int k = 0; k < d.phaseCount; ++k)
         if (i64(b.health) * 256 <= i64(b.maxHealth) * d.phaseBelowQ8[k]) phase = k;
-    // the nodes (the Mother Cap's): one at each of the arena's node sites, back regrowSeconds after it falls; all of them
-    // down inside one Sweep window stuns her (the weak point open), once for each time they fall
+    // the nodes (the Mother Cap's) or arms (Undertow's): one at each of the arena's sites, back regrowSeconds after it
+    // falls (PLACEHOLDER: an arm dies and comes back, not lies down); all of them down inside one Sweep window (or
+    // headUpAfter of them at once) stuns the boss (the weak point open), once for each time they fall
     if (d.nodeKind >= 0 && a_->nodeCount > 0) {
         int down = 0;
         i32 first = 0x7FFFFFFF, last = -0x7FFFFFFF;
@@ -220,10 +221,14 @@ void World::tickBossNodes() {
             first = minv(first, nodeDied_[n]);
             last = maxv(last, nodeDied_[n]);
         }
-        if (down == a_->nodeCount && !nodesStunned_ && last - first <= c_->t.sweepWindow) {
+        // Undertow's arms: headUpAfter down at once brings the head up, then every arm stands again
+        const bool stun = d.nodeNeed > 0 ? down >= d.nodeNeed : down == a_->nodeCount && last - first <= c_->t.sweepWindow;
+        if (stun && !nodesStunned_) {
             nodesStunned_ = true;
             b.state = EState::Stunned;
             b.timer = d.stunTicks;
+            if (d.nodeNeed > 0)
+                for (int n = 0; n < a_->nodeCount; ++n) nodeBack_[n] = minv(nodeBack_[n], fightTicks_ + d.stunTicks);
             emit({Ev::Attack, 255, u8(Atk::Slam), u8(b.kind), b.x, b.y, 0, 0, b.radius * 2, b.yaw, u16(bossIdx_)});
         }
     }

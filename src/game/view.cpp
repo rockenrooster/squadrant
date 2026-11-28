@@ -380,6 +380,15 @@ void Game::viewEvents() {
             case Ev::ShieldBack:
                 if (e.seat == localSeat_) sound(ev_[sShieldBack], at, 0.7f);
                 break;
+            case Ev::Ink:  // an Inker's glob on the local hero: ink over a share of the screen, from the side it came
+                if (e.seat == localSeat_) {
+                    inkTime_ = float(e.value) / kTicksPerSecond;
+                    inkShare_ = float(e.kind) * 2.0f / 256.0f;
+                    V2 from, to;
+                    inkLeft_ = worldToScreen(simPos(e.x2, e.y2), from) && worldToScreen(simPos(e.x, e.y), to) ? from.x < to.x : true;
+                    haptic(0.3f);
+                }
+                break;
             case Ev::Hazard: {  // PLACEHOLDER: each hazard's look and sound are the planner's; existing ones stand in
                 const float r = float(e.value) / kOne;
                 switch (Hz(e.kind)) {
@@ -400,6 +409,17 @@ void Game::viewEvents() {
                     case Hz::ThinIce:
                         if (e.flags == 3) fx_.sparks(at + V3{0, 0, 0.2f}, 10, {0.7f, 0.9f, 1.0f}, 3.0f), sound(ev_[sShieldBreak], at, 0.5f);
                         if (e.flags == 0) fx_.splash(at + V3{0, 0, 0.2f}, {0.6f, 0.85f, 1.0f}, r), sound(ev_[sShieldBreak], at, 0.9f);
+                        break;
+                    case Hz::Lightning:  // the planner's: one white frame (a light, not a full-screen flash) and a scorch
+                        fx_.light(at + V3{0, 0, 6.0f}, tunf(3, "look.worlds.%d.sun.lightningStrength", world_) * 4.0f, 6.0f, 30.0f, {0.85f, 0.9f, 1.0f}, 0.06f);
+                        fx_.bolt(at + V3{0, 0, 14.0f}, at + V3{0, 0, 0.2f}, {0.85f, 0.9f, 1.0f});
+                        fx_.stampScorch(simPos(e.x, e.y), r * 1.2f);
+                        sound(ev_[sExplMedium], at, 0.8f);
+                        shake(0.3f, at);
+                        break;
+                    case Hz::Edge:  // over the side
+                        fx_.splash(at, {0.7f, 0.85f, 1.0f}, 1.5f);
+                        sound(ev_[sHurt], at, 0.6f);
                         break;
                     default: break;
                 }
@@ -537,6 +557,7 @@ void Game::syncActors(float alpha) {
         Actor& a = scene_.actor(enemyActor[i]);
         a.pos = lerpPos(e.px, e.py, e.x, e.y, 0);
         a.z = float(e.z) / kOne;
+        a.scale = float(e.scaleQ8) / 256.0f;  // (a Barnacle grows)
         if (e.state == EState::Arriving && e.arrival == 0) a.z = -0.9f * float(e.timer) / 24.0f;  // out of its burrow
         a.yaw = a.aim = angleRad(e.yaw);
         const bool moving = e.state == EState::Moving || e.state == EState::Charging;
@@ -608,6 +629,16 @@ void Game::hazardsFrame() {
             case Hz::HealPool:
                 fx_.decal("glow", 0, p, r * 2.2f, 0, V3{0.3f, 1.0f, 0.5f} * 0.8f, 0.3f, true);
                 break;
+            case Hz::WaveLane: {  // the planner's: a white band 2 m deep moving up the lane
+                const i32 at = (fight + g_world.hazardOffset(i)) % maxv(1, h.every);
+                if (at >= h.lasts) break;
+                const bool alongY = h.region == 2 || h.region == -2;
+                const float sign = h.region < 0 ? -1.0f : 1.0f, len = float(h.b) / kOne, wide = float(h.a) / kOne;
+                const float front = (-len * 0.5f + len * float(at) / float(maxv(1, h.lasts))) * sign;
+                const V3 c = simPos(h.x, h.y, 0.08f) + (alongY ? V3{0, front - sign, 0} : V3{front - sign, 0, 0});
+                fx_.decalRect("telegraph_line", c, alongY ? wide : 2.0f, alongY ? 2.0f : wide, 0, V3{1, 1, 1} * 1.2f, 0.8f, true);
+                break;
+            }
             case Hz::ChainExplosive:
                 capsChanged |= on != (((capsSeen_ >> i) & 1) != 0);
                 break;
@@ -936,6 +967,7 @@ void Game::viewFrame(float dt, float alpha) {
         s[3] = maxv(0.0f, s[3] - dt * 0.05f);
     }
     hurtEdge_ = maxv(0.0f, hurtEdge_ - dt * 2.5f);
+    inkTime_ = maxv(0.0f, inkTime_ - dt);
     sweepFlash_ = maxv(0.0f, sweepFlash_ - dt * 2.0f);
     waveBanner_ = maxv(0.0f, waveBanner_ - dt);
     for (int i = 0; i < numberCount_;) {

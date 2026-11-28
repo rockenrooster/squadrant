@@ -93,6 +93,12 @@ struct Enemy {
     int lastHitBy = -1;
     u8 swelled = 0;
     u8 raised = 0;                // raised from a body (fromCorpses): it leaves none to raise again
+    i32 parry = 0, parryCd = 0;   // parry: ticks of claws up, ticks till it can again; whose aim raised them
+    int parrySeat = -1;
+    u8 widowed = 0;               // its tether partner died (the Arc Eel bites, Frenzied)
+    u8 stage = 0;                 // grow: the stage it has reached; its age, full health and scale
+    i32 age = 0, growBase = 0, growScale = 0;
+    u32 waveHit = 0;              // the last wave (its start tick + 1) that hit it
     u8 chargeHits = 0;
     u8 mark = 0;                  // HUNT's mark, the boss
     i32 bubble = 0, bubbleWait = 0;  // Shielded
@@ -117,6 +123,7 @@ struct Projectile {
     i32 ticks = 0;                // left
     i32 damage = 0, radius = 0, blast = 0, falloffQ8 = 0, shove = 0;
     i32 poolRadius = 0, poolTicks = 0, poolDps = 0;
+    i32 poolTractionQ8 = 0, inkTicks = 0, inkQ8 = 0;  // an enemy glob's slick pool; its ink on the hero it hits
     u8 crit = 0, pierce = 0;
     u16 hitMask = 0;              // pierced enemies (low bits of index), so one is hit once
 };
@@ -157,7 +164,8 @@ enum class Ev : u8 {
     Drop, Landing, Nuke, Mark, PodWarn, PodLand, Blink,
     Frost,  // a hero's frost stacks changed (value: the stacks; flags 1: frozen, 2: thawed)
     Hazard,  // an arena hazard went off (kind: Hz; id: its index; flags 0 struck, 1 on, 2 off, 3 cracked; value: a radius)
-    Last = Hazard
+    Ink,     // a hero hit by ink (value: ticks; kind: the screen's share x256 / 2; x2, y2: where it came from)
+    Last = Ink
 };
 
 struct Event {
@@ -259,6 +267,7 @@ public:
     u32 hazardMask() const { return hzMask_; }
     void netHazards(u32 mask) { hzMask_ = mask; }
     const HazardDef* groundHazard(i32 x, i32 y) const;
+    i32 hazardOffset(int i) const { return hz_[i].offset; }  // a clocked hazard's place in its cycle: (contract ticks + this) % every
     // BLACKOUT (mission.cpp): lamp l of the arena's sites.lamps is lit (hazardMask's bits 24 up); the nearest unlit one
     bool lampLit(int l) const { return (hzMask_ >> (24 + l)) & 1; }
     bool lampSite(i32 fromX, i32 fromY, i32& x, i32& y) const;
@@ -341,9 +350,9 @@ private:
     // a rooted boss's nodes and arena rule (mission.cpp): which enemy each node is, when it fell, when it grows back
     void tickBossNodes();
     int bossIdx_ = -1;
-    int nodeIdx_[4] = {-1, -1, -1, -1};
-    u16 nodeGen_[4] = {};
-    i32 nodeBack_[4] = {}, nodeDied_[4] = {};
+    int nodeIdx_[8] = {-1, -1, -1, -1, -1, -1, -1, -1};
+    u16 nodeGen_[8] = {};
+    i32 nodeBack_[8] = {}, nodeDied_[8] = {};
     bool nodesStunned_ = false;
     i32 lampTicks_[8] = {};  // BLACKOUT: how long a hero has stood at each unlit lamp
     struct HzState { i32 offset, t, x, y; u8 steps, inside; i8 seat; } hz_[kMaxHazards];

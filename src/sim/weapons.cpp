@@ -273,6 +273,7 @@ i32 World::damageEnemy(int i, i32 dmg, int seat, Status st, i32 fromX, i32 fromY
     const i32 aoff = off < 0 ? -off : off;
     const bool weak = e.state == EState::Stunned && d.weakQ8 != 256;  // a boss's weak point, open while it is stuck
     if (weak) dmg = i32(i64(dmg) * d.weakQ8 / 256);
+    if (e.parry > 0 && seat == e.parrySeat) dmg = maxv(1, i32(i64(dmg) * d.parryTimesQ8 / 256));  // claws up against that hero
     // front armour (the kind's defence, the Armoured affix): blasts go round it, and the weak point; flame or arc too
     // when the kind's defence says so (ignoredBy)
     const bool around = (st == Status::Burn && (d.armourIgnore & 2)) || (st == Status::Shock && (d.armourIgnore & 4));
@@ -323,19 +324,33 @@ void World::tickProjectiles() {
         Projectile& p = pr_[pi];
         if (!p.alive) continue;
         if (p.fromEnemy) {
-            // a lobbed glob: flies to its mark, lands, hurts whoever is under it, leaves a pool
             p.x += p.vx;
             p.y += p.vy;
+            if (p.kind == Proj::Pellet) {  // a shard (the Barnacle's mine): straight on, into the first hero it meets
+                bool hit = false;
+                for (int s = 0; s < cfg_.players && !hit; ++s)
+                    if (p_[s].state == PState::Standing && within(p_[s].x, p_[s].y, p.x, p.y, p.radius + c_->t.heroRadius))
+                        hurtPlayer(s, p.damage, p.x - p.vx, p.y - p.vy), hit = true;
+                if (hit || --p.ticks <= 0 || blocked(p.x, p.y, 0, true)) p.alive = false;
+                continue;
+            }
+            // a lobbed glob: flies to its mark, lands, hurts whoever is under it, leaves a pool (a slick if it has a
+            // traction); an ink glob covers part of the screen of a hero it hits
             if (--p.ticks > 0) continue;
             p.alive = false;
             for (int s = 0; s < cfg_.players; ++s)
-                if (within(p_[s].x, p_[s].y, p.x, p.y, p.radius)) hurtPlayer(s, p.damage, p.x, p.y);
+                if (within(p_[s].x, p_[s].y, p.x, p.y, p.radius)) {
+                    hurtPlayer(s, p.damage, p.x, p.y);
+                    if (p.inkTicks > 0 && p_[s].state == PState::Standing)
+                        emit({Ev::Ink, u8(s), 0, u8(minv(p.inkQ8 / 2, 255)), p.x, p.y, p.x - p.vx * 8, p.y - p.vy * 8, p.inkTicks});
+                }
             emit({Ev::Pool, 255, 0, 0, p.x, p.y, 0, 0, p.poolRadius});
             if (p.poolTicks > 0) {
                 const int zi = addZone(ZoneKind::Pool);
                 if (zi >= 0) {
                     Zone& z = z_[zi];
                     z.x = p.x, z.y = p.y, z.radius = p.poolRadius, z.ticks = z.total = p.poolTicks, z.dps = p.poolDps;
+                    z.width = p.poolTractionQ8;  // a slick pool's traction (0: none)
                 }
             }
             continue;

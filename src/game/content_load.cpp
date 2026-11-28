@@ -340,6 +340,12 @@ void loadAttack(const char* base, AttackDef& a) {
     a.stacks = rnd(tunf(st ? 1 : 0, "%s.stacks", base));
     a.bounces = rnd(tunf(0, "%s.bounces", base));
     a.count = maxv(1, rnd(tunf(1, "%s.count", base)));
+    a.poolTractionQ8 = q8(tunf(0, "%s.pool.traction", base));
+    a.inkTicks = ticks(tunf(0, "%s.screenInk.seconds", base));
+    a.inkQ8 = q8(tunf(0, "%s.screenInk.share", base));
+    a.gap = metres(tunf(0, "%s.gapMetres", base));
+    if (tunHasf("%s.armedAtStage", base)) a.gate = 3;
+    if (a.verb == Atk::Mine) a.count = maxv(1, rnd(tunf(8, "%s.shards", base)));
 }
 
 void loadEnemy(int i, EnemyDef& e) {
@@ -443,6 +449,45 @@ void loadEnemy(int i, EnemyDef& e) {
     const char* target = textf("enemies.%d.move.target", i);
     e.targetFiredLast = target && !std::strcmp(target, "fired-last");
     if (e.move == Move::Fly) e.flyHeight = metres(tunf(1.5f, "enemies.%d.move.height", i));
+    // world 5: flank, parry and its lunge, the Arc Eel's bite once widowed, grow, dive
+    e.flankAngle = angle(tunf(60, "enemies.%d.move.sideDegrees", i));
+    if (e.defence == Def::Parry) {
+        e.parryTicks = ticks(tunf(1, "enemies.%d.defence.holdSeconds", i));
+        e.parryCone = angle(tunf(12, "enemies.%d.defence.aimConeDegrees", i));
+        e.parryTimesQ8 = q8(tunf(0.1f, "enemies.%d.defence.damageTimes", i));
+        if (e.attackCount < 2 && textf("enemies.%d.defence.then.verb", i)) {
+            AttackDef& a = e.attacks[e.attackCount++];
+            a = AttackDef{};
+            a.verb = Atk::Charge, a.gate = 1;
+            a.range = metres(tunf(5, "enemies.%d.defence.then.metres", i));
+            a.speed = speedU(tunf(11, "enemies.%d.defence.then.speed", i));
+            a.damage = hp(tunf(0, "enemies.%d.defence.then.damage", i));
+            a.width = e.radius * 2, a.windup = 1, a.stunAfter = ticks(0.4f);  // PLACEHOLDER: 0.4 s still after the lunge
+        }
+    }
+    for (int k = 0; k < e.attackCount && e.attackCount < 2; ++k)
+        if (tunHasf("enemies.%d.attacks.%d.onPartnerDeath.bite.damage", i, k)) {
+            AttackDef& a = e.attacks[e.attackCount++];
+            a = AttackDef{};
+            a.verb = Atk::Bite, a.gate = 2;
+            a.damage = hp(tunf(10, "enemies.%d.attacks.%d.onPartnerDeath.bite.damage", i, k));
+            a.range = metres(tunf(1, "enemies.%d.attacks.%d.onPartnerDeath.bite.range", i, k));
+            a.cooldown = ticks(tunf(0.6f, "enemies.%d.attacks.%d.onPartnerDeath.bite.cooldown", i, k));
+            a.windup = ticks(0.2f);  // PLACEHOLDER: the row names no windup
+            break;
+        }
+    e.growStages = minv(4, rnd(tunf(0, "enemies.%d.grow.stages", i)));
+    e.growTicks = ticks(tunf(0, "enemies.%d.grow.seconds", i));
+    for (int s = 0; s < e.growStages; ++s) {
+        e.growScaleQ8[s] = q8(tunf(1, "enemies.%d.grow.scales.%d", i, s));
+        e.growHealthQ8[s] = q8(tunf(1, "enemies.%d.grow.healthShares.%d", i, s));
+    }
+    if (e.move == Move::Dive) {
+        e.diveAway = ticks(tunf(4, "enemies.%d.move.awaySeconds", i));
+        e.diveTicks = ticks(tunf(1.5f, "enemies.%d.move.diveSeconds", i));
+        e.diveLen = metres(tunf(30, "enemies.%d.move.lineMetres", i));
+        e.diveHeight = metres(tunf(2, "enemies.%d.move.height", i));
+    }
     if (e.defence == Def::LinkedRegen) {
         e.linkTicks = ticks(tunf(3, "enemies.%d.defence.unlessPartnersDieWithinSeconds", i));
         e.linkRange = metres(tunf(10, "enemies.%d.defence.linkMetres", i));
@@ -663,10 +708,12 @@ bool loadContent(const Pack& pack, Content& c) {
         a.hasBossSite = tunHasf("arenas.%s.sites.boss.at.0", a.id);
         a.bossX = metres(tunf(0, "arenas.%s.sites.boss.at.0", a.id));
         a.bossY = metres(tunf(0, "arenas.%s.sites.boss.at.1", a.id));
-        for (a.nodeCount = 0; a.nodeCount < 4 && tunHasf("arenas.%s.sites.boss.nodes.%d.0", a.id, a.nodeCount); ++a.nodeCount) {
-            a.nodeX[a.nodeCount] = metres(tunf(0, "arenas.%s.sites.boss.nodes.%d.0", a.id, a.nodeCount));
-            a.nodeY[a.nodeCount] = metres(tunf(0, "arenas.%s.sites.boss.nodes.%d.1", a.id, a.nodeCount));
+        const char* parts = tunHasf("arenas.%s.sites.boss.arms.0.0", a.id) ? "arms" : "nodes";
+        for (a.nodeCount = 0; a.nodeCount < 8 && tunHasf("arenas.%s.sites.boss.%s.%d.0", a.id, parts, a.nodeCount); ++a.nodeCount) {
+            a.nodeX[a.nodeCount] = metres(tunf(0, "arenas.%s.sites.boss.%s.%d.0", a.id, parts, a.nodeCount));
+            a.nodeY[a.nodeCount] = metres(tunf(0, "arenas.%s.sites.boss.%s.%d.1", a.id, parts, a.nodeCount));
         }
+        a.rx = metres(v.rx), a.ry = metres(v.ry);
         for (a.lampCount = 0; a.lampCount < 8 && tunHasf("arenas.%s.sites.lamps.%d.0", a.id, a.lampCount); ++a.lampCount) {
             a.lampX[a.lampCount] = metres(tunf(0, "arenas.%s.sites.lamps.%d.0", a.id, a.lampCount));
             a.lampY[a.lampCount] = metres(tunf(0, "arenas.%s.sites.lamps.%d.1", a.id, a.lampCount));
@@ -764,12 +811,16 @@ bool loadContent(const Pack& pack, Content& c) {
             }
             e.phaseCount = p + 1;
         }
-        e.nodeKind = textf("bosses.%d.nodes.kind", b) ? enemyIndex(c, textf("bosses.%d.nodes.kind", b)) : -1;
+        // its parts: the Mother Cap's `nodes`, Undertow's `arms` (at the arena's sites.boss.nodes or .arms)
+        const char* parts = textf("bosses.%d.arms.kind", b) ? "arms" : "nodes";
+        e.nodeKind = textf("bosses.%d.%s.kind", b, parts) ? enemyIndex(c, textf("bosses.%d.%s.kind", b, parts)) : -1;
         for (int p = 0; p < 3; ++p)
-            e.nodeRegrow[p] = ticks(tunf(tunf(8, "bosses.%d.nodes.regrowSeconds", b), "bosses.%d.phases.%d.nodes.regrowSeconds", b, p));
+            e.nodeRegrow[p] = ticks(tunf(tunf(8, "bosses.%d.%s.regrowSeconds", b, parts), "bosses.%d.phases.%d.%s.regrowSeconds", b, p, parts));
         for (int p = 1; p < 3; ++p)  // a phase without its own regrowth keeps the one before
-            if (!tunHasf("bosses.%d.phases.%d.nodes.regrowSeconds", b, p)) e.nodeRegrow[p] = e.nodeRegrow[p - 1];
-        e.stunTicks = ticks(tunf(6, "bosses.%d.weakPoint.stunSeconds", b));
+            if (!tunHasf("bosses.%d.phases.%d.%s.regrowSeconds", b, p, parts)) e.nodeRegrow[p] = e.nodeRegrow[p - 1];
+        e.nodeNeed = rnd(tunf(0, "bosses.%d.%s.headUpAfter", b, parts));
+        e.stunTicks = ticks(tunf(tunf(tunf(6, "bosses.%d.weakPoint.upSeconds", b), "bosses.%d.%s.headUpSeconds", b, parts),
+                                 "bosses.%d.weakPoint.stunSeconds", b));
         e.rainEvery = ticks(tunf(0, "bosses.%d.arenaRule.sporeRain.everySeconds", b));
         e.rainRadius = metres(tunf(2.5f, "bosses.%d.arenaRule.sporeRain.radius", b));
         e.rainDamage = hp(tunf(0, "bosses.%d.arenaRule.sporeRain.damage", b));
@@ -781,6 +832,13 @@ bool loadContent(const Pack& pack, Content& c) {
         const int k = enemyIndex(c, textf("supervisors.%d.enemy", s));
         if (k >= 0 && tunf(0, "supervisors.%d.rule.raisesAll", s) > 0.5f)
             c.enemies[k].broodCount = rnd(tunf(8, "supervisors.%d.rule.raiseMax", s));
+        if (k >= 0 && tunHasf("supervisors.%d.rule.parrySeconds", s)) {  // The Harbourmaster: a parry, then its charge
+            EnemyDef& e = c.enemies[k];
+            e.defence = Def::Parry;
+            e.parryTicks = ticks(tunf(1.5f, "supervisors.%d.rule.parrySeconds", s));
+            e.parryTimesQ8 = q8(tunf(0.1f, "supervisors.%d.rule.parryDamageTimes", s));
+            e.parryCone = angle(12);  // PLACEHOLDER: the Deckcrab's cone (the rule names none)
+        }
     }
     c.heroCount = 0;
     while (c.heroCount < kMaxHeroes && textf("heroes.%d.id", c.heroCount)) loadHero(c.heroCount, c.heroes[c.heroCount]), ++c.heroCount;

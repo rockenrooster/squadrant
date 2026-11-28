@@ -428,7 +428,8 @@ HAZARD_KINDS = {'slow-ground': 1, 'cloud': 2, 'falling-prop': 3, 'deep-water': 4
                 'low-gravity': 29, 'breakable-wall': 30}
 # a splat map's channels by the names `where` uses (assets/README.md: each world's splat)
 SPLAT_CHANNELS = {'moss': 0, 'mud': 1, 'litter': 2, 'rust': 0, 'oil': 1, 'plate': 2, 'ice': 0, 'concrete': 1, 'grating': 2,
-                  'wet': 3, 'water': 2, 'paint': 1}  # world 4: red mycelium, green glow moss, blue black water
+                  'wet': 3, 'water': 2, 'paint': 1, 'slag': 0, 'walkway': 1, 'lava': 2}  # w4: red mycelium, green glow moss, blue
+# black water; w5: green paint; w6: red slag, green walkway, blue lava
 
 
 def hazard_entries():
@@ -463,8 +464,12 @@ def hazard_entries():
                 continue  # shootable pods named by mesh: not a place (the code has no shootable props yet)
             flags = (1 if h.get('liftsEnemies') else 0) | (2 if h.get('bendsBullets') else 0) | \
                 (4 if h.get('litBy') == 'burn' else 0) | (8 if h.get('heals') == 'enemies' else 0)
-            value = h.get('speed', h.get('traction', h.get('dragHeroes', h.get('healPerSecond', h.get('steps', h.get('viewMetres', 0))))))
+            value = h.get('speed', h.get('traction', h.get('dragHeroes', h.get('healPerSecond', h.get('steps', h.get('viewMetres',
+                          h.get('pushMetres', 0)))))))
             region = 0.0
+            if 'direction' in h:  # a wave lane's way: the axis (1 x, 2 y) times its sign
+                dx, dy = h['direction']
+                region = (1.0 if abs(dx) > abs(dy) else 2.0) * (1.0 if (dx if abs(dx) > abs(dy) else dy) > 0 else -1.0)
             where = h.get('where', '')
             m = re.search(r'splat\.(\w+)\s*>\s*([0-9.]+)', where)
             r = re.match(r'\s*([xy])\s*([<>])\s*(-?[0-9.]+)', where)

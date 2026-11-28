@@ -74,6 +74,12 @@ struct AttackDef {
     i32 stacks = 0;
     i32 bounces = 0;               // a charge: times it glances off a wall and goes on
     i32 count = 1;                 // a spit: globs a volley
+    // world 5
+    u8 gate = 0;                   // 0 always; 1 only as a parry's `then` (the Deckcrab's lunge); 2 only once its tether
+                                   // partner died (the Arc Eel's bite); 3 only grown (the Barnacle's mine, armedAtStage)
+    i32 poolTractionQ8 = 0;        // its pool is a slick of this traction (the Inker)
+    i32 inkTicks = 0, inkQ8 = 0;   // screenInk: seconds and the screen's share for the hero it hits
+    i32 gap = 0;                   // a lob's `count` along a line, gapMetres apart (the Gullwing)
 };
 
 struct EnemyDef {
@@ -127,7 +133,15 @@ struct EnemyDef {
     // regrowth by phase; all dead inside one Sweep window stuns the boss stunTicks; `arenaRule.sporeRain`
     int nodeKind;                       // -1 none
     i32 nodeRegrow[3], stunTicks;
+    int nodeNeed;                       // arms.headUpAfter: this many down at once (0: all inside one Sweep window)
     i32 rainEvery, rainRadius, rainDamage, rainWarn;
+    // world 5's moves and defences
+    u16 flankAngle;                     // flank: sideDegrees off the line to its target
+    i32 parryTicks, parryCone, parryTimesQ8;  // parry: aimed at within parryCone, it holds parryTicks taking this much
+                                              // from that hero, then its gate-1 attack
+    int growStages;                     // grow: stages over growTicks, each a scale and health share
+    i32 growTicks, growScaleQ8[4], growHealthQ8[4];
+    i32 diveAway, diveTicks, diveLen, diveHeight;  // dive: away off screen, then down a line this long in diveTicks
 };
 
 struct BeatDef {
@@ -208,7 +222,10 @@ struct SuitDef {
 
 // An arena's hazard (CONTENT 2): the kinds are tools/content.py's HAZARD_KINDS; the ones this code runs are named.
 constexpr int kMaxHazards = 24;
-enum class Hz : u8 { None, SlowGround, Cloud, FallingProp, DeepWater, Dark, Slick, Crusher, Magnet, ThinIce, Vent, ChainExplosive, HealPool };
+enum class Hz : u8 {
+    None, SlowGround, Cloud, FallingProp, DeepWater, Dark, Slick, Crusher, Magnet, ThinIce, Vent, ChainExplosive, HealPool, WaveLane, Lightning,
+    Edge
+};
 struct HazardDef {
     u8 kind, flags;               // flags: 1 lifts enemies, 2 bends bullets, 4 lit by burn, 8 heals enemies
     i32 x, y, a, b;               // units: a the radius (or width), b the depth
@@ -230,9 +247,10 @@ struct ArenaDef {
     int spawnerCount;
     HazardDef hazards[kMaxHazards];
     int hazardCount;
-    u8 hasBossSite;             // sites.boss: where a rooted boss stands, its nodes
+    i32 rx, ry;                 // the playable ellipse's half axes (an `edge` hazard is outside it)
+    u8 hasBossSite;             // sites.boss: where a rooted boss stands, its nodes (or arms)
     i32 bossX, bossY;
-    i32 nodeX[4], nodeY[4];
+    i32 nodeX[8], nodeY[8];
     int nodeCount;
     i32 lampX[8], lampY[8];     // sites.lamps (BLACKOUT)
     int lampCount;

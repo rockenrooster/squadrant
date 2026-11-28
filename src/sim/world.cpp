@@ -45,7 +45,7 @@ void World::init(const WorldConfig& cfg) {
     for (Corpse& b : corpse_) b = {-1, 0, 0, 0};
     corpseNext_ = regrowCount_ = 0;
     bossIdx_ = -1;
-    for (int n = 0; n < 4; ++n) nodeIdx_[n] = -1, nodeGen_[n] = 0, nodeBack_[n] = nodeDied_[n] = 0;
+    for (int n = 0; n < 8; ++n) nodeIdx_[n] = -1, nodeGen_[n] = 0, nodeBack_[n] = nodeDied_[n] = 0;
     nodesStunned_ = false;
     const Tuning& t = c_->t;
     for (int s = 0; s < kMaxPlayers; ++s) {
@@ -312,6 +312,11 @@ void World::tickPlayer(int s) {
     const i32 wantX = i32(i64(mx) * speed / 1024), wantY = i32(i64(my) * speed / 1024);
     i32 k = ml > 0 ? t.accelTicks : t.stopTicks;
     if (ground && ground->kind == u8(Hz::Slick) && ground->valueQ8 > 0) k = k * 256 / ground->valueQ8;
+    for (int zi = 0; zi < kMaxZones; ++zi)  // an Inker's slick pool
+        if (z_[zi].kind == ZoneKind::Pool && z_[zi].width > 0 && within(p.x, p.y, z_[zi].x, z_[zi].y, z_[zi].radius)) {
+            k = k * 256 / z_[zi].width;
+            break;
+        }
     p.vx += (wantX - p.vx) / maxv(1, k);
     p.vy += (wantY - p.vy) / maxv(1, k);
     if (ml > 0 && (wantX == p.vx && wantY == p.vy) == false && length(wantX - p.vx, wantY - p.vy) < 4) p.vx = wantX, p.vy = wantY;

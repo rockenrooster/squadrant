@@ -121,6 +121,14 @@ Input Bot::think(const World& w) {
         }
         fx += (tx - me.x) / (novice ? 8 : 6);
         fy += (ty - me.y) / (novice ? 8 : 6);
+        // a deck's edge (an arena with an `edge` hazard): back toward the middle once near the ellipse
+        const ArenaDef& ar = w.arena();
+        bool edge = false;
+        for (int h = 0; h < ar.hazardCount; ++h) edge |= ar.hazards[h].kind == u8(Hz::Edge);
+        if (edge && ar.rx > 0 && ar.ry > 0) {
+            const i64 qx = i64(me.x) * 1024 / ar.rx, qy = i64(me.y) * 1024 / ar.ry;
+            if (qx * qx + qy * qy > i64(870) * 870) fx -= me.x, fy -= me.y;
+        }
         if (--wanderT_ <= 0) {
             wanderT_ = rng_.range(60, 180);
             const u16 a = u16(rng_.next());

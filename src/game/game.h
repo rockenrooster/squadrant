@@ -123,6 +123,8 @@ private:
     void hazardsFrame();  // the arena's hazards between their events, the storms, the cave's lamps (view.cpp)
     float storm_ = 0;     // a storm's or blizzard's strength now, 0..1
     float cloud_ = 0;     // the local hero inside a Sporeling's cloud, 0..1
+    float inkTime_ = 0, inkShare_ = 0;  // an Inker's ink on the local hero's screen: seconds left, the screen's share, its side
+    bool inkLeft_ = true;
     u32 capsSeen_ = 0;    // the spent puff caps already taken out of the props
     u32 fixedDim_ = 0;    // BLACKOUT: the fixed lights darkened at unlit lamps
     V3 lampColor_{1.0f, 0.81f, 0.53f};  // a cave's lamp on each hero (readLook)

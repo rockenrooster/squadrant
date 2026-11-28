@@ -197,6 +197,24 @@ void World::killEnemy(int i, int seat, i32 pushX, i32 pushY, bool lights) {
         corpseNext_ = (corpseNext_ + 1) & 31;
     }
     if (d.linkTicks > 0 && regrowCount_ < 16) regrow_[regrowCount_++] = {e.kind, x, y, i32(tick_) + d.linkTicks};
+    if (d.tetherKind >= 0) {  // onPartnerDeath (the Arc Eel): its nearest partner is Frenzied and bites, if its row has the bite
+        const EnemyDef& pd = c_->enemies[d.tetherKind];
+        bool bites = false;
+        for (int k = 0; k < pd.attackCount; ++k) bites |= pd.attacks[k].gate == 2;
+        int best = -1;
+        i64 bestD = sq64(d.tetherRange) + 1;
+        for (int j = 0; bites && j < kMaxEnemies; ++j) {
+            const Enemy& o = e_[j];
+            if (j == i || o.kind != d.tetherKind || o.state == EState::Dead || o.widowed) continue;
+            const i64 d2 = dist2(o.x, o.y, x, y);
+            if (d2 < bestD) bestD = d2, best = j;
+        }
+        if (best >= 0) {
+            e_[best].widowed = 1;
+            e_[best].affixes |= kFrenzied;
+            emit({Ev::Attack, 255, u8(Atk::Bite), u8(e_[best].kind), e_[best].x, e_[best].y, 0, 0, 0, e_[best].yaw, u16(best)});
+        }
+    }
     if (d.flashRadius > 0)
         for (Enemy& o : e_)
             if (o.state != EState::Dead && o.state != EState::Arriving && c_->enemies[o.kind].move == Move::ShunLight &&
@@ -286,7 +304,7 @@ void World::tickTether(int i) {
     const i64 len2 = maxv<i64>(1, sq64(lx) + sq64(ly));
     for (int s = 0; s < cfg_.players; ++s) {
         const Player& p = p_[s];
-        if (p.state != PState::Standing) continue;
+        if (p.state != PState::Standing || p.dashTicks > 0) continue;  // a dash crosses the line unhurt
         const i64 t = clampv<i64>((i64(p.x - e.x) * lx + i64(p.y - e.y) * ly) * 1024 / len2, 0, 1024);
         const i32 cx = e.x + i32(lx * t / 1024), cy = e.y + i32(ly * t / 1024);
         if (within(p.x, p.y, cx, cy, c_->t.heroRadius + kOne / 4)) hurtPlayer(s, d.tetherDps / 10, cx, cy);
@@ -351,6 +369,18 @@ void World::tickEnemy(int i, bool think) {
     if (e.state == EState::Arriving) {
         if (--e.timer <= 0) e.state = EState::Moving;
         return;
+    }
+    if (d.growStages > 0) {  // grow (the Barnacle): stages over growTicks, each its scale and share of the full health
+        if (e.age == 0) e.growBase = e.maxHealth, e.growScale = e.scaleQ8;
+        const int st = minv(d.growStages - 1, int(i64(e.age) * d.growStages / maxv(1, d.growTicks)));
+        if (e.age == 0 || st != e.stage) {
+            const i32 was = e.age == 0 ? e.growBase : e.maxHealth;
+            e.stage = u8(st);
+            e.maxHealth = maxv(1, i32(i64(e.growBase) * d.growHealthQ8[st] / 256));
+            e.health = e.age == 0 ? minv(e.health, e.maxHealth) : minv(e.maxHealth, e.health + e.maxHealth - was);
+            e.scaleQ8 = e.growScale * d.growScaleQ8[st] / 256;
+        }
+        ++e.age;
     }
     // statuses: burn ticks its damage, shock stuns
     if (e.burnTicks > 0) {
@@ -517,6 +547,39 @@ void World::tickEnemy(int i, bool think) {
         }
         default: break;
     }
+    // parry (the Deckcrab, The Harbourmaster): aimed at, its claws come up a while (shots from that hero do a share),
+    // then it lunges down that aim
+    if (d.parryTicks > 0) {
+        if (e.parry > 0) {
+            const Player& by = p_[clampv(e.parrySeat, 0, cfg_.players - 1)];
+            e.yaw = turnToward(e.yaw, atan2A(by.y - e.y, by.x - e.x), d.turn);
+            if (--e.parry == 0) {
+                e.parryCd = 2 * kTicksPerSecond;  // PLACEHOLDER: 2 s before it parries again
+                int k = -1;
+                for (int j = 0; j < d.attackCount; ++j)
+                    if (d.attacks[j].verb == Atk::Charge && (k < 0 || d.attacks[j].gate == 1)) k = j;
+                if (k >= 0 && by.state == PState::Standing) {
+                    e.attack = k;
+                    e.yaw = atan2A(by.y - e.y, by.x - e.x);
+                    e.tx = by.x, e.ty = by.y;
+                    enemyAttack(i);
+                }
+            }
+            pushOut(e.x, e.y, e.radius);
+            return;
+        }
+        if (e.parryCd > 0) --e.parryCd;
+        else if (e.state == EState::Moving)
+            for (int s = 0; s < cfg_.players; ++s) {
+                const Player& p = p_[s];
+                if (p.state != PState::Standing || !within(p.x, p.y, e.x, e.y, kOne * 20)) continue;
+                const i32 da = angleDiff(p.aim, atan2A(e.y - p.y, e.x - p.x));
+                if ((da < 0 ? -da : da) > d.parryCone / 2) continue;
+                e.parry = d.parryTicks, e.parrySeat = s;
+                emit({Ev::Attack, 255, u8(Atk::Reflect), u8(e.kind), e.x, e.y, 0, 0, 0, e.yaw, u16(i)});
+                return;
+            }
+    }
     if (!hasTarget) return;
 
     // attacks: the first whose trigger holds and whose cooldown is done
@@ -524,6 +587,8 @@ void World::tickEnemy(int i, bool think) {
         for (int k = 0; k < d.attackCount; ++k) {
             const AttackDef& a = d.attacks[k];
             if (a.onLanding || e.cooldown[k] > 0 || a.verb == Atk::Aura || a.verb == Atk::Tether || a.verb == Atk::Spawn) continue;
+            if (a.gate == 1 || (a.gate == 2 && !e.widowed) || (a.gate == 3 && e.stage + 1 < d.growStages)) continue;
+            if (d.move == Move::Dive) continue;  // the Gullwing drops its lobs from its dive
             const i32 reach = a.trigger > 0 ? a.trigger : a.range + (a.verb == Atk::Bite ? e.radius + c_->t.heroRadius : 0);
             if (dist > reach) continue;
             if (a.verb == Atk::Charge && dist < kOne * 4) continue;
@@ -567,6 +632,61 @@ void World::tickEnemy(int i, bool think) {
             e.z = d.flyHeight;
             if (dist <= e.radius + c_->t.heroRadius + kOne / 8) move = false;
             break;
+        case Move::Flank:  // comes on sideways, sideDegrees off the line to its target (half of them each way), then closes
+            if (dist > kOne * 4) {
+                bool ok = false;
+                const u16 f = flowDir(e.target, e.x, e.y, ok);
+                dir = u16((ok ? f : toTarget) + ((e.gen & 1) ? i32(d.flankAngle) : -i32(d.flankAngle)) * minv(dist - kOne * 4, kOne * 6) / (kOne * 6));
+            } else if (dist <= e.radius + c_->t.heroRadius + kOne / 8) {
+                move = false;
+            }
+            break;
+        case Move::Dive: {
+            // the Gullwing: away off the screen (high: no shot reaches it) for diveAway, then down a line through its
+            // target's spot in diveTicks (low enough to shoot), dropping its lobs `gap` apart along the line; then away
+            move = false;
+            if (e.dartTicks > 0) {
+                e.z = minv(d.diveHeight, kOne * 2);
+                e.x += e.vx, e.y += e.vy;
+                if (--e.dartTicks == 0) e.moveCd = d.diveAway;
+                break;
+            }
+            e.z = kOne * 12;
+            if (e.moveCd > 0 || !hasTarget || d.attackCount == 0) break;
+            const AttackDef& a = d.attacks[0];
+            const u16 way = u16(e.rng.next());
+            e.yaw = way;
+            e.x = tp.x - dirX(way, d.diveLen / 2), e.y = tp.y - dirY(way, d.diveLen / 2);
+            e.px = e.x, e.py = e.y;
+            e.dartTicks = maxv(1, d.diveTicks);
+            e.vx = dirX(way, d.diveLen) / e.dartTicks, e.vy = dirY(way, d.diveLen) / e.dartTicks;
+            if (const int zi = addZone(ZoneKind::Telegraph); zi >= 0) {
+                Zone& z = z_[zi];
+                z.tele = Telegraph::Line, z.source = i, z.x = e.x, z.y = e.y, z.angle = way, z.length = d.diveLen, z.width = kOne * 2;
+                z.ticks = z.total = e.dartTicks;
+            }
+            // its lobs: `count` along the line round the target's spot, each on a red disc till it lands
+            const i32 flight = maxv(1, a.flight) + e.dartTicks / 2;
+            for (int k = 0, put = 0; k < kMaxProjectiles && put < a.count; ++k) {
+                Projectile& p = pr_[k];
+                if (p.alive) continue;
+                const i32 along = (put * 2 - (a.count - 1)) * a.gap / 2;
+                const i32 tx = tp.x + dirX(way, along), ty = tp.y + dirY(way, along);
+                ++put;
+                const u16 g = p.gen;
+                p = Projectile{};
+                p.gen = u16(g + 1), p.alive = true, p.fromEnemy = 1, p.owner = 255;
+                p.x = p.px = tx, p.y = p.py = ty, p.ticks = flight;  // it falls where it lands: the disc shows the spot
+                p.damage = i32(i64(a.damage) * e.damageQ8 / 256);
+                p.radius = a.teleRadius > 0 ? a.teleRadius : kOne;
+                if (const int zi = addZone(ZoneKind::Telegraph); zi >= 0) {
+                    Zone& z = z_[zi];
+                    z.tele = Telegraph::Disc, z.source = i, z.x = tx, z.y = ty, z.radius = p.radius, z.ticks = z.total = flight;
+                }
+            }
+            emit({Ev::TeleStart, 255, u8(Atk::Lob), u8(e.kind), e.x, e.y, tp.x, tp.y, e.dartTicks, way, u16(i)});
+            break;
+        }
         case Move::KeepRange: {
             if (dist > d.keepRange + d.keepBand) {
                 bool ok = false;
@@ -749,9 +869,27 @@ void World::enemyAttack(int i) {
                 p.damage = dmg;
                 p.radius = a.teleRadius > 0 ? a.teleRadius : kOne;
                 p.poolRadius = a.poolRadius, p.poolTicks = a.poolTicks, p.poolDps = i32(i64(a.poolDps) * e.damageQ8 / 256);
+                p.poolTractionQ8 = a.poolTractionQ8, p.inkTicks = a.inkTicks, p.inkQ8 = a.inkQ8;  // the Inker's
             }
             break;
         }
+        case Atk::Mine:
+            // the Barnacle: a ring of `count` shards, straight out at `speed` to `range`; each hits the first hero it meets
+            for (int k = 0, put = 0; k < kMaxProjectiles && put < a.count; ++k) {
+                Projectile& p = pr_[k];
+                if (p.alive) continue;
+                const u16 dirA = u16(put * 65536 / a.count + e.yaw);
+                ++put;
+                const u16 g = p.gen;
+                p = Projectile{};
+                p.gen = u16(g + 1), p.alive = true, p.fromEnemy = 1, p.owner = 255, p.kind = Proj::Pellet;
+                p.x = p.px = e.x + dirX(dirA, e.radius), p.y = p.py = e.y + dirY(dirA, e.radius);
+                p.vx = dirX(dirA, maxv(1, a.speed)), p.vy = dirY(dirA, maxv(1, a.speed));
+                p.ticks = maxv(1, a.range / maxv(1, a.speed));
+                p.damage = dmg;
+                p.radius = kOne / 4;
+            }
+            break;
         case Atk::Burst:
             emit({Ev::Explosion, 255, 3, u8(e.kind), e.x, e.y, 0, 0, a.radius});
             for (int s = 0; s < cfg_.players; ++s)

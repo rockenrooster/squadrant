@@ -39,10 +39,11 @@ void World::initHazards() {
     for (int i = 0; i < a_->hazardCount; ++i) {
         const HazardDef& h = a_->hazards[i];
         const int k = h.kind & 31;
-        // several of a kind on one clock take turns: vents one after another, magnets in turn (PLACEHOLDER: the rows
-        // name no order beyond the Magnet Field's "the two take turns")
+        // several of a kind on one clock take turns (magnets half a cycle apart, the planner's; crushers and rocks ours),
+        // vents all together; a row's phaseSeconds puts it at that time in its cycle
         const i32 cycle = h.kind == u8(Hz::Magnet) ? h.lasts + h.off : h.kind == u8(Hz::FallingProp) ? kRockEvery : h.every;
-        hz_[i].offset = cycle * seen[k]++ / maxv(1, total[k]);
+        hz_[i].offset = h.kind == u8(Hz::Vent) ? 0 : cycle * seen[k] / maxv(1, total[k]);
+        ++seen[k];
         if (h.phase >= 0 && cycle > 0) hz_[i].offset = ((cycle - h.phase) % cycle + cycle) % cycle;  // phaseSeconds: off at that time
     }
 }
@@ -225,6 +226,75 @@ void World::tickHazards() {
                 for (Enemy& en : e_)
                     if (en.state != EState::Dead && en.health < en.maxHealth && within(en.x, en.y, h.x, h.y, h.a + en.radius))
                         en.health = minv(en.maxHealth, en.health + heal);
+                break;
+            }
+            case Hz::Edge: {
+                // over the deck's edge (outside the arena's ellipse): `damage`, and back on the deck just inside it
+                if (a_->rx <= 0 || a_->ry <= 0) break;
+                for (int s = 0; s < cfg_.players; ++s) {
+                    Player& p = p_[s];
+                    if (p.state != PState::Standing) continue;
+                    const i64 qx = i64(p.x) * 1024 / a_->rx, qy = i64(p.y) * 1024 / a_->ry;
+                    const i64 r2 = qx * qx + qy * qy;
+                    if (r2 <= i64(1024) * 1024) continue;
+                    const i64 len = i64(isqrt64(u64(r2)));
+                    emit({Ev::Hazard, u8(s), 0, h.kind, p.x, p.y, 0, 0, kOne, 0, u16(i)});
+                    p.x = i32(i64(p.x) * 960 / len), p.y = i32(i64(p.y) * 960 / len);
+                    p.vx = p.vy = p.dashTicks = 0;
+                    pushOut(p.x, p.y, t.heroRadius);
+                    hurtPlayer(s, h.damage, 0, 0);
+                }
+                break;
+            }
+            case Hz::Lightning: {  // a mast: a red disc warnSeconds ahead, then the strike on whoever is in it
+                const i32 every = maxv(1, h.every);
+                const i32 at = (fightTicks_ + st.offset) % every;
+                if (h.warn > 0 && at == every - h.warn) telegraph(Telegraph::Disc, h.x, h.y, h.a, h.warn);
+                if (at != 0) break;
+                emit({Ev::Hazard, 255, 0, h.kind, h.x, h.y, 0, 0, h.a, 0, u16(i)});
+                for (int s = 0; s < cfg_.players; ++s)
+                    if (within(p_[s].x, p_[s].y, h.x, h.y, h.a + t.heroRadius)) hurtPlayer(s, h.damage, h.x, h.y);
+                blast(h.x, h.y, h.a, h.damage, 0, 0, -1, false, 0);
+                break;
+            }
+            case Hz::WaveLane: {
+                // a wave up the lane (a box h.a across, h.b along, centred on x, y): a red lane warnSeconds ahead, then a
+                // band 2 m deep runs its length in `lasts`; a hero it meets takes `damage` and is pushed pushMetres up the
+                // lane, an enemy is shoved as far (once a wave each)
+                const i32 every = maxv(1, h.every);
+                const i32 at = (fightTicks_ + st.offset) % every;
+                const bool alongY = h.region == 2 || h.region == -2;
+                const i32 sign = h.region < 0 ? -1 : 1;
+                const u16 way = alongY ? u16(sign > 0 ? 16384 : 49152) : u16(sign > 0 ? 0 : 32768);
+                if (h.warn > 0 && at == every - h.warn)
+                    if (Zone* z = telegraph(Telegraph::Line, h.x - dirX(way, h.b / 2), h.y - dirY(way, h.b / 2), 0, h.warn))
+                        z->angle = way, z->length = h.b, z->width = h.a;
+                if (at == 0) {
+                    st.inside = 0;
+                    emit({Ev::Hazard, 255, 1, h.kind, h.x, h.y, 0, 0, h.a, way, u16(i)});
+                }
+                if (at >= maxv(1, h.lasts)) break;
+                const i32 front = -h.b / 2 + i32(i64(h.b) * at / maxv(1, h.lasts));  // along the lane from its centre
+                const i32 push = i32(i64(h.valueQ8) * kOne / 256);
+                const u32 stamp = u32(fightTicks_ - at + 1);
+                auto inBand = [&](i32 x, i32 y) {
+                    const i32 along = sign * (alongY ? y - h.y : x - h.x), across = alongY ? x - h.x : y - h.y;
+                    return (across < 0 ? -across : across) <= h.a / 2 && along <= front && along >= front - kOne * 2;
+                };
+                for (int s = 0; s < cfg_.players; ++s) {
+                    Player& p = p_[s];
+                    if (p.state != PState::Standing || ((st.inside >> s) & 1) || !inBand(p.x, p.y)) continue;
+                    st.inside = u8(st.inside | (1 << s));
+                    hurtPlayer(s, h.damage, p.x - dirX(way, kOne), p.y - dirY(way, kOne));
+                    p.x += dirX(way, push), p.y += dirY(way, push);
+                    pushOut(p.x, p.y, t.heroRadius);
+                }
+                for (Enemy& en : e_) {
+                    if (en.state == EState::Dead || en.state == EState::Arriving || en.z > kOne || en.waveHit == stamp || !inBand(en.x, en.y))
+                        continue;
+                    en.waveHit = stamp;
+                    if (!c_->enemies[en.kind].large) en.shoveX += dirX(way, push / 4), en.shoveY += dirY(way, push / 4);
+                }
                 break;
             }
             case Hz::FallingProp: {
