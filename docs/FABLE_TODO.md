@@ -1,7 +1,7 @@
 # SQUADRANT — the planner's (Fable's) work: what is done, what the coder is asked for, what comes later
 
-State on 2026-11-27, after pack A8 (world 5, Tidebreak Rig). Packs A3 to A7 are committed; A8 is in the tree, not
-committed. Worlds 6 to 10 still stand on world 1's art.
+State on 2026-11-27, after pack A9 (world 6, Slagworks). Packs A3 to A8 are committed; A9 is in the tree, not
+committed. Worlds 7 to 10 still stand on world 1's art.
 
 ## Done
 
@@ -17,9 +17,21 @@ committed. Worlds 6 to 10 still stand on world 1's art.
 | **Pack A6: world 3 complete** | `../assets/tex/w03_*` (ground set, 2.0 MB; a plain white gobo), `../assets/arena/w03_*` (six arenas), 18 props `mesh/w03_*`, the five Rimefolk, `nanny_frost`, `permafrost` (`mesh/` and `anim/`), `design/enemies.json` (+7 rows), `design/bosses.json` (+2), `design/contracts.json` (3.1 to 3.12). 3.39 MB in all | `sq_check.py` on all 120 mesh and clip files: no bad file. `content.py --check` passes (196 entries, 19.78 MB). Every PNG and JSON of the pack was opened again after the PC's crashes. Looked at: `captures/fable/a6_ground.png`, `a6_arenas_sheet.png`, `a6_fauna.png`, `a6_boss.png`, `a6_props.png` (Blender, from the exported files) and `eng3_*.png` (the game on a pack of these files: all six arenas, Nanny Frost, Permafrost). The bake below |
 | **Pack A7: world 4 complete** | `../assets/tex/w04_*` (ground set, a plain white gobo), `../assets/arena/w04_*` (six arenas), 15 props `mesh/w04_*`, the five Mycelids, `old_shambles`, `cap_node`, `mother_cap` (`mesh/` and `anim/`), `design/enemies.json` (+8 rows), `design/bosses.json` (+2), `design/contracts.json` (4.1 to 4.12). 52 files, 3.07 MB | `sq_check.py` on the 31 mesh and clip files: no bad file. `content.py --check` passes. Looked at: `captures/fable/a7_arenas_sheet.png`, `a7_fauna.png`, `a7_boss.png`, `a7_props.png` (Blender, from the exported files) and nine `eng4_*.png` (the game on a pack of these files: all six arenas, 4.9's light, Old Shambles, The Mother Cap). The bake below |
 | **Pack A8: world 5 complete** | `../assets/tex/w05_*` (ground set, a plain white gobo), `../assets/arena/w05_*` (six arenas), 21 props `mesh/w05_*`, the five Tidefolk, `harbourmaster`, `undertow`, `undertow_arm` (`mesh/` and `anim/`), `design/enemies.json` (+8 rows), `design/bosses.json` (+2), `design/contracts.json` (5.1 to 5.12). 58 files, 3.78 MB | `sq_check.py` on the 37 mesh and clip files: no bad file. `content.py --check` passes (336 entries, 27.49 MB, with the coder's uncommitted `content.py`). Looked at: `captures/fable/a8_ground.png`, `a8_arenas_sheet.png`, `a8_fauna.png`, `a8_boss.png`, `a8_props.png` (Blender, from the exported files; the ground, arena and props sheets were looked at before the last recolour and rebuilt after it) and `eng5_*.png` (the game, build ee93618, on a pack of these files: all six arenas, The Harbourmaster, Undertow; all eight looked at, three of them, the Main Deck, Storm Deck and Gangways, after the recolour). The bake below |
+| **Pack A9: world 6 complete** | `../assets/tex/w06_*` (ground set, a plain white gobo), `../assets/arena/w06_*` (six arenas), 17 props `mesh/w06_*`, the five Cinderkin and plant, `shift_boss`, `foreman` (`mesh/` and `anim/`), `design/enemies.json` (+7 rows), `design/bosses.json` (+2), `design/contracts.json` (6.1 to 6.12), `design/look.json` (world 6's ambient). 52 files, 2.5 MB | `sq_check.py` on the 31 mesh and clip files: no bad file. `content.py --check` passes (394 entries, 30.25 MB, with the coder's uncommitted `content.py`). Looked at: `captures/fable/a9_ground.png`, `a9_arenas_sheet.png`, `a9_fauna.png`, `a9_boss.png`, `a9_props.png` (Blender, from the exported files; the ground, arena and props sheets were looked at before the last relighting and recolour and rebuilt after) and `eng6_*.png` (the game, build d5bee63, on a pack of these files: all six arenas, the Shift Boss, The Foreman; all eight looked at, the Casting Floor, Conveyor Hall and Slag Heaps after the last change). The bake below |
 
 World 3's and world 4's concept pictures are `concept/world_03_coldharbor.png` and `world_04_underglow.png`, made
 with the plan. World 5 has none: it was built from `CONTENT` 1 and 3.5 and `ART_DIRECTION` 2 and 3.
+
+**Changed outside world 6 in the A9 run:**
+
+- `make_arenas.py` (world 6's pocket filler, `w06_slag_small`), `preview.py` (the three `a9_*` sheets). New:
+  `tools/art/make_w06.py`, `make_actors_w06.py`, `captures/fable/w06_rows.py`.
+- **World 4, on the coder's questions** (baked on build d5bee63, 10 seeds, careful):
+  - BLACKOUT's `relightSeconds`: 3 to 10 (4.1, 4.4) and 4 to 12 (4.9). The runs take 77, 73 and 101 s, all 10 of 10;
+    pars are now 90, 88 and 118. The rule stays as coded (progress kept when a hero steps off).
+  - Old Shambles' `rule.raiseMax`: 2. At 5 the bot won 3 of 10; at 2, 7 of 10 (time 0.94 of par), three seeds dead
+    inside 47 s. Before its verbs ran, 4.11 was 8 of 10. **World 4's budgets were set on a build with no Lantern
+    aura, death cloud, tether or raising, and want a pass now that those run** (not done in this run).
 
 **Changed outside world 5 in the A8 run:** `make_arenas.py` (world 5's pocket filler, `w05_crate`), `preview.py` (the
 three `a8_*` sheets, their glow and ground colours). New: `tools/art/make_w05.py`, `make_actors_w05.py`,
@@ -100,6 +112,24 @@ Generators: `tools/art/make_actors.py`, `make_arenas.py` (also the library: `fbm
 | 5.11 | Supervisor | Helipad | Harbour Dues (The Harbourmaster: Giant, Armoured) |
 | 5.12 | Boss | Storm Deck | Deep Pockets (Undertow) |
 
+| # | Type | Arena | Name |
+|---|---|---|---|
+| 6.1 | RUSH | Conveyor Hall | Continuous Improvement |
+| 6.2 | HOLD | Casting Floor | Mould Breakers |
+| 6.3 | SALVAGE | Slag Heaps | Waste Not |
+| 6.4 | SWEEP | The Crucible | Melting Pot |
+| 6.5 | HAUL (spike) | Rolling Mill | Through the Mill |
+| 6.6 | PAYDAY | Casting Floor | Hot Money |
+| 6.7 | NEST | Slag Heaps | Pest Control, Phase Six |
+| 6.8 | HUNT | Conveyor Hall | Line Managers |
+| 6.9 | RUSH (spike) | Rolling Mill | Crunch Time |
+| 6.10 | LAST CALL | Stack Row | Burn Rate |
+| 6.11 | Supervisor | Stack Row | Performance Review (Shift Boss: Giant, Volatile) |
+| 6.12 | Boss | The Crucible | Constructive Dismissal (The Foreman) |
+
+World 6 brings its kinds in over 6.1 to 6.5 (Cinder, Slagger, Bellows, Fixer, Ladler), with Skitters as the small
+change. No Ladler is in a contract that ends when every enemy is dead (it walks at 1.6 and stands 12 m off).
+
 World 5 brings its kinds in over 5.1 to 5.5 (Deckcrab, Arc Eel, Inker, Gullwing, Barnacle), with Skitters as the
 small change (the Tidefolk cost 2 to 4 each) and a few Sporelings and Bursters. No Barnacle is in a contract that
 ends when every enemy is dead (it never comes to the bot).
@@ -168,6 +198,24 @@ are wired the numbers above will be too kind and the budgets will want cutting. 
 than `CONTENT` wants for that reason turned round: with a bite as well as its charge and the Giant's slam the bot
 lost 6 of 10 on the small pad, so the row has the charge alone (health 420, charge 14).
 
+**World 6** (`bake_w06.txt`, 10 seeds, the careful bot, build d5bee63; no bleed-out). The arenas were rebuilt after
+it with other lights and colours only: every prop, blocker, spawner and hazard is where it was.
+
+| Contract | Finished | Time / par | Contract | Finished | Time / par |
+|---|---|---|---|---|---|
+| 6.1 RU (as LAST CALL) | 10 | 0.92 | 6.7 NE (as HUNT) | 10 | 0.59 |
+| 6.2 HO | 10 | 0.85 | 6.8 HU | 10 | 0.92 |
+| 6.3 SA (as HOLD) | 10 | 0.83 | 6.9 RU (as LAST CALL) | 10 | 0.91 |
+| 6.4 SW | 10 | 0.92 | 6.10 LC | 10 | 0.97 |
+| 6.5 HA (as HOLD) | 10 | 0.86 | 6.11 SV | 10 | 0.85 |
+| 6.6 PD | 10 | 0.96 | 6.12 BO | 9 | 0.79 |
+
+World 6 is 119 of 120. Budgets are 0.34 of world 1's shapes (6.4 0.24, 6.7 0.26, 6.9 0.28, 6.10 0.30, 6.11 0.18,
+6.12 0.16). As with world 5, the build has no code that I know of for a trail, a split, a push or pull, a heal, lava,
+conveyors or flame stacks, so these numbers are kind: a Slagger was one enemy of 200, not seven. The crushers of
+the Rolling Mill did run. The Foreman's row is softer than first written (health 1350, its ladle 14 and a pool of
+12 a second for 5 s): at 1600, 20 and 30 a second the bot lost 2 or 3 of 10 on the ring.
+
 World 3's budgets are 0.45 to 0.60 of the same shapes in world 1. A Sledder's row has speed 3.0 and a `charge` of
 speed 12 (`CONTENT` 3.3's 12 is the slide); the other rows have `CONTENT`'s numbers.
 
@@ -175,6 +223,36 @@ speed 12 (`CONTENT` 3.3's 12 is the slide); the other rows have `CONTENT`'s numb
 
 Nothing here was changed in `src/`, `shaders/`, `scripts/`, `tools/content.py`, `android/` build files or `web/*.js`.
 
+000. **World 6 (pack A9).** The rows load and the twelve contracts play on build d5bee63. What the rows ask for:
+   - **Splat names for world 6:** red `slag`, green `walkway`, blue `lava`. No hazard of world 6 uses a `where` on
+     the splat (so the check passes without them): molten metal is given as shapes.
+   - **Hazards with no code:** `lava` (a box `x`, `y`, `w`, `d` or a disc `radius`; `damage` 60 a second to anything
+     in it, hero or enemy; each is also a "low" blocker, so feet stop at its lip and only a push, a pull or a belt
+     puts a body in); `conveyor` (a box, `speed` 3 m/s along `direction`: it carries heroes, enemies, pickups and
+     pools, and over the lip of the pit at its end); `flame-stack` (`radius` 3.2 round its `x`, `y`, `everySeconds`
+     8, `warnSeconds` 1.2, `lastsSeconds` 2, `damage` 30 a second and `status` burn, to heroes and enemies,
+     `phaseSeconds`). The Rolling Mill's `crusher`s are yours already; they name a `mesh` (`w06_hammer`).
+   - **The bot** will need to keep off lava, lit stacks and a Ladler's pools once they hurt.
+   - `cinder`: second attack `trail` (2 s of flame 1 m wide behind it, 12 a second, burn, heroes only).
+   - `slagger`: `split` `on` death (`into` 2, `generations` 2, `healths` [80, 25], `scales`, `speeds`, `damages`;
+     clip `special` for `seconds` 0.4 first, and an explosion in that time should hit what comes out).
+   - `bellows`: `push` (a cone of `coneDegrees` 50 to `range` 9, `metres` 5, `overLowBlockers`: the one thing that
+     puts a hero in a channel) then `pull` (`metres` 4, `afterPushSeconds` 1.2, clip `special`).
+   - `fixer`: `fly` with `target` "most-hurt-enemy" and `fleeHeroesMetres` 8; `heal` (`perSecond` 40, `range` 6, a
+     `beam` to its patient, clip `attack` held).
+   - `ladler`: its `lob`'s `pool` works today; `maxPools` 3 (its fourth puts out its first).
+   - `shift_boss` and `bosses.json` `supervisors`: its `rule` (`splitInto` 4, `generations` 3, `pieceCap` 24,
+     `noSplitIn`: a piece that dies in a lit flame stack or in lava does not split; every piece Volatile).
+   - `foreman` and `bosses.json`: placed at `sites.boss.at` and moved along `sites.boss.rail` (16 points; move
+     `orbit` with `along`; `arenaRule.railSpeed` by phase); today it arrives at an edge and walks into the arena.
+     `ladle` (bone `ladle`: hits on it while its clip is `windup` or `attack` count toward `healthShare` 0.05 of
+     its health; then clip `special` for `stunSeconds` 4, it takes `selfDamageShare` 0.06, and `weakPoint.damageTimes`
+     2.5 applies; otherwise its `front-armour` of 0.5 all round). Its second attack `pull` is the magnet (one
+     hero dragged `metres` 6 toward the rail). The phases' lob counts and pools, the adds, `pitGrowsMetres`.
+   - Contract types as before: 6.1 and 6.9 RUSH (`sites.rush`), 6.3 SALVAGE, 6.5 HAUL, 6.7 NEST.
+   - **Hazard looks for world 6:** lava needs none (the ground and its light are the look; a body in it throws
+     sparks); a belt is its mesh, the chevrons scrolling at `speed` if you can scroll a material, else nothing; a
+     flame stack's warning is the red ring, its burn a ring of fire sprites `radius` wide and 1.5 m high.
 00. **World 5 (pack A8).** The rows load and the twelve contracts play on build ee93618. What the rows ask for:
    - **Splat names for world 5:** red `rust` (the rusted grating), green `paint` (new: white paint), blue `water`
      (the sea). No hazard of world 5 uses a `where` on the splat today.
@@ -293,7 +371,16 @@ Nothing here was changed in `src/`, `shaders/`, `scripts/`, `tools/content.py`, 
   lamps. `eng3_frozen_lake.png`, `eng3_pipeline.png`, `eng3_whiteout_ridge.png` and `eng3_nanny_frost.png` may be from the
   first, bluer snow and weaker lamps (the PC crashed between captures and I cannot tell), and the Pipeline's and the
   Ridge's predate their last layout change; their maps in `a6_arenas_sheet.png` are current.
-- The novice bot was not run on world 3, 4 or 5.
+- The novice bot was not run on world 3, 4, 5 or 6.
+- World 6 in the engine is orange all over even with the cool lamps (dark share 0.15 to 0.45, mean luminance 0.09
+  to 0.16): the seat 1 hero's orange is close to the floor's (`eng6_casting_floor.png`). The numbers to turn:
+  `make_w06.py`'s `BAY_S` (4.5) and `MOLTEN_S` (5.0), `look.worlds.6.grade.saturation` (1.14).
+- The slag heaps are dark masses with little shape (`eng6_slag_heaps.png`); the belts are near black under their
+  chevrons (`eng6_conveyor_hall.png`); the steel pillar's flanges are turned wrong (`a9_props.png`).
+- `eng6_foreman.png` shows the boss walked into the ring, not on its rail. The white box in
+  `eng6_rolling_mill.png` is the coder's crusher, not `w06_hammer`.
+- The Crucible was checked for a body of radius 2.4 from its edges; The Foreman's is 2.2 and it should never leave
+  the rail.
 - World 5's engine pictures are dark (dark share 0.59 to 0.66, mean luminance 0.11 to 0.19, with the hero's lamp):
   wet deck plate gives little light back, and the sea is unlit black. The numbers to turn are `make_w05.py`'s
   `FLOOD_S` (7.0) and the floodlights' range (12 m), or `look.worlds.5.ambient.strength` (0.45).
@@ -318,4 +405,4 @@ Nothing here was changed in `src/`, `shaders/`, `scripts/`, `tools/content.py`, 
 | With pack A3, later | Per-hero helmets and packs; the twelve affix marks of `affixes.json` |
 | Before P4's content | 58 weapons, `traits.json`, `mods.json`, `certs.json`, `mutators.json`, 29 power-ups, 11 gadgets, 9 suits; worlds 1 to 3's shop weapon models |
 | Packs S2 to S13 | Every remaining sound; the theme and ten songs in four layers (each needs the owner's yes) |
-| Packs A9 to A13 | Worlds 6 to 10, a world at a time, as A8 (worlds 6 and 9 have no sun: their arenas are lit by fixed lights alone); `worlds.json`; the concept pictures of worlds 5 to 10 |
+| Packs A10 to A13 | Worlds 7 to 10, a world at a time, as A9 (world 9 has no sun: their arenas are lit by fixed lights alone); `worlds.json`; the concept pictures of worlds 5 to 10 |

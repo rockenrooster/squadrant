@@ -1,0 +1,1185 @@
+{
+ "_schema": "TECH_SPEC 9.3: an arena. Metres; x right, y away from the camera; the origin is the middle. A blocker with \"low\" stops feet, not shots (water, a trench lip): the game does not read it yet. sites, hazards and weather are for the mission rules and are not packed yet.",
+ "name": "Rolling Mill",
+ "world": 6,
+ "size": [
+  84.0,
+  32.0
+ ],
+ "bounds": {
+  "kind": "ellipse",
+  "rx": 39.0,
+  "ry": 12.5
+ },
+ "splat": "w06_rolling_mill_splat.png",
+ "ground": [
+  "w06_albedo_%d.png",
+  "w06_nrh_%d.png"
+ ],
+ "gobo": "w06_gobo.png",
+ "pod": {
+  "x": -31.0,
+  "y": 0.0,
+  "yaw": 0.0
+ },
+ "sites": {
+  "beacon": [
+   -21.0,
+   -2.0
+  ],
+  "nests": [
+   [
+    -30,
+    -5
+   ],
+   [
+    -5,
+    4
+   ],
+   [
+    8,
+    -4
+   ],
+   [
+    30,
+    0
+   ]
+  ],
+  "crates": [
+   [
+    -24,
+    2
+   ],
+   [
+    -4,
+    -4.5
+   ],
+   [
+    6,
+    4.5
+   ],
+   [
+    24,
+    -2.5
+   ]
+  ],
+  "haul": [
+   [
+    34,
+    0
+   ],
+   [
+    20,
+    -3.6
+   ],
+   [
+    10,
+    3.6
+   ],
+   [
+    0,
+    -3.6
+   ],
+   [
+    -10,
+    3.6
+   ],
+   [
+    -20,
+    -3.6
+   ],
+   [
+    -30,
+    0
+   ]
+  ],
+  "hunt": [
+   [
+    -35,
+    3
+   ],
+   [
+    35,
+    -3
+   ],
+   [
+    0,
+    9
+   ],
+   [
+    0,
+    -9
+   ]
+  ],
+  "podReturn": [
+   [
+    -5,
+    -4
+   ],
+   [
+    22,
+    4
+   ],
+   [
+    34,
+    0
+   ]
+  ],
+  "rush": {
+   "start": [
+    -31,
+    0
+   ],
+   "end": [
+    33,
+    0
+   ],
+   "gates": [
+    [
+     -15,
+     0
+    ],
+    [
+     0,
+     3
+    ],
+    [
+     15,
+     0
+    ]
+   ]
+  },
+  "hammers": [
+   [
+    -20,
+    3.6
+   ],
+   [
+    -10,
+    -3.6
+   ],
+   [
+    0,
+    3.6
+   ],
+   [
+    10,
+    -3.6
+   ],
+   [
+    20,
+    3.6
+   ]
+  ],
+  "molten": [
+   [
+    0.0,
+    14.6
+   ]
+  ]
+ },
+ "spawners": [
+  {
+   "kind": "burrow",
+   "x": -33.0,
+   "y": 4.46,
+   "quadrant": "left"
+  },
+  {
+   "kind": "burrow",
+   "x": -33.0,
+   "y": -4.46,
+   "quadrant": "left"
+  },
+  {
+   "kind": "burrow",
+   "x": -25.0,
+   "y": 7.39,
+   "quadrant": "left"
+  },
+  {
+   "kind": "burrow",
+   "x": -25.0,
+   "y": -7.39,
+   "quadrant": "left"
+  },
+  {
+   "kind": "burrow",
+   "x": -15.0,
+   "y": 9.34,
+   "quadrant": "up"
+  },
+  {
+   "kind": "burrow",
+   "x": -15.0,
+   "y": -9.34,
+   "quadrant": "down"
+  },
+  {
+   "kind": "burrow",
+   "x": -5.0,
+   "y": 10.2,
+   "quadrant": "up"
+  },
+  {
+   "kind": "burrow",
+   "x": -5.0,
+   "y": -10.2,
+   "quadrant": "down"
+  },
+  {
+   "kind": "burrow",
+   "x": 5.0,
+   "y": 10.2,
+   "quadrant": "up"
+  },
+  {
+   "kind": "burrow",
+   "x": 5.0,
+   "y": -10.2,
+   "quadrant": "down"
+  },
+  {
+   "kind": "burrow",
+   "x": 15.0,
+   "y": 9.34,
+   "quadrant": "up"
+  },
+  {
+   "kind": "burrow",
+   "x": 15.0,
+   "y": -9.34,
+   "quadrant": "down"
+  },
+  {
+   "kind": "burrow",
+   "x": 25.0,
+   "y": 7.39,
+   "quadrant": "right"
+  },
+  {
+   "kind": "burrow",
+   "x": 25.0,
+   "y": -7.39,
+   "quadrant": "right"
+  },
+  {
+   "kind": "burrow",
+   "x": 33.0,
+   "y": 4.46,
+   "quadrant": "right"
+  },
+  {
+   "kind": "burrow",
+   "x": 33.0,
+   "y": -4.46,
+   "quadrant": "right"
+  },
+  {
+   "kind": "burrow",
+   "x": -36.0,
+   "y": 2.0,
+   "quadrant": "left"
+  },
+  {
+   "kind": "burrow",
+   "x": 36.0,
+   "y": -2.0,
+   "quadrant": "right"
+  },
+  {
+   "kind": "edge",
+   "x": -40.0,
+   "y": 0.0
+  },
+  {
+   "kind": "edge",
+   "x": 40.0,
+   "y": 0.0
+  }
+ ],
+ "props": [
+  {
+   "mesh": "w06_pillar",
+   "x": -20.0,
+   "y": 9.2,
+   "yaw": 1.31,
+   "scale": 1.0
+  },
+  {
+   "mesh": "w06_pillar",
+   "x": -10.0,
+   "y": -9.2,
+   "yaw": 2.92,
+   "scale": 1.0
+  },
+  {
+   "mesh": "w06_pillar",
+   "x": 0.0,
+   "y": 9.2,
+   "yaw": 2.62,
+   "scale": 1.0
+  },
+  {
+   "mesh": "w06_pillar",
+   "x": 10.0,
+   "y": -9.2,
+   "yaw": 1.57,
+   "scale": 1.0
+  },
+  {
+   "mesh": "w06_pillar",
+   "x": 20.0,
+   "y": 9.2,
+   "yaw": 1.48,
+   "scale": 1.0
+  },
+  {
+   "mesh": "w06_ingots",
+   "x": -27.0,
+   "y": 3.5,
+   "yaw": 0.0,
+   "scale": 1.0
+  },
+  {
+   "mesh": "w06_ingots",
+   "x": 27.0,
+   "y": -3.5,
+   "yaw": 0.0,
+   "scale": 1.0
+  },
+  {
+   "mesh": "w06_ingots",
+   "x": -5.0,
+   "y": -7.5,
+   "yaw": 0.0,
+   "scale": 1.0
+  },
+  {
+   "mesh": "w06_ingots",
+   "x": 5.0,
+   "y": 7.5,
+   "yaw": 0.0,
+   "scale": 1.0
+  },
+  {
+   "mesh": "w06_ingots",
+   "x": 15.0,
+   "y": 6.5,
+   "yaw": 0.0,
+   "scale": 1.0
+  },
+  {
+   "mesh": "w06_ingots",
+   "x": -15.0,
+   "y": -6.5,
+   "yaw": 0.0,
+   "scale": 1.0
+  },
+  {
+   "mesh": "w06_cart",
+   "x": -25.0,
+   "y": -5.0,
+   "yaw": 0.0,
+   "scale": 1.0
+  },
+  {
+   "mesh": "w06_cart",
+   "x": 30.0,
+   "y": 4.5,
+   "yaw": 0.0,
+   "scale": 1.0
+  },
+  {
+   "mesh": "w06_grate",
+   "x": -30.0,
+   "y": -6.0,
+   "yaw": 0.0,
+   "scale": 1.0
+  },
+  {
+   "mesh": "w06_grate",
+   "x": -15.0,
+   "y": 0.0,
+   "yaw": 0.0,
+   "scale": 1.0
+  },
+  {
+   "mesh": "w06_grate",
+   "x": -5.0,
+   "y": 0.0,
+   "yaw": 0.0,
+   "scale": 1.0
+  },
+  {
+   "mesh": "w06_grate",
+   "x": 5.0,
+   "y": 0.0,
+   "yaw": 0.0,
+   "scale": 1.0
+  },
+  {
+   "mesh": "w06_grate",
+   "x": 15.0,
+   "y": 0.0,
+   "yaw": 0.0,
+   "scale": 1.0
+  },
+  {
+   "mesh": "w06_grate",
+   "x": 30.0,
+   "y": -4.0,
+   "yaw": 0.0,
+   "scale": 1.0
+  },
+  {
+   "mesh": "w06_grate",
+   "x": -10.0,
+   "y": -9.5,
+   "yaw": 0.0,
+   "scale": 1.0
+  },
+  {
+   "mesh": "w06_grate",
+   "x": 10.0,
+   "y": -9.5,
+   "yaw": 0.0,
+   "scale": 1.0
+  },
+  {
+   "mesh": "w06_grate",
+   "x": 25.0,
+   "y": 0.0,
+   "yaw": 0.0,
+   "scale": 1.0
+  },
+  {
+   "mesh": "w06_grate",
+   "x": -25.0,
+   "y": 0.0,
+   "yaw": 0.0,
+   "scale": 1.0
+  },
+  {
+   "mesh": "w06_furnace",
+   "x": -28.0,
+   "y": 18.5,
+   "yaw": 0.0,
+   "scale": 1.0
+  },
+  {
+   "mesh": "w06_furnace",
+   "x": -20.0,
+   "y": 18.5,
+   "yaw": 0.0,
+   "scale": 1.0
+  },
+  {
+   "mesh": "w06_furnace",
+   "x": -12.0,
+   "y": 18.5,
+   "yaw": 0.0,
+   "scale": 1.0
+  },
+  {
+   "mesh": "w06_furnace",
+   "x": -4.0,
+   "y": 18.5,
+   "yaw": 0.0,
+   "scale": 1.0
+  },
+  {
+   "mesh": "w06_furnace",
+   "x": 4.0,
+   "y": 18.5,
+   "yaw": 0.0,
+   "scale": 1.0
+  },
+  {
+   "mesh": "w06_furnace",
+   "x": 12.0,
+   "y": 18.5,
+   "yaw": 0.0,
+   "scale": 1.0
+  },
+  {
+   "mesh": "w06_furnace",
+   "x": 20.0,
+   "y": 18.5,
+   "yaw": 0.0,
+   "scale": 1.0
+  },
+  {
+   "mesh": "w06_furnace",
+   "x": 28.0,
+   "y": 18.5,
+   "yaw": 0.0,
+   "scale": 1.0
+  },
+  {
+   "mesh": "w06_slag_small",
+   "x": 24.78,
+   "y": -14.1,
+   "yaw": 0.28,
+   "scale": 1.32
+  },
+  {
+   "mesh": "w06_slag_small",
+   "x": 38.51,
+   "y": -9.34,
+   "yaw": 3.83,
+   "scale": 0.87
+  },
+  {
+   "mesh": "w06_slag_small",
+   "x": 17.28,
+   "y": -12.2,
+   "yaw": 5.6,
+   "scale": 1.17
+  },
+  {
+   "mesh": "w06_slag_small",
+   "x": 38.21,
+   "y": -5.53,
+   "yaw": 0.81,
+   "scale": 1.21
+  },
+  {
+   "mesh": "w06_slag_small",
+   "x": 27.79,
+   "y": -10.13,
+   "yaw": 5.43,
+   "scale": 1.35
+  },
+  {
+   "mesh": "w06_slag_small",
+   "x": -34.76,
+   "y": 7.27,
+   "yaw": 0.71,
+   "scale": 1.12
+  },
+  {
+   "mesh": "w06_slag_small",
+   "x": 22.27,
+   "y": -11.25,
+   "yaw": 1.87,
+   "scale": 0.82
+  },
+  {
+   "mesh": "w06_slag_small",
+   "x": -9.55,
+   "y": -12.99,
+   "yaw": 2.26,
+   "scale": 0.88
+  },
+  {
+   "mesh": "w06_slag_small",
+   "x": -13.24,
+   "y": -14.85,
+   "yaw": 6.19,
+   "scale": 1.36
+  },
+  {
+   "mesh": "w06_slag_small",
+   "x": 11.68,
+   "y": -13.34,
+   "yaw": 6.11,
+   "scale": 0.89
+  },
+  {
+   "mesh": "w06_slag_small",
+   "x": -26.67,
+   "y": -12.72,
+   "yaw": 1.15,
+   "scale": 0.94
+  },
+  {
+   "mesh": "w06_slag_small",
+   "x": -37.69,
+   "y": -5.56,
+   "yaw": 0.05,
+   "scale": 1.28
+  },
+  {
+   "mesh": "w06_chimney",
+   "x": -22.0,
+   "y": 22.5,
+   "yaw": 0.0,
+   "scale": 1.1
+  },
+  {
+   "mesh": "w06_chimney",
+   "x": 2.0,
+   "y": 22.5,
+   "yaw": 0.0,
+   "scale": 1.1
+  },
+  {
+   "mesh": "w06_chimney",
+   "x": 24.0,
+   "y": 22.5,
+   "yaw": 0.0,
+   "scale": 1.1
+  },
+  {
+   "mesh": "w06_drain",
+   "x": -33.0,
+   "y": 4.46,
+   "yaw": 1.63,
+   "scale": 1.0
+  },
+  {
+   "mesh": "w06_drain",
+   "x": -33.0,
+   "y": -4.46,
+   "yaw": 1.29,
+   "scale": 1.0
+  },
+  {
+   "mesh": "w06_drain",
+   "x": -25.0,
+   "y": 7.39,
+   "yaw": 2.54,
+   "scale": 1.0
+  },
+  {
+   "mesh": "w06_drain",
+   "x": -25.0,
+   "y": -7.39,
+   "yaw": 3.63,
+   "scale": 1.0
+  },
+  {
+   "mesh": "w06_drain",
+   "x": -15.0,
+   "y": 9.34,
+   "yaw": 4.92,
+   "scale": 1.0
+  },
+  {
+   "mesh": "w06_drain",
+   "x": -15.0,
+   "y": -9.34,
+   "yaw": 3.23,
+   "scale": 1.0
+  },
+  {
+   "mesh": "w06_drain",
+   "x": -5.0,
+   "y": 10.2,
+   "yaw": 1.19,
+   "scale": 1.0
+  },
+  {
+   "mesh": "w06_drain",
+   "x": -5.0,
+   "y": -10.2,
+   "yaw": 4.07,
+   "scale": 1.0
+  },
+  {
+   "mesh": "w06_drain",
+   "x": 5.0,
+   "y": 10.2,
+   "yaw": 5.56,
+   "scale": 1.0
+  },
+  {
+   "mesh": "w06_drain",
+   "x": 5.0,
+   "y": -10.2,
+   "yaw": 1.89,
+   "scale": 1.0
+  },
+  {
+   "mesh": "w06_drain",
+   "x": 15.0,
+   "y": 9.34,
+   "yaw": 5.3,
+   "scale": 1.0
+  },
+  {
+   "mesh": "w06_drain",
+   "x": 15.0,
+   "y": -9.34,
+   "yaw": 1.93,
+   "scale": 1.0
+  },
+  {
+   "mesh": "w06_drain",
+   "x": 25.0,
+   "y": 7.39,
+   "yaw": 5.95,
+   "scale": 1.0
+  },
+  {
+   "mesh": "w06_drain",
+   "x": 25.0,
+   "y": -7.39,
+   "yaw": 1.12,
+   "scale": 1.0
+  },
+  {
+   "mesh": "w06_drain",
+   "x": 33.0,
+   "y": 4.46,
+   "yaw": 0.75,
+   "scale": 1.0
+  },
+  {
+   "mesh": "w06_drain",
+   "x": 33.0,
+   "y": -4.46,
+   "yaw": 0.26,
+   "scale": 1.0
+  },
+  {
+   "mesh": "w06_drain",
+   "x": -36.0,
+   "y": 2.0,
+   "yaw": 2.53,
+   "scale": 1.0
+  },
+  {
+   "mesh": "w06_drain",
+   "x": 36.0,
+   "y": -2.0,
+   "yaw": 3.99,
+   "scale": 1.0
+  }
+ ],
+ "blockers": [
+  {
+   "kind": "circle",
+   "x": -20,
+   "y": 9.2,
+   "r": 0.6
+  },
+  {
+   "kind": "circle",
+   "x": -10,
+   "y": -9.2,
+   "r": 0.6
+  },
+  {
+   "kind": "circle",
+   "x": 0,
+   "y": 9.2,
+   "r": 0.6
+  },
+  {
+   "kind": "circle",
+   "x": 10,
+   "y": -9.2,
+   "r": 0.6
+  },
+  {
+   "kind": "circle",
+   "x": 20,
+   "y": 9.2,
+   "r": 0.6
+  },
+  {
+   "kind": "box",
+   "x": -27,
+   "y": 3.5,
+   "yaw": 0.0,
+   "w": 2.6,
+   "d": 1.7
+  },
+  {
+   "kind": "box",
+   "x": 27,
+   "y": -3.5,
+   "yaw": 0.0,
+   "w": 2.6,
+   "d": 1.7
+  },
+  {
+   "kind": "box",
+   "x": -5,
+   "y": -7.5,
+   "yaw": 0.0,
+   "w": 2.6,
+   "d": 1.7
+  },
+  {
+   "kind": "box",
+   "x": 5,
+   "y": 7.5,
+   "yaw": 0.0,
+   "w": 2.6,
+   "d": 1.7
+  },
+  {
+   "kind": "box",
+   "x": 15,
+   "y": 6.5,
+   "yaw": 0.0,
+   "w": 2.6,
+   "d": 1.7
+  },
+  {
+   "kind": "box",
+   "x": -15,
+   "y": -6.5,
+   "yaw": 0.0,
+   "w": 2.6,
+   "d": 1.7
+  },
+  {
+   "kind": "box",
+   "x": -25,
+   "y": -5,
+   "yaw": 0.0,
+   "w": 2.4,
+   "d": 1.4
+  },
+  {
+   "kind": "box",
+   "x": 30,
+   "y": 4.5,
+   "yaw": 0.0,
+   "w": 2.4,
+   "d": 1.4
+  },
+  {
+   "kind": "circle",
+   "x": 24.78,
+   "y": -14.1,
+   "r": 1.32
+  },
+  {
+   "kind": "circle",
+   "x": 38.51,
+   "y": -9.34,
+   "r": 0.87
+  },
+  {
+   "kind": "circle",
+   "x": 17.28,
+   "y": -12.2,
+   "r": 1.17
+  },
+  {
+   "kind": "circle",
+   "x": 38.21,
+   "y": -5.53,
+   "r": 1.21
+  },
+  {
+   "kind": "circle",
+   "x": 27.79,
+   "y": -10.13,
+   "r": 1.35
+  },
+  {
+   "kind": "circle",
+   "x": -34.76,
+   "y": 7.27,
+   "r": 1.12
+  },
+  {
+   "kind": "circle",
+   "x": 22.27,
+   "y": -11.25,
+   "r": 0.82
+  },
+  {
+   "kind": "circle",
+   "x": -9.55,
+   "y": -12.99,
+   "r": 0.88
+  },
+  {
+   "kind": "circle",
+   "x": -13.24,
+   "y": -14.85,
+   "r": 1.36
+  },
+  {
+   "kind": "circle",
+   "x": 11.68,
+   "y": -13.34,
+   "r": 0.89
+  },
+  {
+   "kind": "circle",
+   "x": -26.67,
+   "y": -12.72,
+   "r": 0.94
+  },
+  {
+   "kind": "circle",
+   "x": -37.69,
+   "y": -5.56,
+   "r": 1.28
+  }
+ ],
+ "lights": [
+  {
+   "x": 19.5,
+   "y": 6.25,
+   "z": 6.0,
+   "color": "#DCE6F0",
+   "strength": 4.5,
+   "range": 17.0
+  },
+  {
+   "x": 19.5,
+   "y": -6.25,
+   "z": 6.0,
+   "color": "#DCE6F0",
+   "strength": 4.5,
+   "range": 17.0
+  },
+  {
+   "x": -19.5,
+   "y": 6.25,
+   "z": 6.0,
+   "color": "#DCE6F0",
+   "strength": 4.5,
+   "range": 17.0
+  },
+  {
+   "x": -19.5,
+   "y": -6.25,
+   "z": 6.0,
+   "color": "#DCE6F0",
+   "strength": 4.5,
+   "range": 17.0
+  },
+  {
+   "x": -29.75,
+   "y": 14.6,
+   "z": 0.9,
+   "color": "#FFA858",
+   "strength": 5.0,
+   "range": 8.0
+  },
+  {
+   "x": -21.25,
+   "y": 14.6,
+   "z": 0.9,
+   "color": "#FFA858",
+   "strength": 5.0,
+   "range": 8.0
+  },
+  {
+   "x": -12.75,
+   "y": 14.6,
+   "z": 0.9,
+   "color": "#FFA858",
+   "strength": 5.0,
+   "range": 8.0
+  },
+  {
+   "x": -4.25,
+   "y": 14.6,
+   "z": 0.9,
+   "color": "#FFA858",
+   "strength": 5.0,
+   "range": 8.0
+  },
+  {
+   "x": 4.25,
+   "y": 14.6,
+   "z": 0.9,
+   "color": "#FFA858",
+   "strength": 5.0,
+   "range": 8.0
+  },
+  {
+   "x": 12.75,
+   "y": 14.6,
+   "z": 0.9,
+   "color": "#FFA858",
+   "strength": 5.0,
+   "range": 8.0
+  },
+  {
+   "x": 21.25,
+   "y": 14.6,
+   "z": 0.9,
+   "color": "#FFA858",
+   "strength": 5.0,
+   "range": 8.0
+  },
+  {
+   "x": 29.75,
+   "y": 14.6,
+   "z": 0.9,
+   "color": "#FFA858",
+   "strength": 5.0,
+   "range": 8.0
+  },
+  {
+   "x": -30.0,
+   "y": -6.0,
+   "z": 0.6,
+   "color": "#FFA858",
+   "strength": 4.0,
+   "range": 7.0
+  },
+  {
+   "x": -15.0,
+   "y": 0.0,
+   "z": 0.6,
+   "color": "#FFA858",
+   "strength": 4.0,
+   "range": 7.0
+  },
+  {
+   "x": -5.0,
+   "y": 0.0,
+   "z": 0.6,
+   "color": "#FFA858",
+   "strength": 4.0,
+   "range": 7.0
+  },
+  {
+   "x": 5.0,
+   "y": 0.0,
+   "z": 0.6,
+   "color": "#FFA858",
+   "strength": 4.0,
+   "range": 7.0
+  },
+  {
+   "x": 15.0,
+   "y": 0.0,
+   "z": 0.6,
+   "color": "#FFA858",
+   "strength": 4.0,
+   "range": 7.0
+  },
+  {
+   "x": 30.0,
+   "y": -4.0,
+   "z": 0.6,
+   "color": "#FFA858",
+   "strength": 4.0,
+   "range": 7.0
+  },
+  {
+   "x": -10.0,
+   "y": -9.5,
+   "z": 0.6,
+   "color": "#FFA858",
+   "strength": 4.0,
+   "range": 7.0
+  },
+  {
+   "x": 10.0,
+   "y": -9.5,
+   "z": 0.6,
+   "color": "#FFA858",
+   "strength": 4.0,
+   "range": 7.0
+  },
+  {
+   "x": 25.0,
+   "y": 0.0,
+   "z": 0.6,
+   "color": "#FFA858",
+   "strength": 4.0,
+   "range": 7.0
+  },
+  {
+   "x": -25.0,
+   "y": 0.0,
+   "z": 0.6,
+   "color": "#FFA858",
+   "strength": 4.0,
+   "range": 7.0
+  },
+  {
+   "x": -20.0,
+   "y": 16.0,
+   "z": 1.6,
+   "color": "#FFA858",
+   "strength": 5.0,
+   "range": 11.0
+  },
+  {
+   "x": -4.0,
+   "y": 16.0,
+   "z": 1.6,
+   "color": "#FFA858",
+   "strength": 5.0,
+   "range": 11.0
+  }
+ ],
+ "hazards": [
+  {
+   "kind": "crusher",
+   "x": -20.0,
+   "y": 3.6,
+   "w": 4.0,
+   "d": 7.0,
+   "everySeconds": 7.5,
+   "warnSeconds": 1.5,
+   "damage": 40,
+   "phaseSeconds": 0.0,
+   "mesh": "w06_hammer",
+   "note": "a drop hammer: a red box first, then w06_hammer comes down from 8 m in the last 0.3 s; enemies under it die"
+  },
+  {
+   "kind": "crusher",
+   "x": -10.0,
+   "y": -3.6,
+   "w": 4.0,
+   "d": 7.0,
+   "everySeconds": 7.5,
+   "warnSeconds": 1.5,
+   "damage": 40,
+   "phaseSeconds": 1.5,
+   "mesh": "w06_hammer",
+   "note": "a drop hammer: a red box first, then w06_hammer comes down from 8 m in the last 0.3 s; enemies under it die"
+  },
+  {
+   "kind": "crusher",
+   "x": 0.0,
+   "y": 3.6,
+   "w": 4.0,
+   "d": 7.0,
+   "everySeconds": 7.5,
+   "warnSeconds": 1.5,
+   "damage": 40,
+   "phaseSeconds": 3.0,
+   "mesh": "w06_hammer",
+   "note": "a drop hammer: a red box first, then w06_hammer comes down from 8 m in the last 0.3 s; enemies under it die"
+  },
+  {
+   "kind": "crusher",
+   "x": 10.0,
+   "y": -3.6,
+   "w": 4.0,
+   "d": 7.0,
+   "everySeconds": 7.5,
+   "warnSeconds": 1.5,
+   "damage": 40,
+   "phaseSeconds": 4.5,
+   "mesh": "w06_hammer",
+   "note": "a drop hammer: a red box first, then w06_hammer comes down from 8 m in the last 0.3 s; enemies under it die"
+  },
+  {
+   "kind": "crusher",
+   "x": 20.0,
+   "y": 3.6,
+   "w": 4.0,
+   "d": 7.0,
+   "everySeconds": 7.5,
+   "warnSeconds": 1.5,
+   "damage": 40,
+   "phaseSeconds": 6.0,
+   "mesh": "w06_hammer",
+   "note": "a drop hammer: a red box first, then w06_hammer comes down from 8 m in the last 0.3 s; enemies under it die"
+  }
+ ],
+ "weather": {
+  "kind": "embers",
+  "density": 1.3,
+  "color": "#FFB060"
+ }
+}

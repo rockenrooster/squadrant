@@ -759,9 +759,9 @@
    "firstTime": {"guideLines": false, "hints": ["A DOOR A SIDE. BREAK ONE AND SHOOT WHAT GLOWS BEHIND IT."]}},
 
   {"id": "4.1", "world": 4, "number": 1, "index": 37, "type": "blackout", "arena": "w04_glow_garden", "name": "Lights Out",
-   "clause": "Clause 9: the client is not liable for the client.", "par": 220, "sweepsForStar": 3,
+   "clause": "Clause 9: the client is not liable for the client.", "par": 90, "sweepsForStar": 3,
    "mutators": [],
-   "blackout": {"lamps": 6, "relightSeconds": 3.0, "safeMetres": 6.0, "heroConeMetres": 9.0},
+   "blackout": {"lamps": 6, "relightSeconds": 10.0, "safeMetres": 6.0, "heroConeMetres": 9.0},
    "waves": [
     {"name": "Wave 1", "beats": [
       {"shape": "trickle", "seconds": 10, "budget": 6, "mix": {"sporeling": 1}, "from": ["left"]},
@@ -832,9 +832,9 @@
    "firstTime": {"guideLines": false, "hints": ["ROOTLINGS REGROW UNLESS THE ONES THEY ARE TIED TO DIE WITH THEM."]}},
 
   {"id": "4.4", "world": 4, "number": 4, "index": 40, "type": "blackout", "arena": "w04_the_vein", "name": "Tunnel Vision",
-   "clause": "Clause 16: the site is as described. The description may vary.", "par": 185, "sweepsForStar": 3,
+   "clause": "Clause 16: the site is as described. The description may vary.", "par": 88, "sweepsForStar": 3,
    "mutators": [],
-   "blackout": {"lamps": 6, "relightSeconds": 3.0, "safeMetres": 6.0, "heroConeMetres": 9.0},
+   "blackout": {"lamps": 6, "relightSeconds": 10.0, "safeMetres": 6.0, "heroConeMetres": 9.0},
    "waves": [
     {"name": "Wave 1", "beats": [
       {"shape": "trickle", "seconds": 10, "budget": 5, "mix": {"sporeling": 1}},
@@ -933,10 +933,10 @@
    "ends": "quota-in", "extract": false},
 
   {"id": "4.9", "world": 4, "number": 9, "index": 45, "type": "blackout", "arena": "w04_dripstone", "name": "Dark Pattern",
-   "clause": "Clause 41: the pod leaves on time. You may not.", "par": 225, "sweepsForStar": 3,
+   "clause": "Clause 41: the pod leaves on time. You may not.", "par": 118, "sweepsForStar": 3,
    "mutators": [],
    "spike": true,
-   "blackout": {"lamps": 6, "relightSeconds": 4.0, "safeMetres": 6.0, "heroConeMetres": 9.0},
+   "blackout": {"lamps": 6, "relightSeconds": 12.0, "safeMetres": 6.0, "heroConeMetres": 9.0},
    "light": {"name": "deep dark", "fixedLightTimes": 0.7, "ambientTimes": 0.5, "weather": "spores"},
    "waves": [
     {"name": "Wave 1", "beats": [
@@ -1272,6 +1272,253 @@
      "crate": "powerup"}
    ],
    "ends": "boss-dead", "extract": false,
-   "firstTime": {"guideLines": false, "hints": ["SIX ARMS THROUGH THE DECK. PUT THREE DOWN AND THE HEAD COMES UP."]}}
+   "firstTime": {"guideLines": false, "hints": ["SIX ARMS THROUGH THE DECK. PUT THREE DOWN AND THE HEAD COMES UP."]}},
+
+  {"id": "6.1", "world": 6, "number": 1, "index": 61, "type": "rush", "arena": "w06_conveyor_hall", "name": "Continuous Improvement",
+   "clause": "Clause 27: supervisors are fauna. Fauna are not supervisors. Usually.", "par": 172, "sweepsForStar": 3,
+   "mutators": [],
+   "objectiveSeconds": 145,
+   "rush": {"gates": 3, "killsToOpen": [25, 35, 45], "hordeEverySeconds": 6},
+   "waves": [
+    {"name": "The run", "beats": [
+      {"shape": "siege", "seconds": 30, "budget": 27, "mix": {"skitter": 5, "cinder": 3}},
+      {"shape": "siege", "seconds": 30, "budget": 34, "mix": {"skitter": 5, "cinder": 4}},
+      {"shape": "siege", "seconds": 30, "budget": 41, "mix": {"skitter": 5, "cinder": 4, "slagger": 1}},
+      {"shape": "siege", "seconds": 30, "budget": 44, "mix": {"skitter": 5, "cinder": 4, "slagger": 1}, "elites": {"cinder": 2}, "eliteAffixes": ["swift"]},
+      {"shape": "peak", "seconds": 25, "budget": 41, "mix": {"skitter": 5, "cinder": 4, "slagger": 1}}],
+     "crate": "heavy_ammo"}
+   ],
+   "ends": "everyone-in-the-pod", "extract": true,
+   "firstTime": {"guideLines": false, "hints": ["A CINDER LEAVES FIRE WHERE IT RAN. KILL IT BEFORE IT REACHES YOU.", "THE BELTS CARRY EVERYTHING. LOOK WHERE THEY END."]}},
+
+  {"id": "6.2", "world": 6, "number": 2, "index": 62, "type": "hold", "arena": "w06_casting_floor", "name": "Mould Breakers",
+   "clause": "Clause 30: overtime is mandatory and unpaid, except where it is neither.", "par": 150, "sweepsForStar": 3,
+   "mutators": [],
+   "objectiveSeconds": 95,
+   "waves": [
+    {"name": "Uplink 1", "beats": [
+      {"shape": "siege", "seconds": 20, "budget": 17, "mix": {"skitter": 5, "cinder": 3}},
+      {"shape": "build", "seconds": 20, "budget": 24, "mix": {"skitter": 5, "cinder": 3, "slagger": 1}},
+      {"shape": "peak", "seconds": 12, "budget": 20, "mix": {"skitter": 5, "cinder": 4, "slagger": 1}}]},
+    {"name": "Uplink 2", "beats": [
+      {"shape": "siege", "seconds": 22, "budget": 27, "mix": {"skitter": 5, "cinder": 4, "slagger": 1}},
+      {"shape": "build", "seconds": 24, "budget": 34, "mix": {"skitter": 5, "cinder": 4, "slagger": 2}},
+      {"shape": "peak", "seconds": 14, "budget": 27, "mix": {"skitter": 5, "cinder": 4, "slagger": 1}, "elites": {"cinder": 2}, "eliteAffixes": ["swift"]}],
+     "crate": "heavy_ammo"},
+    {"name": "Uplink 3", "beats": [
+      {"shape": "ambush", "seconds": 6, "budget": 14, "mix": {"cinder": 1}, "from": ["left", "right"]},
+      {"shape": "siege", "seconds": 26, "budget": 41, "mix": {"skitter": 5, "cinder": 4, "slagger": 2}},
+      {"shape": "peak", "seconds": 14, "budget": 34, "mix": {"skitter": 5, "cinder": 4, "slagger": 1, "burster": 1}}],
+     "crate": "powerup"}
+   ],
+   "ends": "upload-complete", "extract": false,
+   "firstTime": {"guideLines": false, "hints": ["ONE SLAGGER IS SEVEN. BLOW IT UP AS IT COMES APART.", "THE BRIGHT CHANNELS ARE MOLTEN: 60 A SECOND."]}},
+
+  {"id": "6.3", "world": 6, "number": 3, "index": 63, "type": "salvage", "arena": "w06_slag_heaps", "name": "Waste Not",
+   "clause": "Clause 41: the pod leaves on time. You may not.", "par": 240, "sweepsForStar": 3,
+   "mutators": [],
+   "salvage": {"quota": 5, "crates": 5, "carrySpeedTimes": 0.8, "throwMetres": 5},
+   "waves": [
+    {"name": "Wave 1", "beats": [
+      {"shape": "trickle", "seconds": 10, "budget": 5, "mix": {"skitter": 1}},
+      {"shape": "build", "seconds": 24, "budget": 26, "mix": {"skitter": 5, "cinder": 4, "bellows": 1}},
+      {"shape": "peak", "seconds": 12, "budget": 20, "mix": {"skitter": 5, "cinder": 4, "bellows": 1}}]},
+    {"name": "Wave 2", "beats": [
+      {"shape": "ambush", "seconds": 6, "budget": 12, "mix": {"cinder": 1}, "from": ["right"]},
+      {"shape": "build", "seconds": 26, "budget": 34, "mix": {"skitter": 5, "cinder": 4, "slagger": 1, "bellows": 1}},
+      {"shape": "peak", "seconds": 14, "budget": 29, "mix": {"skitter": 5, "cinder": 4, "slagger": 1, "bellows": 1}, "elites": {"bellows": 1}, "eliteAffixes": ["shielded"]}],
+     "crate": "heavy_ammo"},
+    {"name": "Wave 3", "beats": [
+      {"shape": "build", "seconds": 26, "budget": 39, "mix": {"skitter": 5, "cinder": 4, "slagger": 1, "bellows": 1}},
+      {"shape": "peak", "seconds": 14, "budget": 36, "mix": {"skitter": 5, "cinder": 4, "slagger": 1, "bellows": 1}}],
+     "crate": "powerup"},
+    {"name": "Wave 4", "beats": [
+      {"shape": "build", "seconds": 24, "budget": 42, "mix": {"skitter": 5, "cinder": 4, "slagger": 1, "bellows": 1}},
+      {"shape": "peak", "seconds": 22, "budget": 41, "mix": {"skitter": 5, "cinder": 4, "slagger": 1, "bellows": 1}, "elites": {"cinder": 2}, "eliteAffixes": ["volatile"]}]}
+   ],
+   "ends": "quota-in", "extract": false,
+   "firstTime": {"guideLines": false, "hints": ["A BELLOWS BLOWS YOU FIVE METRES, THEN PULLS. KEEP A WALL AT YOUR BACK, NOT A CHANNEL."]}},
+
+  {"id": "6.4", "world": 6, "number": 4, "index": 64, "type": "sweep", "arena": "w06_crucible", "name": "Melting Pot",
+   "clause": "Clause 50: thank you for choosing to have been chosen.", "par": 245, "sweepsForStar": 3,
+   "mutators": [],
+   "waves": [
+    {"name": "Wave 1", "beats": [
+      {"shape": "trickle", "seconds": 10, "budget": 4, "mix": {"skitter": 3, "fixer": 1}, "from": ["left"]},
+      {"shape": "build", "seconds": 22, "budget": 14, "mix": {"skitter": 5, "cinder": 3, "fixer": 1}},
+      {"shape": "peak", "seconds": 10, "budget": 11, "mix": {"skitter": 5, "cinder": 4, "fixer": 1}}]},
+    {"name": "Wave 2", "beats": [
+      {"shape": "trickle", "seconds": 8, "budget": 3, "mix": {"skitter": 1}},
+      {"shape": "build", "seconds": 26, "budget": 20, "mix": {"skitter": 5, "cinder": 4, "slagger": 1, "bellows": 1, "fixer": 1}},
+      {"shape": "peak", "seconds": 12, "budget": 16, "mix": {"skitter": 5, "cinder": 4, "slagger": 1, "bellows": 1, "fixer": 1}}],
+     "crate": "heavy_ammo"},
+    {"name": "Wave 3", "beats": [
+      {"shape": "ambush", "seconds": 6, "budget": 8, "mix": {"cinder": 1}, "from": ["up", "down"]},
+      {"shape": "build", "seconds": 28, "budget": 24, "mix": {"skitter": 5, "cinder": 4, "slagger": 1, "bellows": 1, "fixer": 1}},
+      {"shape": "peak", "seconds": 14, "budget": 20, "mix": {"skitter": 5, "cinder": 4, "slagger": 1, "bellows": 1, "fixer": 1}, "elites": {"fixer": 1}, "eliteAffixes": ["shielded"]}],
+     "crate": "powerup"},
+    {"name": "Wave 4", "beats": [
+      {"shape": "build", "seconds": 24, "budget": 26, "mix": {"skitter": 5, "cinder": 4, "slagger": 1, "bellows": 1, "fixer": 1}},
+      {"shape": "peak", "seconds": 24, "budget": 25, "mix": {"skitter": 5, "cinder": 4, "slagger": 1, "bellows": 1, "fixer": 1, "deckcrab": 1}}]}
+   ],
+   "ends": "last-enemy-dead", "extract": false,
+   "firstTime": {"guideLines": false, "hints": ["THE FIXER MENDS WHATEVER YOU HURT. IT IS ALWAYS THE FIRST TARGET."]}},
+
+  {"id": "6.5", "world": 6, "number": 5, "index": 65, "type": "haul", "arena": "w06_rolling_mill", "name": "Through the Mill",
+   "clause": "Clause 3: fauna is the contractor's problem.", "par": 170, "sweepsForStar": 3,
+   "mutators": [],
+   "spike": true,
+   "haul": {"speed": 1.5, "withinMetres": 5, "stops": 3, "stopSeconds": 14},
+   "waves": [
+    {"name": "Leg 1", "beats": [
+      {"shape": "trickle", "seconds": 10, "budget": 6, "mix": {"skitter": 1}},
+      {"shape": "build", "seconds": 24, "budget": 27, "mix": {"skitter": 5, "cinder": 4, "slagger": 1, "bellows": 1, "fixer": 1, "ladler": 1}},
+      {"shape": "peak", "seconds": 12, "budget": 22, "mix": {"skitter": 5, "cinder": 4, "slagger": 1, "bellows": 1, "fixer": 1, "ladler": 1}}]},
+    {"name": "Leg 2", "beats": [
+      {"shape": "build", "seconds": 26, "budget": 34, "mix": {"skitter": 5, "cinder": 4, "slagger": 1, "bellows": 1, "fixer": 1, "ladler": 1}},
+      {"shape": "peak", "seconds": 14, "budget": 29, "mix": {"skitter": 5, "cinder": 4, "slagger": 1, "bellows": 1, "fixer": 1, "ladler": 1}, "elites": {"ladler": 1}, "eliteAffixes": ["shielded"]}],
+     "crate": "heavy_ammo"},
+    {"name": "Leg 3", "beats": [
+      {"shape": "ambush", "seconds": 6, "budget": 14, "mix": {"cinder": 1}, "from": ["left", "right"]},
+      {"shape": "build", "seconds": 26, "budget": 39, "mix": {"skitter": 5, "cinder": 4, "slagger": 1, "bellows": 1, "fixer": 1, "ladler": 1}},
+      {"shape": "peak", "seconds": 14, "budget": 36, "mix": {"skitter": 5, "cinder": 4, "slagger": 1, "bellows": 1, "fixer": 1, "ladler": 1}, "elites": {"cinder": 2}, "eliteAffixes": ["swift"]}],
+     "crate": "powerup"}
+   ],
+   "ends": "hauler-arrives", "extract": false,
+   "firstTime": {"guideLines": false, "hints": ["A LADLER TAKES THE FLOOR AWAY, THREE POOLS AT A TIME. KILL IT BEFORE THE THIRD.", "A RED BOX ON THE FLOOR: A HAMMER IS COMING DOWN."]}},
+
+  {"id": "6.6", "world": 6, "number": 6, "index": 66, "type": "payday", "arena": "w06_casting_floor", "name": "Hot Money",
+   "clause": "Clause 7: hazard pay is void if the hazard is survived.", "par": 80, "sweepsForStar": 1,
+   "mutators": [],
+   "objectiveSeconds": 75,
+   "light": {"name": "the pour", "fixedLightTimes": 1.5, "ambientTimes": 1.3, "weather": "embers"},
+   "waves": [
+    {"name": "Payday", "beats": [
+      {"shape": "trickle", "seconds": 75, "budget": 45, "mix": {"skitter": 5, "cinder": 2}}]}
+   ],
+   "ends": "clock", "extract": false},
+
+  {"id": "6.7", "world": 6, "number": 7, "index": 67, "type": "nest", "arena": "w06_slag_heaps", "name": "Pest Control, Phase Six",
+   "clause": "Clause 9: the client is not liable for the client.", "par": 215, "sweepsForStar": 3,
+   "mutators": [],
+   "nest": {"count": 4, "health": 1250, "spawnEverySeconds": 5, "spawn": {"skitter": 3, "cinder": 2}, "armourTimes": 0.25, "glowArcDegrees": 120, "glowTurnDegreesPerSecond": 65},
+   "light": {"name": "smoke", "fixedLightTimes": 0.8, "ambientTimes": 0.8, "fogTimes": 2.5, "weather": "embers"},
+   "waves": [
+    {"name": "Wave 1", "beats": [
+      {"shape": "trickle", "seconds": 12, "budget": 4, "mix": {"skitter": 1}},
+      {"shape": "build", "seconds": 24, "budget": 17, "mix": {"skitter": 5, "cinder": 4, "slagger": 1, "bellows": 1, "fixer": 1, "ladler": 1}},
+      {"shape": "peak", "seconds": 12, "budget": 14, "mix": {"skitter": 5, "cinder": 4, "slagger": 1, "bellows": 1, "fixer": 1, "ladler": 1}}]},
+    {"name": "Wave 2", "beats": [
+      {"shape": "build", "seconds": 26, "budget": 23, "mix": {"skitter": 5, "cinder": 4, "slagger": 1, "bellows": 1, "fixer": 1, "ladler": 1}},
+      {"shape": "peak", "seconds": 14, "budget": 21, "mix": {"skitter": 5, "cinder": 4, "slagger": 1, "bellows": 1, "fixer": 1, "ladler": 1}}],
+     "crate": "heavy_ammo"},
+    {"name": "Wave 3", "beats": [
+      {"shape": "ambush", "seconds": 6, "budget": 10, "mix": {"cinder": 1}, "from": ["up", "down"]},
+      {"shape": "build", "seconds": 26, "budget": 29, "mix": {"skitter": 5, "cinder": 4, "slagger": 1, "bellows": 1, "fixer": 1, "ladler": 1}},
+      {"shape": "peak", "seconds": 14, "budget": 26, "mix": {"skitter": 5, "cinder": 4, "slagger": 1, "bellows": 1, "fixer": 1, "ladler": 1}, "elites": {"slagger": 1}, "eliteAffixes": ["regenerating"]}],
+     "crate": "powerup"}
+   ],
+   "ends": "last-nest-bursts", "extract": false},
+
+  {"id": "6.8", "world": 6, "number": 8, "index": 68, "type": "hunt", "arena": "w06_conveyor_hall", "name": "Line Managers",
+   "clause": "Clause 12: ammunition is billed at cost. Our cost.", "par": 110, "sweepsForStar": 3,
+   "mutators": [],
+   "marks": 4,
+   "light": {"name": "night shift", "fixedLightTimes": 0.7, "ambientTimes": 0.8, "weather": "embers"},
+   "waves": [
+    {"name": "Wave 1", "beats": [
+      {"shape": "trickle", "seconds": 12, "budget": 6, "mix": {"skitter": 1}},
+      {"shape": "build", "seconds": 26, "budget": 24, "mix": {"skitter": 5, "cinder": 4, "slagger": 1, "bellows": 1, "fixer": 1}},
+      {"shape": "peak", "seconds": 12, "budget": 19, "mix": {"skitter": 5, "cinder": 4, "slagger": 1, "bellows": 1, "fixer": 1}}]},
+    {"name": "Wave 2", "beats": [
+      {"shape": "build", "seconds": 26, "budget": 32, "mix": {"skitter": 5, "cinder": 4, "slagger": 1, "bellows": 1, "fixer": 1}},
+      {"shape": "peak", "seconds": 14, "budget": 27, "mix": {"skitter": 5, "cinder": 4, "slagger": 1, "bellows": 1, "fixer": 1}, "elites": {"slagger": 1}, "eliteAffixes": ["swift"]}],
+     "crate": "heavy_ammo"},
+    {"name": "Wave 3", "beats": [
+      {"shape": "build", "seconds": 26, "budget": 37, "mix": {"skitter": 5, "cinder": 4, "slagger": 1, "bellows": 1, "fixer": 1}},
+      {"shape": "peak", "seconds": 14, "budget": 34, "mix": {"skitter": 5, "cinder": 4, "slagger": 1, "bellows": 1, "fixer": 1}, "elites": {"bellows": 1}, "eliteAffixes": ["volatile"]}],
+     "crate": "powerup"}
+   ],
+   "ends": "last-mark-dead", "extract": false},
+
+  {"id": "6.9", "world": 6, "number": 9, "index": 69, "type": "rush", "arena": "w06_rolling_mill", "name": "Crunch Time",
+   "clause": "Clause 14: 'cleared' means cleared.", "par": 175, "sweepsForStar": 3,
+   "mutators": [],
+   "objectiveSeconds": 145,
+   "spike": true,
+   "rush": {"gates": 3, "killsToOpen": [30, 40, 50], "hordeEverySeconds": 5},
+   "light": {"name": "full production", "fixedLightTimes": 1.4, "ambientTimes": 1.2, "weather": "embers"},
+   "waves": [
+    {"name": "The run", "beats": [
+      {"shape": "siege", "seconds": 30, "budget": 25, "mix": {"skitter": 5, "cinder": 4, "slagger": 1}},
+      {"shape": "siege", "seconds": 30, "budget": 31, "mix": {"skitter": 5, "cinder": 4, "slagger": 1, "bellows": 1, "fixer": 1}},
+      {"shape": "siege", "seconds": 30, "budget": 36, "mix": {"skitter": 5, "cinder": 4, "slagger": 1, "bellows": 1, "fixer": 1}, "elites": {"cinder": 2}, "eliteAffixes": ["volatile"]},
+      {"shape": "siege", "seconds": 30, "budget": 39, "mix": {"skitter": 5, "cinder": 4, "slagger": 1, "bellows": 1, "fixer": 1}, "elites": {"slagger": 1}, "eliteAffixes": ["swift"]},
+      {"shape": "peak", "seconds": 25, "budget": 36, "mix": {"skitter": 5, "cinder": 4, "slagger": 1, "bellows": 1, "fixer": 1}}],
+     "crate": "heavy_ammo"}
+   ],
+   "ends": "everyone-in-the-pod", "extract": true},
+
+  {"id": "6.10", "world": 6, "number": 10, "index": 70, "type": "last-call", "arena": "w06_stack_row", "name": "Burn Rate",
+   "clause": "Clause 16: the site is as described. The description may vary.", "par": 198, "sweepsForStar": 3,
+   "mutators": [],
+   "objectiveSeconds": 175,
+   "waves": [
+    {"name": "The long wait", "beats": [
+      {"shape": "siege", "seconds": 30, "budget": 26, "mix": {"skitter": 5, "cinder": 4, "slagger": 1}},
+      {"shape": "siege", "seconds": 30, "budget": 33, "mix": {"skitter": 5, "cinder": 4, "slagger": 1, "bellows": 1, "fixer": 1, "ladler": 1}},
+      {"shape": "siege", "seconds": 30, "budget": 40, "mix": {"skitter": 5, "cinder": 4, "slagger": 1, "bellows": 1, "fixer": 1, "ladler": 1}, "elites": {"cinder": 2}, "eliteAffixes": ["volatile"]},
+      {"shape": "siege", "seconds": 30, "budget": 44, "mix": {"skitter": 5, "cinder": 4, "slagger": 1, "bellows": 1, "fixer": 1, "ladler": 1}, "elites": {"fixer": 1}, "eliteAffixes": ["shielded"]},
+      {"shape": "siege", "seconds": 30, "budget": 46, "mix": {"skitter": 5, "cinder": 4, "slagger": 1, "bellows": 1, "fixer": 1, "ladler": 1}, "elites": {"ladler": 1}, "eliteAffixes": ["regenerating"]},
+      {"shape": "peak", "seconds": 20, "budget": 39, "mix": {"skitter": 5, "cinder": 4, "slagger": 1, "bellows": 1, "fixer": 1, "ladler": 1}, "elites": {"slagger": 1}, "eliteAffixes": ["swift"]}],
+     "crate": "heavy_ammo"}
+   ],
+   "ends": "clock-then-pod", "extract": true,
+   "firstTime": {"guideLines": false, "hints": ["A RED RING ROUND A STACK: IT IS ABOUT TO LIGHT. THE POD LANDS WHERE THE RING IS. BE IN IT."]}},
+
+  {"id": "6.11", "world": 6, "number": 11, "index": 71, "type": "boss", "arena": "w06_stack_row", "name": "Performance Review",
+   "clause": "Clause 19: remains found on site become site property.", "par": 200, "sweepsForStar": 3,
+   "mutators": [],
+   "boss": {"kind": "shift_boss", "supervisor": true, "affixes": ["giant", "volatile"], "arriveSeconds": 6},
+   "light": {"name": "clocking off", "fixedLightTimes": 1.3, "ambientTimes": 1.2, "weather": "embers"},
+   "waves": [
+    {"name": "Retinue 1", "beats": [
+      {"shape": "trickle", "seconds": 10, "budget": 3, "mix": {"skitter": 1}},
+      {"shape": "build", "seconds": 26, "budget": 11, "mix": {"skitter": 5, "cinder": 3}},
+      {"shape": "peak", "seconds": 14, "budget": 10, "mix": {"skitter": 5, "cinder": 3}}]},
+    {"name": "Retinue 2", "beats": [
+      {"shape": "build", "seconds": 26, "budget": 14, "mix": {"skitter": 5, "cinder": 3, "fixer": 1}},
+      {"shape": "peak", "seconds": 14, "budget": 12, "mix": {"skitter": 5, "cinder": 3, "fixer": 1}}],
+     "crate": "heavy_ammo"},
+    {"name": "Retinue 3", "beats": [
+      {"shape": "build", "seconds": 26, "budget": 15, "mix": {"skitter": 5, "cinder": 4, "fixer": 1}},
+      {"shape": "peak", "seconds": 14, "budget": 14, "mix": {"skitter": 5, "cinder": 4, "fixer": 1}}],
+     "crate": "health"}
+   ],
+   "ends": "boss-dead", "extract": false,
+   "firstTime": {"guideLines": false, "hints": ["IT COMES APART FOUR WAYS, THREE TIMES. KILL IT IN THE FLAMES AND NOTHING COMES OUT."]}},
+
+  {"id": "6.12", "world": 6, "number": 12, "index": 72, "type": "boss", "arena": "w06_crucible", "name": "Constructive Dismissal",
+   "clause": "Clause 21: do not read clause 22.", "par": 225, "sweepsForStar": 3,
+   "mutators": [],
+   "boss": {"kind": "foreman", "supervisor": false, "affixes": [], "arriveSeconds": 6, "at": "sites.boss.at"},
+   "light": {"name": "meltdown", "fixedLightTimes": 1.4, "ambientTimes": 1.3, "weather": "embers"},
+   "waves": [
+    {"name": "Phase 1", "beats": [
+      {"shape": "trickle", "seconds": 14, "budget": 2, "mix": {"skitter": 1}},
+      {"shape": "build", "seconds": 26, "budget": 9, "mix": {"skitter": 5, "cinder": 2}},
+      {"shape": "peak", "seconds": 12, "budget": 7, "mix": {"skitter": 5, "cinder": 2}}],
+     "crate": "heavy_ammo"},
+    {"name": "Phase 2", "beats": [
+      {"shape": "build", "seconds": 26, "budget": 10, "mix": {"skitter": 5, "cinder": 3}},
+      {"shape": "peak", "seconds": 14, "budget": 10, "mix": {"skitter": 5, "cinder": 3}}],
+     "crate": "health"},
+    {"name": "Phase 3", "beats": [
+      {"shape": "build", "seconds": 26, "budget": 12, "mix": {"skitter": 5, "cinder": 3, "bellows": 1}},
+      {"shape": "peak", "seconds": 14, "budget": 11, "mix": {"skitter": 5, "cinder": 3, "bellows": 1}}],
+     "crate": "powerup"}
+   ],
+   "ends": "boss-dead", "extract": false,
+   "firstTime": {"guideLines": false, "hints": ["SHOOT ITS LADLE WHILE IT HANGS OVER THE FLOOR. IT POURS ON ITSELF."]}}
  ]
 }

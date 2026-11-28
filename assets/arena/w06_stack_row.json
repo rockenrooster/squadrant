@@ -1,0 +1,1289 @@
+{
+ "_schema": "TECH_SPEC 9.3: an arena. Metres; x right, y away from the camera; the origin is the middle. A blocker with \"low\" stops feet, not shots (water, a trench lip): the game does not read it yet. sites, hazards and weather are for the mission rules and are not packed yet.",
+ "name": "Stack Row",
+ "world": 6,
+ "size": [
+  68.0,
+  48.0
+ ],
+ "bounds": {
+  "kind": "ellipse",
+  "rx": 28.0,
+  "ry": 19.0
+ },
+ "splat": "w06_stack_row_splat.png",
+ "ground": [
+  "w06_albedo_%d.png",
+  "w06_nrh_%d.png"
+ ],
+ "gobo": "w06_gobo.png",
+ "pod": {
+  "x": -5.0,
+  "y": -6.5,
+  "yaw": 0.3
+ },
+ "sites": {
+  "beacon": [
+   -1.5,
+   -5.0
+  ],
+  "nests": [
+   [
+    -21,
+    7
+   ],
+   [
+    21,
+    -7
+   ],
+   [
+    9,
+    14
+   ],
+   [
+    -9,
+    -15
+   ]
+  ],
+  "crates": [
+   [
+    -9,
+    9
+   ],
+   [
+    9,
+    10
+   ],
+   [
+    10,
+    -9
+   ],
+   [
+    -10,
+    -4
+   ]
+  ],
+  "haul": [
+   [
+    24,
+    -2.5
+   ],
+   [
+    13.5,
+    -3
+   ],
+   [
+    4.5,
+    -2.5
+   ],
+   [
+    -3,
+    -5
+   ]
+  ],
+  "hunt": [
+   [
+    -23,
+    8
+   ],
+   [
+    23,
+    8
+   ],
+   [
+    22,
+    -11
+   ],
+   [
+    -22,
+    -11
+   ]
+  ],
+  "podReturn": [
+   [
+    4,
+    -9
+   ],
+   [
+    -12,
+    -3
+   ],
+   [
+    0,
+    5
+   ]
+  ],
+  "stacks": [
+   [
+    -18,
+    0.0
+   ],
+   [
+    -9,
+    0.0
+   ],
+   [
+    0,
+    0.0
+   ],
+   [
+    9,
+    0.0
+   ],
+   [
+    18,
+    0.0
+   ]
+  ],
+  "molten": [
+   [
+    -9.0,
+    -12.5
+   ],
+   [
+    9.0,
+    -12.5
+   ],
+   [
+    -9.0,
+    12.5
+   ],
+   [
+    9.0,
+    12.5
+   ]
+  ]
+ },
+ "spawners": [
+  {
+   "kind": "burrow",
+   "x": 24.44,
+   "y": 4.19,
+   "quadrant": "right"
+  },
+  {
+   "kind": "burrow",
+   "x": 17.89,
+   "y": 11.46,
+   "quadrant": "right"
+  },
+  {
+   "kind": "burrow",
+   "x": 6.55,
+   "y": 15.65,
+   "quadrant": "up"
+  },
+  {
+   "kind": "burrow",
+   "x": -6.55,
+   "y": 15.65,
+   "quadrant": "up"
+  },
+  {
+   "kind": "burrow",
+   "x": -17.89,
+   "y": 11.46,
+   "quadrant": "left"
+  },
+  {
+   "kind": "burrow",
+   "x": -24.44,
+   "y": 4.19,
+   "quadrant": "left"
+  },
+  {
+   "kind": "burrow",
+   "x": -24.44,
+   "y": -4.19,
+   "quadrant": "left"
+  },
+  {
+   "kind": "burrow",
+   "x": -17.89,
+   "y": -11.46,
+   "quadrant": "left"
+  },
+  {
+   "kind": "burrow",
+   "x": -6.55,
+   "y": -15.65,
+   "quadrant": "down"
+  },
+  {
+   "kind": "burrow",
+   "x": 6.55,
+   "y": -15.65,
+   "quadrant": "down"
+  },
+  {
+   "kind": "burrow",
+   "x": 17.89,
+   "y": -11.46,
+   "quadrant": "right"
+  },
+  {
+   "kind": "burrow",
+   "x": 24.44,
+   "y": -4.19,
+   "quadrant": "right"
+  },
+  {
+   "kind": "edge",
+   "x": -32.0,
+   "y": 0.0
+  },
+  {
+   "kind": "edge",
+   "x": 32.0,
+   "y": 0.0
+  },
+  {
+   "kind": "edge",
+   "x": 0.0,
+   "y": -22.0
+  },
+  {
+   "kind": "edge",
+   "x": 0.0,
+   "y": 22.0
+  }
+ ],
+ "props": [
+  {
+   "mesh": "w06_stack",
+   "x": -18.0,
+   "y": 0.0,
+   "yaw": 0.86,
+   "scale": 1.0
+  },
+  {
+   "mesh": "w06_stack",
+   "x": -9.0,
+   "y": 0.0,
+   "yaw": 2.49,
+   "scale": 1.0
+  },
+  {
+   "mesh": "w06_stack",
+   "x": 0.0,
+   "y": 0.0,
+   "yaw": 1.57,
+   "scale": 1.0
+  },
+  {
+   "mesh": "w06_stack",
+   "x": 9.0,
+   "y": 0.0,
+   "yaw": 4.61,
+   "scale": 1.0
+  },
+  {
+   "mesh": "w06_stack",
+   "x": 18.0,
+   "y": 0.0,
+   "yaw": 1.11,
+   "scale": 1.0
+  },
+  {
+   "mesh": "w06_mould",
+   "x": -13.5,
+   "y": 6.0,
+   "yaw": 0.0,
+   "scale": 1.0
+  },
+  {
+   "mesh": "w06_mould",
+   "x": 13.5,
+   "y": 6.0,
+   "yaw": 0.0,
+   "scale": 1.0
+  },
+  {
+   "mesh": "w06_mould",
+   "x": 13.5,
+   "y": -6.0,
+   "yaw": 0.0,
+   "scale": 1.0
+  },
+  {
+   "mesh": "w06_mould",
+   "x": -14.0,
+   "y": -6.5,
+   "yaw": 0.0,
+   "scale": 1.0
+  },
+  {
+   "mesh": "w06_mould",
+   "x": 4.5,
+   "y": 7.0,
+   "yaw": 0.0,
+   "scale": 1.0
+  },
+  {
+   "mesh": "w06_mould",
+   "x": -20.0,
+   "y": 9.0,
+   "yaw": 0.0,
+   "scale": 1.0
+  },
+  {
+   "mesh": "w06_ladle",
+   "x": 21.0,
+   "y": -6.0,
+   "yaw": 4.71,
+   "scale": 1.0
+  },
+  {
+   "mesh": "w06_ladle",
+   "x": -4.5,
+   "y": 6.5,
+   "yaw": 0.22,
+   "scale": 1.0
+  },
+  {
+   "mesh": "w06_ingots",
+   "x": 4.5,
+   "y": -5.5,
+   "yaw": 0.0,
+   "scale": 1.0
+  },
+  {
+   "mesh": "w06_ingots",
+   "x": -21.5,
+   "y": -8.5,
+   "yaw": 0.0,
+   "scale": 1.0
+  },
+  {
+   "mesh": "w06_ingots",
+   "x": 20.5,
+   "y": 9.0,
+   "yaw": 0.0,
+   "scale": 1.0
+  },
+  {
+   "mesh": "w06_grate",
+   "x": -9.0,
+   "y": 7.0,
+   "yaw": 0.0,
+   "scale": 1.0
+  },
+  {
+   "mesh": "w06_grate",
+   "x": 9.0,
+   "y": 7.0,
+   "yaw": 0.0,
+   "scale": 1.0
+  },
+  {
+   "mesh": "w06_grate",
+   "x": 9.0,
+   "y": -7.0,
+   "yaw": 0.0,
+   "scale": 1.0
+  },
+  {
+   "mesh": "w06_grate",
+   "x": -12.0,
+   "y": -9.0,
+   "yaw": 0.0,
+   "scale": 1.0
+  },
+  {
+   "mesh": "w06_grate",
+   "x": -24.0,
+   "y": 0.0,
+   "yaw": 0.0,
+   "scale": 1.0
+  },
+  {
+   "mesh": "w06_grate",
+   "x": 25.0,
+   "y": 0.0,
+   "yaw": 0.0,
+   "scale": 1.0
+  },
+  {
+   "mesh": "w06_furnace",
+   "x": -20.0,
+   "y": 22.6,
+   "yaw": 0.0,
+   "scale": 1.0
+  },
+  {
+   "mesh": "w06_furnace",
+   "x": -12.0,
+   "y": 22.6,
+   "yaw": 0.0,
+   "scale": 1.0
+  },
+  {
+   "mesh": "w06_furnace",
+   "x": -4.0,
+   "y": 22.6,
+   "yaw": 0.0,
+   "scale": 1.0
+  },
+  {
+   "mesh": "w06_furnace",
+   "x": 4.0,
+   "y": 22.6,
+   "yaw": 0.0,
+   "scale": 1.0
+  },
+  {
+   "mesh": "w06_furnace",
+   "x": 12.0,
+   "y": 22.6,
+   "yaw": 0.0,
+   "scale": 1.0
+  },
+  {
+   "mesh": "w06_furnace",
+   "x": 20.0,
+   "y": 22.6,
+   "yaw": 0.0,
+   "scale": 1.0
+  },
+  {
+   "mesh": "w06_chimney",
+   "x": -17.0,
+   "y": 23.8,
+   "yaw": 0.0,
+   "scale": 1.0
+  },
+  {
+   "mesh": "w06_chimney",
+   "x": 0.0,
+   "y": 23.8,
+   "yaw": 0.0,
+   "scale": 1.1
+  },
+  {
+   "mesh": "w06_chimney",
+   "x": 17.0,
+   "y": 23.8,
+   "yaw": 0.0,
+   "scale": 1.0
+  },
+  {
+   "mesh": "w06_gantry",
+   "x": 8.5,
+   "y": 23.9,
+   "yaw": 0.0,
+   "scale": 1.0
+  },
+  {
+   "mesh": "w06_slag_heap",
+   "x": -12.58,
+   "y": -22.68,
+   "yaw": 0.98,
+   "scale": 0.84
+  },
+  {
+   "mesh": "w06_slag_heap",
+   "x": 31.58,
+   "y": -13.1,
+   "yaw": 3.22,
+   "scale": 1.18
+  },
+  {
+   "mesh": "w06_slag_heap",
+   "x": 18.8,
+   "y": -17.94,
+   "yaw": 1.6,
+   "scale": 1.14
+  },
+  {
+   "mesh": "w06_slag_heap",
+   "x": -17.74,
+   "y": -18.91,
+   "yaw": 5.01,
+   "scale": 0.99
+  },
+  {
+   "mesh": "w06_slag_small",
+   "x": -22.53,
+   "y": -13.66,
+   "yaw": 2.66,
+   "scale": 1.3
+  },
+  {
+   "mesh": "w06_slag_small",
+   "x": 7.95,
+   "y": -19.95,
+   "yaw": 4.71,
+   "scale": 1.12
+  },
+  {
+   "mesh": "w06_slag_small",
+   "x": -22.32,
+   "y": 17.13,
+   "yaw": 0.89,
+   "scale": 1.29
+  },
+  {
+   "mesh": "w06_slag_small",
+   "x": -32.42,
+   "y": 10.47,
+   "yaw": 0.74,
+   "scale": 1.4
+  },
+  {
+   "mesh": "w06_slag_small",
+   "x": 30.35,
+   "y": -5.51,
+   "yaw": 1.42,
+   "scale": 1.02
+  },
+  {
+   "mesh": "w06_slag_small",
+   "x": -25.8,
+   "y": 17.49,
+   "yaw": 4.54,
+   "scale": 1.15
+  },
+  {
+   "mesh": "w06_slag_small",
+   "x": -28.29,
+   "y": 13.41,
+   "yaw": 5.21,
+   "scale": 0.94
+  },
+  {
+   "mesh": "w06_slag_small",
+   "x": 25.36,
+   "y": -18.53,
+   "yaw": 5.38,
+   "scale": 1.34
+  },
+  {
+   "mesh": "w06_slag_small",
+   "x": 23.26,
+   "y": 13.35,
+   "yaw": 5.28,
+   "scale": 0.81
+  },
+  {
+   "mesh": "w06_slag_small",
+   "x": 29.91,
+   "y": 16.57,
+   "yaw": 3.52,
+   "scale": 1.25
+  },
+  {
+   "mesh": "w06_ingots",
+   "x": -6.96,
+   "y": -22.78,
+   "yaw": 1.0,
+   "scale": 1.0
+  },
+  {
+   "mesh": "w06_ingots",
+   "x": -32.28,
+   "y": -6.96,
+   "yaw": 5.72,
+   "scale": 1.0
+  },
+  {
+   "mesh": "w06_ingots",
+   "x": 32.71,
+   "y": 7.37,
+   "yaw": 2.23,
+   "scale": 1.0
+  },
+  {
+   "mesh": "w06_ingots",
+   "x": -29.59,
+   "y": 16.54,
+   "yaw": 1.82,
+   "scale": 1.0
+  },
+  {
+   "mesh": "w06_cart",
+   "x": -21.8,
+   "y": -21.27,
+   "yaw": 1.24,
+   "scale": 1.0
+  },
+  {
+   "mesh": "w06_cart",
+   "x": 26.18,
+   "y": 12.18,
+   "yaw": 3.86,
+   "scale": 1.0
+  },
+  {
+   "mesh": "w06_cart",
+   "x": -30.77,
+   "y": -13.32,
+   "yaw": 0.97,
+   "scale": 1.0
+  },
+  {
+   "mesh": "w06_drain",
+   "x": 24.44,
+   "y": 4.19,
+   "yaw": 2.41,
+   "scale": 1.0
+  },
+  {
+   "mesh": "w06_drain",
+   "x": 17.89,
+   "y": 11.46,
+   "yaw": 4.96,
+   "scale": 1.0
+  },
+  {
+   "mesh": "w06_drain",
+   "x": 6.55,
+   "y": 15.65,
+   "yaw": 2.91,
+   "scale": 1.0
+  },
+  {
+   "mesh": "w06_drain",
+   "x": -6.55,
+   "y": 15.65,
+   "yaw": 3.21,
+   "scale": 1.0
+  },
+  {
+   "mesh": "w06_drain",
+   "x": -17.89,
+   "y": 11.46,
+   "yaw": 2.73,
+   "scale": 1.0
+  },
+  {
+   "mesh": "w06_drain",
+   "x": -24.44,
+   "y": 4.19,
+   "yaw": 3.08,
+   "scale": 1.0
+  },
+  {
+   "mesh": "w06_drain",
+   "x": -24.44,
+   "y": -4.19,
+   "yaw": 2.73,
+   "scale": 1.0
+  },
+  {
+   "mesh": "w06_drain",
+   "x": -17.89,
+   "y": -11.46,
+   "yaw": 2.09,
+   "scale": 1.0
+  },
+  {
+   "mesh": "w06_drain",
+   "x": -6.55,
+   "y": -15.65,
+   "yaw": 4.77,
+   "scale": 1.0
+  },
+  {
+   "mesh": "w06_drain",
+   "x": 6.55,
+   "y": -15.65,
+   "yaw": 1.06,
+   "scale": 1.0
+  },
+  {
+   "mesh": "w06_drain",
+   "x": 17.89,
+   "y": -11.46,
+   "yaw": 4.42,
+   "scale": 1.0
+  },
+  {
+   "mesh": "w06_drain",
+   "x": 24.44,
+   "y": -4.19,
+   "yaw": 4.47,
+   "scale": 1.0
+  }
+ ],
+ "blockers": [
+  {
+   "kind": "circle",
+   "x": -18,
+   "y": 0.0,
+   "r": 0.9
+  },
+  {
+   "kind": "circle",
+   "x": -9,
+   "y": 0.0,
+   "r": 0.9
+  },
+  {
+   "kind": "circle",
+   "x": 0,
+   "y": 0.0,
+   "r": 0.9
+  },
+  {
+   "kind": "circle",
+   "x": 9,
+   "y": 0.0,
+   "r": 0.9
+  },
+  {
+   "kind": "circle",
+   "x": 18,
+   "y": 0.0,
+   "r": 0.9
+  },
+  {
+   "kind": "box",
+   "x": -9.0,
+   "y": -12.5,
+   "yaw": 0.0,
+   "w": 10,
+   "d": 2.2,
+   "low": true
+  },
+  {
+   "kind": "box",
+   "x": 9.0,
+   "y": -12.5,
+   "yaw": 0.0,
+   "w": 10,
+   "d": 2.2,
+   "low": true
+  },
+  {
+   "kind": "box",
+   "x": -9.0,
+   "y": 12.5,
+   "yaw": 0.0,
+   "w": 10,
+   "d": 2.2,
+   "low": true
+  },
+  {
+   "kind": "box",
+   "x": 9.0,
+   "y": 12.5,
+   "yaw": 0.0,
+   "w": 10,
+   "d": 2.2,
+   "low": true
+  },
+  {
+   "kind": "box",
+   "x": -13.5,
+   "y": 6,
+   "yaw": 0.0,
+   "w": 1.8,
+   "d": 1.8
+  },
+  {
+   "kind": "box",
+   "x": 13.5,
+   "y": 6,
+   "yaw": 0.0,
+   "w": 1.8,
+   "d": 1.8
+  },
+  {
+   "kind": "box",
+   "x": 13.5,
+   "y": -6,
+   "yaw": 0.0,
+   "w": 1.8,
+   "d": 1.8
+  },
+  {
+   "kind": "box",
+   "x": -14,
+   "y": -6.5,
+   "yaw": 0.0,
+   "w": 1.8,
+   "d": 1.8
+  },
+  {
+   "kind": "box",
+   "x": 4.5,
+   "y": 7,
+   "yaw": 0.0,
+   "w": 1.8,
+   "d": 1.8
+  },
+  {
+   "kind": "box",
+   "x": -20,
+   "y": 9,
+   "yaw": 0.0,
+   "w": 1.8,
+   "d": 1.8
+  },
+  {
+   "kind": "circle",
+   "x": 21,
+   "y": -6,
+   "r": 1.5
+  },
+  {
+   "kind": "circle",
+   "x": -4.5,
+   "y": 6.5,
+   "r": 1.5
+  },
+  {
+   "kind": "box",
+   "x": 4.5,
+   "y": -5.5,
+   "yaw": 0.0,
+   "w": 2.6,
+   "d": 1.7
+  },
+  {
+   "kind": "box",
+   "x": -21.5,
+   "y": -8.5,
+   "yaw": 0.0,
+   "w": 2.6,
+   "d": 1.7
+  },
+  {
+   "kind": "box",
+   "x": 20.5,
+   "y": 9,
+   "yaw": 0.0,
+   "w": 2.6,
+   "d": 1.7
+  },
+  {
+   "kind": "circle",
+   "x": -12.58,
+   "y": -22.68,
+   "r": 2.19
+  },
+  {
+   "kind": "circle",
+   "x": 31.58,
+   "y": -13.1,
+   "r": 3.07
+  },
+  {
+   "kind": "circle",
+   "x": 18.8,
+   "y": -17.94,
+   "r": 2.97
+  },
+  {
+   "kind": "circle",
+   "x": -17.74,
+   "y": -18.91,
+   "r": 2.57
+  },
+  {
+   "kind": "circle",
+   "x": -22.53,
+   "y": -13.66,
+   "r": 1.3
+  },
+  {
+   "kind": "circle",
+   "x": 7.95,
+   "y": -19.95,
+   "r": 1.12
+  },
+  {
+   "kind": "circle",
+   "x": -22.32,
+   "y": 17.13,
+   "r": 1.29
+  },
+  {
+   "kind": "circle",
+   "x": -32.42,
+   "y": 10.47,
+   "r": 1.4
+  },
+  {
+   "kind": "circle",
+   "x": 30.35,
+   "y": -5.51,
+   "r": 1.02
+  },
+  {
+   "kind": "circle",
+   "x": -25.8,
+   "y": 17.49,
+   "r": 1.15
+  },
+  {
+   "kind": "circle",
+   "x": -28.29,
+   "y": 13.41,
+   "r": 0.94
+  },
+  {
+   "kind": "circle",
+   "x": 25.36,
+   "y": -18.53,
+   "r": 1.34
+  },
+  {
+   "kind": "circle",
+   "x": 23.26,
+   "y": 13.35,
+   "r": 0.81
+  },
+  {
+   "kind": "circle",
+   "x": 29.91,
+   "y": 16.57,
+   "r": 1.25
+  },
+  {
+   "kind": "circle",
+   "x": -6.96,
+   "y": -22.78,
+   "r": 1.3
+  },
+  {
+   "kind": "circle",
+   "x": -32.28,
+   "y": -6.96,
+   "r": 1.3
+  },
+  {
+   "kind": "circle",
+   "x": 32.71,
+   "y": 7.37,
+   "r": 1.3
+  },
+  {
+   "kind": "circle",
+   "x": -29.59,
+   "y": 16.54,
+   "r": 1.3
+  },
+  {
+   "kind": "circle",
+   "x": -21.8,
+   "y": -21.27,
+   "r": 1.2
+  },
+  {
+   "kind": "circle",
+   "x": 26.18,
+   "y": 12.18,
+   "r": 1.2
+  },
+  {
+   "kind": "circle",
+   "x": -30.77,
+   "y": -13.32,
+   "r": 1.2
+  }
+ ],
+ "lights": [
+  {
+   "x": 14.0,
+   "y": 9.5,
+   "z": 6.0,
+   "color": "#DCE6F0",
+   "strength": 4.5,
+   "range": 17.0
+  },
+  {
+   "x": 14.0,
+   "y": -9.5,
+   "z": 6.0,
+   "color": "#DCE6F0",
+   "strength": 4.5,
+   "range": 17.0
+  },
+  {
+   "x": -14.0,
+   "y": 9.5,
+   "z": 6.0,
+   "color": "#DCE6F0",
+   "strength": 4.5,
+   "range": 17.0
+  },
+  {
+   "x": -14.0,
+   "y": -9.5,
+   "z": 6.0,
+   "color": "#DCE6F0",
+   "strength": 4.5,
+   "range": 17.0
+  },
+  {
+   "x": -18.0,
+   "y": 0.0,
+   "z": 1.6,
+   "color": "#FFA858",
+   "strength": 4.0,
+   "range": 7.0
+  },
+  {
+   "x": -9.0,
+   "y": 0.0,
+   "z": 1.6,
+   "color": "#FFA858",
+   "strength": 4.0,
+   "range": 7.0
+  },
+  {
+   "x": 0.0,
+   "y": 0.0,
+   "z": 1.6,
+   "color": "#FFA858",
+   "strength": 4.0,
+   "range": 7.0
+  },
+  {
+   "x": 9.0,
+   "y": 0.0,
+   "z": 1.6,
+   "color": "#FFA858",
+   "strength": 4.0,
+   "range": 7.0
+  },
+  {
+   "x": 18.0,
+   "y": 0.0,
+   "z": 1.6,
+   "color": "#FFA858",
+   "strength": 4.0,
+   "range": 7.0
+  },
+  {
+   "x": -11.5,
+   "y": -12.5,
+   "z": 0.9,
+   "color": "#FFA858",
+   "strength": 5.0,
+   "range": 8.0
+  },
+  {
+   "x": -6.5,
+   "y": -12.5,
+   "z": 0.9,
+   "color": "#FFA858",
+   "strength": 5.0,
+   "range": 8.0
+  },
+  {
+   "x": 6.5,
+   "y": -12.5,
+   "z": 0.9,
+   "color": "#FFA858",
+   "strength": 5.0,
+   "range": 8.0
+  },
+  {
+   "x": 11.5,
+   "y": -12.5,
+   "z": 0.9,
+   "color": "#FFA858",
+   "strength": 5.0,
+   "range": 8.0
+  },
+  {
+   "x": -11.5,
+   "y": 12.5,
+   "z": 0.9,
+   "color": "#FFA858",
+   "strength": 5.0,
+   "range": 8.0
+  },
+  {
+   "x": -6.5,
+   "y": 12.5,
+   "z": 0.9,
+   "color": "#FFA858",
+   "strength": 5.0,
+   "range": 8.0
+  },
+  {
+   "x": 6.5,
+   "y": 12.5,
+   "z": 0.9,
+   "color": "#FFA858",
+   "strength": 5.0,
+   "range": 8.0
+  },
+  {
+   "x": 11.5,
+   "y": 12.5,
+   "z": 0.9,
+   "color": "#FFA858",
+   "strength": 5.0,
+   "range": 8.0
+  },
+  {
+   "x": -9.0,
+   "y": 7.0,
+   "z": 0.6,
+   "color": "#FFA858",
+   "strength": 4.0,
+   "range": 7.0
+  },
+  {
+   "x": 9.0,
+   "y": 7.0,
+   "z": 0.6,
+   "color": "#FFA858",
+   "strength": 4.0,
+   "range": 7.0
+  },
+  {
+   "x": 9.0,
+   "y": -7.0,
+   "z": 0.6,
+   "color": "#FFA858",
+   "strength": 4.0,
+   "range": 7.0
+  },
+  {
+   "x": -12.0,
+   "y": -9.0,
+   "z": 0.6,
+   "color": "#FFA858",
+   "strength": 4.0,
+   "range": 7.0
+  },
+  {
+   "x": -24.0,
+   "y": 0.0,
+   "z": 0.6,
+   "color": "#FFA858",
+   "strength": 4.0,
+   "range": 7.0
+  },
+  {
+   "x": 25.0,
+   "y": 0.0,
+   "z": 0.6,
+   "color": "#FFA858",
+   "strength": 4.0,
+   "range": 7.0
+  }
+ ],
+ "hazards": [
+  {
+   "kind": "flame-stack",
+   "x": -18.0,
+   "y": 0.0,
+   "radius": 3.2,
+   "everySeconds": 8,
+   "warnSeconds": 1.2,
+   "lastsSeconds": 2.0,
+   "damage": 30,
+   "damagePerSecond": 30,
+   "phaseSeconds": 0.0,
+   "status": "burn",
+   "note": "a ring of flame round the stack for 2 s: a red ring first; it burns heroes and enemies alike"
+  },
+  {
+   "kind": "flame-stack",
+   "x": -9.0,
+   "y": 0.0,
+   "radius": 3.2,
+   "everySeconds": 8,
+   "warnSeconds": 1.2,
+   "lastsSeconds": 2.0,
+   "damage": 30,
+   "damagePerSecond": 30,
+   "phaseSeconds": 1.6,
+   "status": "burn",
+   "note": "a ring of flame round the stack for 2 s: a red ring first; it burns heroes and enemies alike"
+  },
+  {
+   "kind": "flame-stack",
+   "x": 0.0,
+   "y": 0.0,
+   "radius": 3.2,
+   "everySeconds": 8,
+   "warnSeconds": 1.2,
+   "lastsSeconds": 2.0,
+   "damage": 30,
+   "damagePerSecond": 30,
+   "phaseSeconds": 3.2,
+   "status": "burn",
+   "note": "a ring of flame round the stack for 2 s: a red ring first; it burns heroes and enemies alike"
+  },
+  {
+   "kind": "flame-stack",
+   "x": 9.0,
+   "y": 0.0,
+   "radius": 3.2,
+   "everySeconds": 8,
+   "warnSeconds": 1.2,
+   "lastsSeconds": 2.0,
+   "damage": 30,
+   "damagePerSecond": 30,
+   "phaseSeconds": 4.800000000000001,
+   "status": "burn",
+   "note": "a ring of flame round the stack for 2 s: a red ring first; it burns heroes and enemies alike"
+  },
+  {
+   "kind": "flame-stack",
+   "x": 18.0,
+   "y": 0.0,
+   "radius": 3.2,
+   "everySeconds": 8,
+   "warnSeconds": 1.2,
+   "lastsSeconds": 2.0,
+   "damage": 30,
+   "damagePerSecond": 30,
+   "phaseSeconds": 6.4,
+   "status": "burn",
+   "note": "a ring of flame round the stack for 2 s: a red ring first; it burns heroes and enemies alike"
+  },
+  {
+   "kind": "lava",
+   "x": -9.0,
+   "y": -12.5,
+   "w": 10,
+   "d": 2.2,
+   "damage": 60,
+   "damagePerSecond": 60,
+   "note": "molten metal: 60 a second to anything in it (CONTENT 1); feet stop at its lip, a push or a belt carries over it"
+  },
+  {
+   "kind": "lava",
+   "x": 9.0,
+   "y": -12.5,
+   "w": 10,
+   "d": 2.2,
+   "damage": 60,
+   "damagePerSecond": 60,
+   "note": "molten metal: 60 a second to anything in it (CONTENT 1); feet stop at its lip, a push or a belt carries over it"
+  },
+  {
+   "kind": "lava",
+   "x": -9.0,
+   "y": 12.5,
+   "w": 10,
+   "d": 2.2,
+   "damage": 60,
+   "damagePerSecond": 60,
+   "note": "molten metal: 60 a second to anything in it (CONTENT 1); feet stop at its lip, a push or a belt carries over it"
+  },
+  {
+   "kind": "lava",
+   "x": 9.0,
+   "y": 12.5,
+   "w": 10,
+   "d": 2.2,
+   "damage": 60,
+   "damagePerSecond": 60,
+   "note": "molten metal: 60 a second to anything in it (CONTENT 1); feet stop at its lip, a push or a belt carries over it"
+  }
+ ],
+ "weather": {
+  "kind": "embers",
+  "density": 1.3,
+  "color": "#FFB060"
+ }
+}

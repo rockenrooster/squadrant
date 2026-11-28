@@ -169,7 +169,35 @@ five `vent`s and the Crane Deck's three `crusher` drop zones (`sites.dropZones`,
 `sites.rush` and `sites.bridges` (The Gangways: its two gaps are "low" blockers, sea a shot crosses); `sites.boss`
 (Storm Deck) has Undertow's head and six tentacles.
 
-**Every generated arena (worlds 1 to 5, not The Clearing) is now built with two proofs** (`make_arenas.py`): each
+## Pack A9 (world 6, Slagworks)
+
+52 files, 2.5 MB. `tools/art/make_w06.py` (ground set, arenas), `make_actors_w06.py` (Blender: actors, props).
+
+| Folder | Files | What |
+|---|---|---|
+| `tex/` | `w06_albedo_0..3.png`, `w06_nrh_0..3.png` | The foundry's ground: 0 fire brick, 1 slag, 2 steel walkway, 3 molten metal (bright: the ground cannot glow, so a fixed light lies on every channel) |
+| | `w06_gobo.png` | Plain white: no sun, no gobo |
+| `mesh/`, `anim/` | `cinder` | A soot-black hound, 1.8 m with its flame tail (`tail`), molten bars across its back. `idle`, `run`, `attack`, `hit` |
+| | `slagger` | A lump of slag on two legs, 2 m, two molten bands crossed over its crown (where it splits). `idle`, `run`, `attack`, `special` (swelling, 0.4 s: it is about to come apart), `hit`. Its pieces are the same mesh at the row's `split.scales` |
+| | `bellows` | A barrel on four legs with a bag of four folds (`bag`) and a nozzle (`nozzle`, `mouth`). `idle`, `run`, `windup` (the bag fills), `attack` (driven flat: the blast), `special` (drawn up again: the pull), `hit` |
+| | `fixer` | A drone under a rotor disc 1.3 m across, 1.8 m up, a lamp on its hub, a welding arm (`arm`). `idle`, `run`, `attack` (the weld, a loop), `hit` |
+| | `ladler` | A boiler on two legs, 2.6 m, an arm (`arm`) with a ladle (`pot`) held brim up. `idle`, `run`, `windup`, `attack`, `hit` |
+| | `shift_boss` | The supervisor: the Slagger's skeleton and clips at 1.3 times, a hard hat, a hi-vis sash, a clipboard |
+| | `foreman` | The boss, 10 m long with its boom: a carriage (`root`, runs along +x), a cab (`turret`), a boom (`boom`), the ladle on its bail (`ladle`: the part to shoot), a magnet (`magnet`). `idle`, `run`, `windup` (the boom dips out), `attack` (it pours), `special` (the boom thrown back, the ladle tipped on the cab: stunned, a loop), `hit` |
+| `mesh/` | `w06_mould` (1.8 m), `w06_ladle` (r 1.5), `w06_ingots` (2.6 x 1.7), `w06_slag_heap` (r 2.6, 2.4 m: blocks sight), `w06_slag_small` (r 1.0), `w06_pillar` (r 0.6), `w06_cart` (2.4 x 1.4), `w06_stack` (a flame stack, r 0.9), `w06_lamp` (r 0.4) | Cover; the footprint is its blocker |
+| | `w06_grate` (a lit floor grate: a fixed light), `w06_drain` (where burrow spawners are), `w06_belt` (8 x 5 m of conveyor, chevrons toward +x), `w06_rail` (4 m of the Foreman's rail) | Flat: no blocker |
+| | `w06_hammer` | A drop hammer's head, 4 x 7 m: for the Rolling Mill's `crusher`s to drop (no arena places it) |
+| | `w06_furnace` (8 m of the far wall, a lit mouth), `w06_chimney` (13 m), `w06_gantry` | The far side only |
+| `arena/` | `w06_casting_floor` (64 x 48 m), `w06_conveyor_hall` (68 x 48), `w06_crucible` (60 x 48), `w06_slag_heaps` (64 x 48), `w06_rolling_mill` (84 x 32), `w06_stack_row` (68 x 48), each `.json` + `_splat.png` | World 6's six. 53 to 90 props, 25 to 42 blockers, 19 to 24 fixed lights (orange on the molten metal and grates, four cool white high bay lamps 6 m up with no prop). The splat's channels here: red slag, green walkway, blue molten metal, what is left fire brick; alpha 0 |
+
+Molten metal is a "low" blocker and a `lava` hazard given as boxes and discs (`x`, `y`, `w`, `d` or `radius`, 60 a
+second), never by the splat; `sites.molten` lists them. The Conveyor Hall has two `conveyor`s (40 x 5 m, `speed` 3,
+`direction` [1, 0] and [-1, 0]; `sites.belts`), each ending in a pit. The Rolling Mill has five `crusher`s 1.5 s apart
+on alternate sides (`sites.hammers`, mesh `w06_hammer`); Stack Row five `flame-stack`s 1.6 s apart (`radius` 3.2,
+every 8 s, 1.2 s of warning, 2 s lit, 30 a second; `sites.stacks`). `sites.rush` (Conveyor Hall, Rolling Mill);
+`sites.boss` (The Crucible) has the Foreman's rail (16 points round the outside), where it starts, and the pit.
+
+**Every generated arena (worlds 1 to 6, not The Clearing) is now built with two proofs** (`make_arenas.py`): each
 spawner the simulation uses can reach the pod, and there is no pocket (ground a body can stand on with no way to the
 pod); a pocket is filled with one more blocker and a rim prop.
 
@@ -200,3 +228,4 @@ any file that misses one) and are the owner's to judge at the P2 and P6 gates.
 | `captures/fable/a6_ground.png`, `a6_arena_<name>.png`, `a6_arenas_sheet.png`, `a6_fauna.png`, `a6_boss.png`, `a6_props.png`, `eng3_<name>.png` | Pack A6 the same way |
 | `captures/fable/a7_ground.png`, `a7_arena_<name>.png`, `a7_arenas_sheet.png`, `a7_fauna.png`, `a7_boss.png`, `a7_props.png`, `eng4_<name>.png` | Pack A7 the same way |
 | `captures/fable/a8_ground.png`, `a8_arena_<name>.png`, `a8_arenas_sheet.png`, `a8_fauna.png`, `a8_boss.png`, `a8_props.png`, `eng5_<name>.png` | Pack A8 the same way |
+| `captures/fable/a9_ground.png`, `a9_arena_<name>.png`, `a9_arenas_sheet.png`, `a9_fauna.png`, `a9_boss.png`, `a9_props.png`, `eng6_<name>.png` | Pack A9 the same way |

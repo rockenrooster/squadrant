@@ -66,7 +66,7 @@
    "fauna": {"body": "#1F5A5E", "second": "#D8C9A8", "glow": "#FFE14A"},
    "grade": {"bloom": 0.60, "saturation": 1.08, "contrast": 1.14, "shadowTint": [0.94, 1.00, 1.08], "highlightTint": [1.02, 1.00, 0.98], "vignette": 0.32, "grain": 0.014, "aberrationPx": 0.6},
    "reverb": {"seconds": 0.9, "lowpassHz": 6000, "send": 0.16}, "casingSurface": "steel"},
-  {"id": 6, "name": "Slagworks", "sun": {"color": "#FF8A3A", "strength": 0.0}, "ambient": {"color": "#2A1810", "strength": 0.55}, "gobo": null, "goboStrength": 0.0,
+  {"id": 6, "name": "Slagworks", "sun": {"color": "#FF8A3A", "strength": 0.0}, "ambient": {"color": "#262830", "strength": 0.7}, "gobo": null, "goboStrength": 0.0,
    "fog": {"color": "#2A1408", "density": 0.014}, "exposure": 1.2, "weather": "embers",
    "fauna": {"body": "#2A2420", "second": "#6A5A50", "glow": "#FF5A14"},
    "grade": {"bloom": 0.70, "saturation": 1.14, "contrast": 1.12, "shadowTint": [1.04, 0.98, 0.94], "highlightTint": [1.04, 1.00, 0.92], "vignette": 0.34, "grain": 0.014, "aberrationPx": 0.6},
