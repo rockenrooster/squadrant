@@ -227,6 +227,8 @@ struct EnemyDef {
     i32 doorShareQ8, doorTimesQ8, kneelTicks;
     int laneCount[3];
     i32 laneEvery, laneTicks, laneWidth, laneWarn;
+    AttackDef laneCharge;               // ... and from phase laneChargePhase, its slide down its own lane (attack 2: a charge)
+    int laneChargePhase;
     // world 10
     int groupOf;                        // arrival.group: the director sends this many at once from one spawner (the Interns)
     u8 flyFlow;                         // move fly, path "flow": round the walls by its target's flow field

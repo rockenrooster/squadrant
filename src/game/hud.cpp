@@ -164,6 +164,33 @@ void Game::drawHud() {
             font.draw(hudLines_, rc.x, by + bh + L.px(16), st, up, TextAlign::Center);
         }
     }
+    // ---- the mission's progress (GAME_DESIGN 7) under the ring, or under the boss bar: HOLD's upload, LAST CALL's clock and
+    // pod, HUNT's marks, PAYDAY's clock
+    {
+        char obj[40] = {};
+        const ContractDef& kc = g_world.contract();
+        const i32 q = g_world.objectiveQ8();
+        const int left = maxv(0, int((i64(256 - q) * kc.objectiveTicks / 256 + kTicksPerSecond - 1) / kTicksPerSecond));
+        i32 sx, sy;
+        switch (kc.type) {
+            case Mission::Hold: std::snprintf(obj, sizeof obj, "UPLOAD %d%%", int(q * 100 / 256)); break;
+            case Mission::LastCall:
+                if (g_world.podDown()) std::snprintf(obj, sizeof obj, "GET TO THE POD");
+                else if (g_world.podSite(sx, sy)) std::snprintf(obj, sizeof obj, "THE POD IS COMING");
+                else std::snprintf(obj, sizeof obj, "POD IN %d:%02d", left / 60, left % 60);
+                break;
+            case Mission::Hunt: std::snprintf(obj, sizeof obj, "MARKS LEFT %d", g_world.marksLeft()); break;
+            case Mission::Payday: std::snprintf(obj, sizeof obj, "PAYDAY %d:%02d", left / 60, left % 60); break;
+            default: break;
+        }
+        if (obj[0]) {
+            const float oy = boss >= 0 ? rc.y + rr + L.px(18) + L.px(10) + L.px(36) : rc.y + rr + L.px(22);
+            st.cap = L.px(12);
+            st.top = st.bottom = hexLinear(0xFFD21E);
+            font.draw(hudLines_, rc.x, oy, st, obj, TextAlign::Center);
+            st.top = st.bottom = hexLinear(kWhite);
+        }
+    }
     // ---- top right: scrap, the pay multiplier and its 15 s bar; pause
     const float rx = float(L.w) - L.safe.right - L.px(70);
     char scrap[24];
@@ -262,7 +289,9 @@ void Game::drawHud() {
         const int hint = clampv(int(g_world.contractTicks() / (60 * 8)), 0, 2);
         const char* h = textf("contracts.%d.firstTime.hints.%d", contract_, hint);
         // under the Sweep ring and any boss bar (it ran over the ring)
-        const float hy = L.top() + L.px(44) + L.px(30) + L.px(g_world.bossHealthShare() >= 0 ? 66 : 26);
+        const Mission mt = g_world.contract().type;  // (under the mission's line, when it has one)
+        const bool objLine = mt == Mission::Hold || mt == Mission::LastCall || mt == Mission::Hunt || mt == Mission::Payday;
+        const float hy = L.top() + L.px(44) + L.px(30) + L.px(g_world.bossHealthShare() >= 0 ? 66 : 26) + (objLine ? L.px(22) : 0.0f);
         if (h && g_world.contractTicks() < 60 * 24) ui_.text(h, float(L.w) * 0.5f, hy, 16, kWhite);
     }
     if (g_world.phase() == Phase::Drop) {

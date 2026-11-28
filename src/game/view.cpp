@@ -1085,6 +1085,38 @@ void Game::hazardsFrame() {
         if (g_world.lampLit(l)) fx_.decal("ring", 0, p, float(g_world.contract().safeRadius) / kOne * 2, 0, lampColor_ * 1.5f, 0.35f, true);
         else fx_.decal("ring", 0, p, 4.0f, time_ * 1.5f, V3{1.0f, 0.8f, 0.3f} * (1.5f + std::sin(time_ * 4.0f)), 0.5f, true);
     }
+    // the mission's places (GAME_DESIGN 7), so they read from across the arena: HOLD's beacon (red while an enemy is on it and
+    // the upload stops), LAST CALL's pod site (pulsing while it comes, green once it is down), HUNT's marks (a ring, a pillar)
+    if (g_world.hasBeacon()) {
+        const i32 bx = g_world.beaconX(), by = g_world.beaconY();
+        bool touched = false;
+        for (int i = 0; i < kMaxEnemies && !touched; ++i) {
+            const Enemy& en = g_world.enemy(i);
+            touched = en.state != EState::Dead && en.state != EState::Arriving && within(en.x, en.y, bx, by, kOne * 5 / 2 + en.radius);
+        }
+        const V3 b = simPos(bx, by, 0.06f), col = touched ? V3{1.0f, 0.25f, 0.3f} : V3{1.0f, 0.82f, 0.25f};
+        fx_.decal("ring", 0, b, 5.0f, time_ * 0.8f, col * 2.2f, 0.7f, true);
+        fx_.standing("pillar", b, 0.7f, 7.0f, col * 0.8f, 0.45f);
+        fx_.light(b + V3{0, 0, 1.5f}, 1.4f, 1.5f, 6.0f, col, 0);
+    }
+    {
+        i32 sx, sy;
+        if (g_world.podSite(sx, sy)) {
+            const bool down = g_world.podDown();
+            const V3 c = simPos(sx, sy, 0.06f), col = down ? V3{0.35f, 1.0f, 0.5f} : V3{1.0f, 0.82f, 0.25f};
+            const float k = down ? 1.0f : 0.6f + 0.4f * std::sin(time_ * 6.0f);
+            fx_.decal("ring", 0, c, 8.0f, -time_ * 0.6f, col * (2.4f * k), 0.75f, true);
+            fx_.standing("pillar", c, 1.4f, 12.0f, col * 0.7f, 0.4f);
+            fx_.light(c + V3{0, 0, 2.0f}, 2.0f, 2.0f, 9.0f, col, 0);
+        }
+    }
+    for (int i = 0; i < kMaxEnemies; ++i) {
+        const Enemy& en = g_world.enemy(i);
+        if (en.state == EState::Dead || en.mark != 1) continue;
+        const V3 c = simPos(en.x, en.y, 0.06f);
+        fx_.decal("ring", 0, c, float(en.radius) / kOne * 2.0f + 1.6f, time_ * 1.5f, V3{1.0f, 0.82f, 0.25f} * 2.4f, 0.75f, true);
+        fx_.standing("pillar", c, 0.5f, 6.0f, V3{1.0f, 0.82f, 0.25f} * 0.6f, 0.35f);
+    }
     // a cave: each hero's lamp, a pool at the feet and two lights along the aim for the cone (BLACKOUT's own length)
     if (cave) {
         const float half = std::tan(lampDegrees_ * 0.5f * kPi / 180.0f);

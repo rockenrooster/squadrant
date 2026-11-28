@@ -4,6 +4,8 @@
 namespace sq::sim {
 
 namespace {
+// an enemy's attack k: its row's two, or (k 2) a boss's own (world 3: Permafrost's slide down its lane)
+const AttackDef& attackOf(const EnemyDef& d, int k) { return k >= 0 && k < 2 ? d.attacks[k] : d.laneCharge; }
 int quadrantOf(i32 dx, i32 dy) {
     if ((dy < 0 ? -dy : dy) >= (dx < 0 ? -dx : dx)) return dy >= 0 ? 0 : 2;
     return dx >= 0 ? 1 : 3;
@@ -633,7 +635,7 @@ void World::tickEnemy(int i, bool think) {
             return;
         case EState::Windup:
         case EState::Swelling: {
-            const AttackDef& a = d.attacks[e.attack];
+            const AttackDef& a = attackOf(d, e.attack);
             if ((a.verb == Atk::Beam && !a.endless) || a.verb == Atk::Mark) {
                 // the Lancer: its white line follows the target until `lock` before it fires, then holds (the Auditor's mark too)
                 if (e.timer > a.lock) e.yaw = toTarget;
@@ -646,7 +648,7 @@ void World::tickEnemy(int i, bool think) {
             return;
         }
         case EState::Charging: {
-            const AttackDef& a = d.attacks[e.attack];
+            const AttackDef& a = attackOf(d, e.attack);
             e.x += dirX(e.yaw, a.speed);
             e.y += dirY(e.yaw, a.speed);
             const i32 ox = e.x, oy = e.y;
@@ -674,7 +676,7 @@ void World::tickEnemy(int i, bool think) {
                 e.state = EState::Stunned;
                 e.timer = maxv(1, a.stunAfter);
                 e.chargeHits = 0;
-                e.cooldown[e.attack] = a.cooldown;
+                if (e.attack < 2) e.cooldown[e.attack] = a.cooldown;
                 if (a.rolls > 0 && (wall || ++e.rolls >= a.rolls)) {
                     // a roller (the Geode): after its rolls, or at once when one ends in a wall or a crystal, it lies
                     // open (its core takes openDamageTimes); The Gem's roll breaks the crystal it ends in
@@ -724,7 +726,7 @@ void World::tickEnemy(int i, bool think) {
             return;
         }
         case EState::Attacking: {
-            const AttackDef& a = d.attacks[e.attack];
+            const AttackDef& a = attackOf(d, e.attack);
             if (a.verb == Atk::Pull)
                 for (int s = 0; s < cfg_.players; ++s) {
                     Player& p = p_[s];
@@ -1239,7 +1241,7 @@ void World::dropBrood(int i) {
 void World::enemyAttack(int i) {
     Enemy& e = e_[i];
     const EnemyDef& d = c_->enemies[e.kind];
-    const AttackDef& a = d.attacks[e.attack];
+    const AttackDef& a = attackOf(d, e.attack);
     i32 dmg = i32(i64(a.damage) * e.damageQ8 / 256);
     if (commanders_ && !(e.affixes & kCommanding))
         for (const Enemy& o : e_)
@@ -1263,7 +1265,7 @@ void World::enemyAttack(int i) {
             if (&o != &e && o.state != EState::Dead && within(o.x, o.y, e.x, e.y, c_->t.vampNeighbourRange))
                 o.health = minv(o.maxHealth, o.health + dmg / 2);
     }
-    e.cooldown[e.attack] = a.cooldown;
+    if (e.attack < 2) e.cooldown[e.attack] = a.cooldown;
     e.state = EState::Attacking;
     e.timer = a.verb == Atk::Pull && a.hold > 0 ? a.hold : 12;
     emit({Ev::Attack, 255, u8(a.verb), u8(e.kind), e.x, e.y, e.tx, e.ty, a.radius, e.yaw, u16(i)});

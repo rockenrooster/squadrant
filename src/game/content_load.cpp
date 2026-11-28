@@ -1095,6 +1095,19 @@ bool loadContent(const Pack& pack, Content& c) {
                 e.laneCount[p] = p > 0 ? e.laneCount[p - 1] : 1;
                 for (int s = 0; s < 6; ++s) {
                     const char* verb = textf("bosses.%d.phases.%d.loop.%d.verb", b, p, s);
+                    if (verb && !std::strcmp(verb, "charge") && textf("bosses.%d.phases.%d.loop.%d.along", b, p, s) && e.laneCharge.verb == Atk::None) {
+                        // the slide down its own lane: a charge along the newest lane, its line on the floor first, stuck after it
+                        AttackDef& a = e.laneCharge;
+                        a.verb = Atk::Charge;
+                        a.damage = hp(tunf(30, "bosses.%d.phases.%d.loop.%d.damage", b, p, s));
+                        a.speed = speedU(tunf(12, "bosses.%d.phases.%d.loop.%d.speed", b, p, s));
+                        a.range = metres(tunf(30, "bosses.%d.phases.%d.loop.%d.telegraph.length", b, p, s));
+                        a.width = metres(tunf(5, "bosses.%d.phases.%d.loop.%d.telegraph.width", b, p, s));
+                        a.windup = ticks(tunf(1, "bosses.%d.phases.%d.loop.%d.telegraph.seconds", b, p, s));
+                        a.stunAfter = ticks(tunf(1.2f, "bosses.%d.phases.%d.loop.%d.stuckSeconds", b, p, s));
+                        a.tele = Telegraph::Line, a.teleLength = a.range, a.teleWidth = a.width;
+                        e.laneChargePhase = p;
+                    }
                     if (!verb || std::strcmp(verb, "trail")) continue;
                     e.laneCount[p] = maxv(1, rnd(tunf(1, "bosses.%d.phases.%d.loop.%d.count", b, p, s)));
                     e.laneWarn = ticks(tunf(1.2f, "bosses.%d.phases.%d.loop.%d.telegraph.seconds", b, p, s));

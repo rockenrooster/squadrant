@@ -254,6 +254,27 @@ void World::tickBossNodes() {
             }
         }
         emit({Ev::Attack, 255, u8(Atk::Trail), u8(b.kind), b.x, b.y, 0, 0, 0, b.yaw, u16(bossIdx_)});
+        // from its last phase it slides down its own lane: along the first lane it froze (the way nearer its target), from
+        // where it stands; its line on the floor first, then the charge (attack 2: enemies.cpp), stuck a moment after it
+        const AttackDef& c = d.laneCharge;
+        if (c.verb == Atk::Charge && phase >= d.laneChargePhase && b.state == EState::Moving && b.target < cfg_.players) {
+            const int l = first;
+            u16 way = atan2A(a_->laneY1[l] - a_->laneY0[l], a_->laneX1[l] - a_->laneX0[l]);
+            const Player& tp = p_[b.target];
+            const i32 off = angleDiff(way, atan2A(tp.y - b.y, tp.x - b.x));
+            if ((off < 0 ? -off : off) > 16384) way = u16(way + 32768);
+            b.attack = 2;
+            b.state = EState::Windup;
+            b.timer = maxv(1, c.windup);
+            b.yaw = way;
+            b.tx = b.x + dirX(way, c.range), b.ty = b.y + dirY(way, c.range);
+            if (const int zi = addZone(ZoneKind::Telegraph); zi >= 0) {
+                Zone& z = z_[zi];
+                z.tele = Telegraph::Line, z.source = bossIdx_, z.x = b.x, z.y = b.y, z.angle = way, z.length = c.range, z.width = c.width;
+                z.ticks = z.total = b.timer;
+            }
+            emit({Ev::TeleStart, 255, u8(Atk::Charge), u8(b.kind), b.x, b.y, b.tx, b.ty, b.timer, way, u16(bossIdx_)});
+        }
     }
     // world 10, the Board: its pods (podKind) at the arena's sites.boss.nodes, once, at the boss's co-op health; its bar is
     // theirs and it is untouchable itself; none left, it is down (killEnemy brings its second stage). (The Mother Cap's node
