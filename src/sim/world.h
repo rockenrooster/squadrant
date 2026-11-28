@@ -67,6 +67,7 @@ struct Player {
     // does not free it, gripFree of hits on the mech does; at the hold's end thrown throwDist for throwDmg)
     i32 marked = 0;
     u8 gripped = 0;
+    u8 carrying = 0;              // SALVAGE: a crate in its arms (slower, no dash, no heavy; GADGET throws it)
     i32 gripHits = 0, gripFree = 0, throwDist = 0, throwDmg = 0;
     u8 buttonsPrev = 0;
     Input in;
@@ -195,7 +196,7 @@ struct Zone {
     int source = -1;              // the enemy whose attack it shows
 };
 
-enum class PickKind : u8 { None, Scrap, Health, Ammo, Powerup, Crate };
+enum class PickKind : u8 { None, Scrap, Health, Ammo, Powerup, Crate, Salvage };  // Salvage: SALVAGE's crate (carried to the pod)
 
 struct Pickup {
     u16 gen = 0;
@@ -298,7 +299,7 @@ public:
     i32 objectiveQ8() const;
     i32 beaconX() const { return beaconX_; }
     i32 beaconY() const { return beaconY_; }
-    bool hasBeacon() const { return k_->type == Mission::Hold; }
+    bool hasBeacon() const { return k_->type == Mission::Hold || k_->type == Mission::Haul; }  // (HAUL's beacon is its hauler)
     int marksLeft() const { return marksTotal_ - marksKilled_; }
     bool podSite(i32& x, i32& y) const {
         x = siteX_, y = siteY_;
@@ -318,6 +319,7 @@ public:
     // (a puff cap); co-op sends the mask, the clocks follow contractTicks()
     u32 hazardMask() const { return hzMask_; }
     void netHazards(u32 mask) { hzMask_ = mask; }
+    void netBeacon(i32 x, i32 y) { beaconX_ = x, beaconY_ = y; }  // (HAUL's hauler moves)
     const HazardDef* groundHazard(i32 x, i32 y) const;
     i32 hazardOffset(int i) const { return hz_[i].offset; }
     bool inFire(i32 x, i32 y) const;  // in lava or a lit flame stack (hazards.cpp)  // a clocked hazard's place in its cycle: (contract ticks + this) % every
@@ -488,6 +490,11 @@ private:
 
     // the mission
     i32 objective_ = 0, objectiveTotal_ = 1;
+    int haulLeg_ = 0, haulStopsLeft_ = 0;    // HAUL: the rail point the hauler heads for; the stops it has still to make
+    i32 haulStop_ = 0;                       // ... ticks it still waits at this stop (an ambush)
+    i32 nestSpawnIn_ = 0;                    // NEST: ticks till the nests next spawn
+    void haulAmbush();                       // HAUL: a stop's ambush round the hauler (mission.cpp)
+    void throwCrate(int s);                  // SALVAGE: a carried crate thrown down the aim (mission.cpp)
     bool netClient_ = false;
     i32 netObjectiveQ8_ = 0;
     i32 beaconX_ = 0, beaconY_ = 0;

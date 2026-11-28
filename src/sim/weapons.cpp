@@ -300,6 +300,8 @@ i32 World::damageEnemy(int i, i32 dmg, int seat, Status st, i32 fromX, i32 fromY
             dmg = i32(i64(dmg) * d.doorTimesQ8 / 256);
         }
     }
+    if (e.kind == c_->nestKind && k_->type == Mission::Nest && aoff > k_->nestArc / 2)  // NEST: armoured but on its glowing side
+        dmg = i32(i64(dmg) * k_->nestArmourQ8 / 256);
     const bool weak = (e.state == EState::Stunned && d.weakQ8 != 256) || core;  // a boss's weak point, open while it is stuck
     if (weak) dmg = i32(i64(dmg) * d.weakQ8 / 256);
     const bool opened = e.open > 0 && d.openTimesQ8 > 0;  // a Geode lying open after its rolls: its core

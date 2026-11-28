@@ -77,6 +77,7 @@ Input Bot::think(const World& w) {
         if (!novice && e.parry > 0 && ed.parryOnHit) score += kOne * 8;  // a Bladeguard's blades up: another, for now
         if (!novice && ed.litOpen && !e.guarded) score -= kOne * 12;      // world 10: a director's pod while it is open
         if (!novice && ed.auraOf == -3) score -= kOne * 6;                // ... and a Middle Manager first of all
+        if (e.kind == w.content().nestKind && w.contract().type == Mission::Nest) score -= kOne * 6;  // NEST: the nests are the job
         if (score < bestScore && d < range + kOne * 2) bestScore = score, best = i;
     }
     // world 10: the target stands in a Legal's dome and this hero does not: in (shots from outside never get through)
@@ -89,6 +90,30 @@ Input Bot::think(const World& w) {
             if (!within(t.x, t.y, L.x, L.y, r) || within(me.x, me.y, L.x, L.y, r - kOne)) continue;
             fx += (L.x - me.x) * 2, fy += (L.y - me.y) * 2;
             break;
+        }
+    }
+    // NEST: a nest is shot from its glowing side: round to it (careful)
+    if (best >= 0 && !novice && w.contract().type == Mission::Nest && w.enemy(best).kind == w.content().nestKind) {
+        const Enemy& n = w.enemy(best);
+        fx += (n.x + dirX(n.yaw, kOne * 11) - me.x), fy += (n.y + dirY(n.yaw, kOne * 11) - me.y);  // (11 m off: its brood come out there)
+    }
+    // HAUL: the hauler moves only with a hero by it: back to it once past 4 m. SALVAGE: to the nearest crate, or with one in
+    // its arms to the pod
+    if (w.contract().type == Mission::Haul && !within(me.x, me.y, w.beaconX(), w.beaconY(), kOne * 4))
+        fx += (w.beaconX() - me.x) * 2, fy += (w.beaconY() - me.y) * 2;
+    if (w.contract().type == Mission::Salvage) {
+        if (me.carrying) {
+            fx += (w.arena().podX - me.x) * 3, fy += (w.arena().podY - me.y) * 3;
+        } else {
+            i64 bc = -1;
+            i32 cx = 0, cy = 0;
+            for (int k = 0; k < kMaxPickups; ++k) {
+                const Pickup& pk = w.pickup(k);
+                if (pk.kind != PickKind::Salvage) continue;
+                const i64 d2 = dist2(pk.x, pk.y, me.x, me.y);
+                if (bc < 0 || d2 < bc) bc = d2, cx = pk.x, cy = pk.y;
+            }
+            if (bc >= 0) fx += (cx - me.x) * 2, fy += (cy - me.y) * 2;
         }
     }
     // telegraphs: step out of every red shape (careful and novice; the novice late)

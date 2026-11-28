@@ -73,29 +73,29 @@
    "firstTime": {"guideLines": true, "hints": ["A SHADOW ON THE GROUND IS A HOPPER COMING DOWN. DASH."]}},
 
   {"id": "1.4", "world": 1, "number": 4, "index": 4, "type": "nest", "arena": "w01_nursery", "name": "Pest Control, Phase One",
-   "clause": "Clause 19: remains found on site become site property.", "par": 200, "sweepsForStar": 2, "mutators": [],
-   "nest": {"count": 4, "health": 500, "spawnEverySeconds": 5, "spawn": {"skitter": 4, "burster": 1}, "armourTimes": 0.25, "glowArcDegrees": 120, "glowTurnDegreesPerSecond": 40},
+   "clause": "Clause 19: remains found on site become site property.", "par": 60, "sweepsForStar": 2, "mutators": [],
+   "nest": {"count": 4, "health": 150, "spawnEverySeconds": 8, "spawn": {"skitter": 4, "burster": 1}, "armourTimes": 0.25, "glowArcDegrees": 120, "glowTurnDegreesPerSecond": 40},
    "waves": [
     {"name": "Wave 1", "beats": [
-      {"shape": "trickle", "seconds": 12, "budget": 16, "mix": {"skitter": 1}},
-      {"shape": "build", "seconds": 24, "budget": 55, "mix": {"skitter": 6, "spitter": 2}},
-      {"shape": "peak", "seconds": 12, "budget": 45, "mix": {"skitter": 5, "burster": 2}}]},
+      {"shape": "trickle", "seconds": 12, "budget": 8, "mix": {"skitter": 1}},
+      {"shape": "build", "seconds": 24, "budget": 28, "mix": {"skitter": 6, "spitter": 2}},
+      {"shape": "peak", "seconds": 12, "budget": 22, "mix": {"skitter": 5, "burster": 2}}]},
     {"name": "Wave 2", "beats": [
-      {"shape": "build", "seconds": 26, "budget": 80, "mix": {"skitter": 5, "spitter": 2, "hopper": 2}},
-      {"shape": "peak", "seconds": 14, "budget": 70, "mix": {"skitter": 5, "hopper": 2, "maul": 20}, "exactly": {"maul": 1}}],
+      {"shape": "build", "seconds": 26, "budget": 40, "mix": {"skitter": 5, "spitter": 2, "hopper": 2}},
+      {"shape": "peak", "seconds": 14, "budget": 35, "mix": {"skitter": 5, "hopper": 2, "maul": 20}, "exactly": {"maul": 1}}],
      "crate": "heavy_ammo"},
     {"name": "Wave 3", "beats": [
-      {"shape": "ambush", "seconds": 6, "budget": 40, "mix": {"burster": 1}, "from": ["up", "down"]},
-      {"shape": "build", "seconds": 26, "budget": 100, "mix": {"skitter": 5, "spitter": 2, "burster": 2, "hopper": 2}},
-      {"shape": "peak", "seconds": 14, "budget": 90, "mix": {"skitter": 5, "spitter": 2, "burster": 2, "hopper": 2}, "elites": {"spitter": 1}, "eliteAffixes": ["regenerating"]}],
+      {"shape": "ambush", "seconds": 6, "budget": 20, "mix": {"burster": 1}, "from": ["up", "down"]},
+      {"shape": "build", "seconds": 26, "budget": 50, "mix": {"skitter": 5, "spitter": 2, "burster": 2, "hopper": 2}},
+      {"shape": "peak", "seconds": 14, "budget": 45, "mix": {"skitter": 5, "spitter": 2, "burster": 2, "hopper": 2}, "elites": {"spitter": 1}, "eliteAffixes": ["regenerating"]}],
      "crate": "powerup"}
    ],
    "ends": "last-nest-bursts", "extract": false,
    "firstTime": {"guideLines": false, "hints": ["A NEST IS SOFT ONLY WHERE IT GLOWS.", "THE BIG ONE IS HALF AS TOUGH FROM BEHIND."]}},
 
   {"id": "1.5", "world": 1, "number": 5, "index": 5, "type": "salvage", "arena": "w01_crash_site", "name": "Asset Recovery", "spike": true,
-   "clause": "Clause 12: ammunition is billed at cost. Our cost.", "par": 230, "sweepsForStar": 2, "mutators": [],
-   "salvage": {"quota": 5, "crates": 6, "carrySpeedTimes": 0.8, "throwMetres": 5},
+   "clause": "Clause 12: ammunition is billed at cost. Our cost.", "par": 120, "sweepsForStar": 2, "mutators": [],
+   "salvage": {"quota": 8, "crates": 6, "carrySpeedTimes": 0.8, "throwMetres": 5},
    "waves": [
     {"name": "Wave 1", "beats": [
       {"shape": "trickle", "seconds": 10, "budget": 16, "mix": {"skitter": 1}},
@@ -128,7 +128,7 @@
    "ends": "clock", "extract": false},
 
   {"id": "1.7", "world": 1, "number": 7, "index": 7, "type": "haul", "arena": "w01_overhang", "name": "Chain of Custody",
-   "clause": "Clause 21: do not read clause 22.", "par": 215, "sweepsForStar": 2, "mutators": [],
+   "clause": "Clause 21: do not read clause 22.", "par": 105, "sweepsForStar": 2, "mutators": [],
    "haul": {"speed": 1.5, "withinMetres": 5, "stops": 3, "stopSeconds": 14},
    "waves": [
     {"name": "Leg 1", "beats": [
@@ -344,10 +344,10 @@
    "firstTime": {"guideLines": false, "hints": ["A RING ON THE SAND: SOMETHING IS COMING UP UNDER IT."]}},
 
   {"id": "2.5", "world": 2, "number": 5, "index": 17, "type": "salvage", "arena": "w02_wreck_row", "name": "Write-Off",
-   "clause": "Clause 30: overtime is mandatory and unpaid, except where it is neither.", "par": 235, "sweepsForStar": 2,
+   "clause": "Clause 30: overtime is mandatory and unpaid, except where it is neither.", "par": 130, "sweepsForStar": 2,
    "mutators": [],
    "spike": true,
-   "salvage": {"quota": 5, "crates": 6, "carrySpeedTimes": 0.8, "throwMetres": 5},
+   "salvage": {"quota": 8, "crates": 6, "carrySpeedTimes": 0.8, "throwMetres": 5},
    "waves": [
     {"name": "Wave 1", "beats": [
       {"shape": "trickle", "seconds": 10, "budget": 10, "mix": {"skitter": 1}},
@@ -381,29 +381,29 @@
    "ends": "clock", "extract": false},
 
   {"id": "2.7", "world": 2, "number": 7, "index": 19, "type": "nest", "arena": "w02_dune_bowl", "name": "Pest Control, Phase Two",
-   "clause": "Clause 50: thank you for choosing to have been chosen.", "par": 205, "sweepsForStar": 2,
+   "clause": "Clause 50: thank you for choosing to have been chosen.", "par": 60, "sweepsForStar": 2,
    "mutators": [],
-   "nest": {"count": 4, "health": 650, "spawnEverySeconds": 5, "spawn": {"skitter": 3, "sandjaw": 1}, "armourTimes": 0.25, "glowArcDegrees": 120, "glowTurnDegreesPerSecond": 45},
+   "nest": {"count": 4, "health": 150, "spawnEverySeconds": 8, "spawn": {"skitter": 3, "sandjaw": 1}, "armourTimes": 0.25, "glowArcDegrees": 120, "glowTurnDegreesPerSecond": 45},
    "light": {"name": "dusk", "sunColour": "#FFB07A", "sunTimes": 0.6, "ambientTimes": 0.85, "weather": "dust"},
    "waves": [
     {"name": "Wave 1", "beats": [
-      {"shape": "trickle", "seconds": 12, "budget": 10, "mix": {"skitter": 1}},
-      {"shape": "build", "seconds": 24, "budget": 39, "mix": {"skitter": 5, "sandjaw": 2, "dustdevil": 2}},
-      {"shape": "peak", "seconds": 12, "budget": 32, "mix": {"skitter": 5, "sandjaw": 2, "scrapback": 2}}]},
+      {"shape": "trickle", "seconds": 12, "budget": 5, "mix": {"skitter": 1}},
+      {"shape": "build", "seconds": 24, "budget": 20, "mix": {"skitter": 5, "sandjaw": 2, "dustdevil": 2}},
+      {"shape": "peak", "seconds": 12, "budget": 16, "mix": {"skitter": 5, "sandjaw": 2, "scrapback": 2}}]},
     {"name": "Wave 2", "beats": [
-      {"shape": "build", "seconds": 26, "budget": 55, "mix": {"skitter": 4, "scrapback": 2, "dustdevil": 3, "magnetick": 1, "sandjaw": 2}},
-      {"shape": "peak", "seconds": 14, "budget": 49, "mix": {"skitter": 4, "scrapback": 2, "dustdevil": 3, "magnetick": 1, "sandjaw": 2, "junkhurler": 1}}],
+      {"shape": "build", "seconds": 26, "budget": 28, "mix": {"skitter": 4, "scrapback": 2, "dustdevil": 3, "magnetick": 1, "sandjaw": 2}},
+      {"shape": "peak", "seconds": 14, "budget": 24, "mix": {"skitter": 4, "scrapback": 2, "dustdevil": 3, "magnetick": 1, "sandjaw": 2, "junkhurler": 1}}],
      "crate": "heavy_ammo"},
     {"name": "Wave 3", "beats": [
-      {"shape": "ambush", "seconds": 6, "budget": 26, "mix": {"sandjaw": 1}, "from": ["up", "down"]},
-      {"shape": "build", "seconds": 26, "budget": 68, "mix": {"skitter": 4, "scrapback": 2, "dustdevil": 3, "magnetick": 1, "sandjaw": 2, "junkhurler": 1}},
-      {"shape": "peak", "seconds": 14, "budget": 62, "mix": {"skitter": 4, "scrapback": 2, "dustdevil": 3, "magnetick": 1, "sandjaw": 2}, "elites": {"sandjaw": 1}, "eliteAffixes": ["frenzied"]}],
+      {"shape": "ambush", "seconds": 6, "budget": 13, "mix": {"sandjaw": 1}, "from": ["up", "down"]},
+      {"shape": "build", "seconds": 26, "budget": 34, "mix": {"skitter": 4, "scrapback": 2, "dustdevil": 3, "magnetick": 1, "sandjaw": 2, "junkhurler": 1}},
+      {"shape": "peak", "seconds": 14, "budget": 31, "mix": {"skitter": 4, "scrapback": 2, "dustdevil": 3, "magnetick": 1, "sandjaw": 2}, "elites": {"sandjaw": 1}, "eliteAffixes": ["frenzied"]}],
      "crate": "powerup"}
    ],
    "ends": "last-nest-bursts", "extract": false},
 
   {"id": "2.8", "world": 2, "number": 8, "index": 20, "type": "haul", "arena": "w02_wreck_row", "name": "Goods in Transit",
-   "clause": "Clause 3: fauna is the contractor's problem.", "par": 220, "sweepsForStar": 2,
+   "clause": "Clause 3: fauna is the contractor's problem.", "par": 65, "sweepsForStar": 2,
    "mutators": [],
    "haul": {"speed": 1.5, "withinMetres": 5, "stops": 3, "stopSeconds": 14},
    "light": {"name": "storm front", "sunColour": "#E8D8C0", "sunTimes": 0.55, "ambientTimes": 1.15, "fogTimes": 2.0, "weather": "dust"},
@@ -506,7 +506,7 @@
    "firstTime": {"guideLines": false, "hints": ["BREAK THE BOX. THEN BREAK THE PILES BEFORE IT FINDS ANOTHER."]}},
 
   {"id": "3.1", "world": 3, "number": 1, "index": 25, "type": "haul", "arena": "w03_pipeline", "name": "Cold Chain",
-   "clause": "Clause 30: overtime is mandatory and unpaid, except where it is neither.", "par": 215, "sweepsForStar": 3,
+   "clause": "Clause 30: overtime is mandatory and unpaid, except where it is neither.", "par": 140, "sweepsForStar": 3,
    "mutators": [],
    "haul": {"speed": 1.5, "withinMetres": 5, "stops": 3, "stopSeconds": 14},
    "waves": [
@@ -594,23 +594,23 @@
    "firstTime": {"guideLines": false, "hints": ["KILL THE MOTHER'S SACS, OR THE BROOD NEVER STOPS."]}},
 
   {"id": "3.5", "world": 3, "number": 5, "index": 29, "type": "nest", "arena": "w03_loading_dock", "name": "Pest Control, Phase Three",
-   "clause": "Clause 7: hazard pay is void if the hazard is survived.", "par": 210, "sweepsForStar": 3,
+   "clause": "Clause 7: hazard pay is void if the hazard is survived.", "par": 65, "sweepsForStar": 3,
    "mutators": [],
    "spike": true,
-   "nest": {"count": 4, "health": 800, "spawnEverySeconds": 5, "spawn": {"rimeling": 4, "sledder": 1}, "armourTimes": 0.25, "glowArcDegrees": 120, "glowTurnDegreesPerSecond": 50},
+   "nest": {"count": 4, "health": 150, "spawnEverySeconds": 8, "spawn": {"rimeling": 4, "sledder": 1}, "armourTimes": 0.25, "glowArcDegrees": 120, "glowTurnDegreesPerSecond": 50},
    "waves": [
     {"name": "Wave 1", "beats": [
-      {"shape": "trickle", "seconds": 12, "budget": 8, "mix": {"rimeling": 1}},
-      {"shape": "build", "seconds": 24, "budget": 32, "mix": {"rimeling": 6, "shardback": 2, "sledder": 2, "ventworm": 1}},
-      {"shape": "peak", "seconds": 12, "budget": 28, "mix": {"rimeling": 6, "shardback": 2, "sledder": 2, "ventworm": 1}}]},
+      {"shape": "trickle", "seconds": 12, "budget": 4, "mix": {"rimeling": 1}},
+      {"shape": "build", "seconds": 24, "budget": 16, "mix": {"rimeling": 6, "shardback": 2, "sledder": 2, "ventworm": 1}},
+      {"shape": "peak", "seconds": 12, "budget": 14, "mix": {"rimeling": 6, "shardback": 2, "sledder": 2, "ventworm": 1}}]},
     {"name": "Wave 2", "beats": [
-      {"shape": "build", "seconds": 26, "budget": 45, "mix": {"rimeling": 6, "shardback": 2, "sledder": 2, "ventworm": 1}},
-      {"shape": "peak", "seconds": 14, "budget": 40, "mix": {"rimeling": 6, "shardback": 2, "sledder": 2, "ventworm": 1, "frostmother": 14}, "exactly": {"frostmother": 1}}],
+      {"shape": "build", "seconds": 26, "budget": 22, "mix": {"rimeling": 6, "shardback": 2, "sledder": 2, "ventworm": 1}},
+      {"shape": "peak", "seconds": 14, "budget": 20, "mix": {"rimeling": 6, "shardback": 2, "sledder": 2, "ventworm": 1, "frostmother": 14}, "exactly": {"frostmother": 1}}],
      "crate": "heavy_ammo"},
     {"name": "Wave 3", "beats": [
-      {"shape": "ambush", "seconds": 6, "budget": 20, "mix": {"rimeling": 1}, "from": ["up", "down"]},
-      {"shape": "build", "seconds": 26, "budget": 55, "mix": {"rimeling": 6, "shardback": 2, "sledder": 2, "ventworm": 1}},
-      {"shape": "peak", "seconds": 14, "budget": 50, "mix": {"rimeling": 6, "shardback": 2, "sledder": 2, "ventworm": 1}, "elites": {"shardback": 1, "sledder": 1}, "eliteAffixes": ["frenzied", "armoured"]}],
+      {"shape": "ambush", "seconds": 6, "budget": 10, "mix": {"rimeling": 1}, "from": ["up", "down"]},
+      {"shape": "build", "seconds": 26, "budget": 28, "mix": {"rimeling": 6, "shardback": 2, "sledder": 2, "ventworm": 1}},
+      {"shape": "peak", "seconds": 14, "budget": 25, "mix": {"rimeling": 6, "shardback": 2, "sledder": 2, "ventworm": 1}, "elites": {"shardback": 1, "sledder": 1}, "eliteAffixes": ["frenzied", "armoured"]}],
      "crate": "powerup"}
    ],
    "ends": "last-nest-bursts", "extract": false},
@@ -627,9 +627,9 @@
    "ends": "clock", "extract": false},
 
   {"id": "3.7", "world": 3, "number": 7, "index": 31, "type": "salvage", "arena": "w03_loading_dock", "name": "Recoverable Losses",
-   "clause": "Clause 12: ammunition is billed at cost. Our cost.", "par": 235, "sweepsForStar": 3,
+   "clause": "Clause 12: ammunition is billed at cost. Our cost.", "par": 110, "sweepsForStar": 3,
    "mutators": [],
-   "salvage": {"quota": 5, "crates": 6, "carrySpeedTimes": 0.8, "throwMetres": 5},
+   "salvage": {"quota": 8, "crates": 6, "carrySpeedTimes": 0.8, "throwMetres": 5},
    "light": {"name": "snowfall", "sunColour": "#B8D0FF", "sunTimes": 0.8, "ambientTimes": 1.2, "fogTimes": 2.0, "weather": "snow"},
    "waves": [
     {"name": "Wave 1", "beats": [
@@ -810,22 +810,22 @@
    "firstTime": {"guideLines": false, "hints": ["ITS LIGHT MAKES YOU SOFT: +25% TO YOU WHILE YOU STAND IN IT. PICK YOUR MOMENT TO POP IT."]}},
 
   {"id": "4.3", "world": 4, "number": 3, "index": 39, "type": "nest", "arena": "w04_deep_roots", "name": "Pest Control, Phase Four",
-   "clause": "Clause 14: 'cleared' means cleared.", "par": 215, "sweepsForStar": 3,
+   "clause": "Clause 14: 'cleared' means cleared.", "par": 70, "sweepsForStar": 3,
    "mutators": [],
-   "nest": {"count": 4, "health": 950, "spawnEverySeconds": 5, "spawn": {"sporeling": 4, "glowmoth": 2}, "armourTimes": 0.25, "glowArcDegrees": 120, "glowTurnDegreesPerSecond": 55},
+   "nest": {"count": 4, "health": 150, "spawnEverySeconds": 8, "spawn": {"sporeling": 4, "glowmoth": 2}, "armourTimes": 0.25, "glowArcDegrees": 120, "glowTurnDegreesPerSecond": 55},
    "waves": [
     {"name": "Wave 1", "beats": [
-      {"shape": "trickle", "seconds": 12, "budget": 6, "mix": {"sporeling": 1}},
-      {"shape": "build", "seconds": 24, "budget": 26, "mix": {"sporeling": 6, "rootling": 1, "glowmoth": 1}},
-      {"shape": "peak", "seconds": 12, "budget": 22, "mix": {"sporeling": 6, "rootling": 1, "glowmoth": 2}}]},
+      {"shape": "trickle", "seconds": 12, "budget": 3, "mix": {"sporeling": 1}},
+      {"shape": "build", "seconds": 24, "budget": 13, "mix": {"sporeling": 6, "rootling": 1, "glowmoth": 1}},
+      {"shape": "peak", "seconds": 12, "budget": 11, "mix": {"sporeling": 6, "rootling": 1, "glowmoth": 2}}]},
     {"name": "Wave 2", "beats": [
-      {"shape": "build", "seconds": 26, "budget": 36, "mix": {"sporeling": 6, "lantern": 1, "rootling": 1, "glowmoth": 2}},
-      {"shape": "peak", "seconds": 14, "budget": 32, "mix": {"sporeling": 6, "lantern": 1, "rootling": 1, "glowmoth": 2}}],
+      {"shape": "build", "seconds": 26, "budget": 18, "mix": {"sporeling": 6, "lantern": 1, "rootling": 1, "glowmoth": 2}},
+      {"shape": "peak", "seconds": 14, "budget": 16, "mix": {"sporeling": 6, "lantern": 1, "rootling": 1, "glowmoth": 2}}],
      "crate": "heavy_ammo"},
     {"name": "Wave 3", "beats": [
-      {"shape": "ambush", "seconds": 6, "budget": 16, "mix": {"sporeling": 1}, "from": ["up", "down"]},
-      {"shape": "build", "seconds": 26, "budget": 44, "mix": {"sporeling": 6, "lantern": 1, "rootling": 1, "glowmoth": 2}},
-      {"shape": "peak", "seconds": 14, "budget": 40, "mix": {"sporeling": 6, "lantern": 1, "rootling": 1, "glowmoth": 2}, "elites": {"rootling": 1}, "eliteAffixes": ["regenerating"]}],
+      {"shape": "ambush", "seconds": 6, "budget": 8, "mix": {"sporeling": 1}, "from": ["up", "down"]},
+      {"shape": "build", "seconds": 26, "budget": 22, "mix": {"sporeling": 6, "lantern": 1, "rootling": 1, "glowmoth": 2}},
+      {"shape": "peak", "seconds": 14, "budget": 20, "mix": {"sporeling": 6, "lantern": 1, "rootling": 1, "glowmoth": 2}, "elites": {"rootling": 1}, "eliteAffixes": ["regenerating"]}],
      "crate": "powerup"}
    ],
    "ends": "last-nest-bursts", "extract": false,
@@ -908,9 +908,9 @@
    "ends": "last-mark-dead", "extract": false},
 
   {"id": "4.8", "world": 4, "number": 8, "index": 44, "type": "salvage", "arena": "w04_the_vein", "name": "Buried Assets",
-   "clause": "Clause 30: overtime is mandatory and unpaid, except where it is neither.", "par": 165, "sweepsForStar": 3,
+   "clause": "Clause 30: overtime is mandatory and unpaid, except where it is neither.", "par": 145, "sweepsForStar": 3,
    "mutators": [],
-   "salvage": {"quota": 5, "crates": 4, "carrySpeedTimes": 0.8, "throwMetres": 5},
+   "salvage": {"quota": 8, "crates": 4, "carrySpeedTimes": 0.8, "throwMetres": 5},
    "light": {"name": "lamps out", "fixedLightTimes": 0.6, "ambientTimes": 0.8, "weather": "spores"},
    "waves": [
     {"name": "Wave 1", "beats": [
@@ -1070,9 +1070,9 @@
    "firstTime": {"guideLines": false, "hints": ["TWO EELS, ONE LINE BETWEEN THEM. DASH THROUGH IT, OR KILL BOTH TOGETHER."]}},
 
   {"id": "5.3", "world": 5, "number": 3, "index": 51, "type": "salvage", "arena": "w05_crane_deck", "name": "Lost at Sea, Found on Site",
-   "clause": "Clause 21: do not read clause 22.", "par": 185, "sweepsForStar": 3,
+   "clause": "Clause 21: do not read clause 22.", "par": 75, "sweepsForStar": 3,
    "mutators": [],
-   "salvage": {"quota": 5, "crates": 5, "carrySpeedTimes": 0.8, "throwMetres": 5},
+   "salvage": {"quota": 8, "crates": 5, "carrySpeedTimes": 0.8, "throwMetres": 5},
    "waves": [
     {"name": "Wave 1", "beats": [
       {"shape": "trickle", "seconds": 10, "budget": 6, "mix": {"skitter": 1}},
@@ -1144,7 +1144,7 @@
    "ends": "clock", "extract": false},
 
   {"id": "5.7", "world": 5, "number": 7, "index": 55, "type": "haul", "arena": "w05_main_deck", "name": "Freight Forward",
-   "clause": "Clause 50: thank you for choosing to have been chosen.", "par": 190, "sweepsForStar": 3,
+   "clause": "Clause 50: thank you for choosing to have been chosen.", "par": 80, "sweepsForStar": 3,
    "mutators": [],
    "haul": {"speed": 1.5, "withinMetres": 5, "stops": 3, "stopSeconds": 14},
    "light": {"name": "squall", "fixedLightTimes": 0.8, "ambientTimes": 0.8, "fogTimes": 2.0, "weather": "rain"},
@@ -1166,23 +1166,23 @@
    "ends": "hauler-arrives", "extract": false},
 
   {"id": "5.8", "world": 5, "number": 8, "index": 56, "type": "nest", "arena": "w05_pump_hall", "name": "Pest Control, Phase Five",
-   "clause": "Clause 3: fauna is the contractor's problem.", "par": 215, "sweepsForStar": 3,
+   "clause": "Clause 3: fauna is the contractor's problem.", "par": 85, "sweepsForStar": 3,
    "mutators": [],
-   "nest": {"count": 4, "health": 1100, "spawnEverySeconds": 5, "spawn": {"skitter": 4, "deckcrab": 1}, "armourTimes": 0.25, "glowArcDegrees": 120, "glowTurnDegreesPerSecond": 60},
+   "nest": {"count": 4, "health": 150, "spawnEverySeconds": 8, "spawn": {"skitter": 4, "deckcrab": 1}, "armourTimes": 0.25, "glowArcDegrees": 120, "glowTurnDegreesPerSecond": 60},
    "light": {"name": "emergency lighting", "fixedLightTimes": 0.6, "ambientTimes": 0.7, "weather": "rain"},
    "waves": [
     {"name": "Wave 1", "beats": [
-      {"shape": "trickle", "seconds": 12, "budget": 5, "mix": {"skitter": 1}},
-      {"shape": "build", "seconds": 24, "budget": 21, "mix": {"skitter": 6, "deckcrab": 2, "arc_eel": 2, "inker": 1, "gullwing": 1, "barnacle": 1}},
-      {"shape": "peak", "seconds": 12, "budget": 18, "mix": {"skitter": 6, "deckcrab": 2, "arc_eel": 2, "inker": 1, "gullwing": 1, "barnacle": 1}}]},
+      {"shape": "trickle", "seconds": 12, "budget": 2, "mix": {"skitter": 1}},
+      {"shape": "build", "seconds": 24, "budget": 10, "mix": {"skitter": 6, "deckcrab": 2, "arc_eel": 2, "inker": 1, "gullwing": 1, "barnacle": 1}},
+      {"shape": "peak", "seconds": 12, "budget": 9, "mix": {"skitter": 6, "deckcrab": 2, "arc_eel": 2, "inker": 1, "gullwing": 1, "barnacle": 1}}]},
     {"name": "Wave 2", "beats": [
-      {"shape": "build", "seconds": 26, "budget": 29, "mix": {"skitter": 6, "deckcrab": 2, "arc_eel": 2, "inker": 1, "gullwing": 1, "barnacle": 1}},
-      {"shape": "peak", "seconds": 14, "budget": 26, "mix": {"skitter": 6, "deckcrab": 2, "arc_eel": 2, "inker": 1, "gullwing": 1, "barnacle": 1}}],
+      {"shape": "build", "seconds": 26, "budget": 14, "mix": {"skitter": 6, "deckcrab": 2, "arc_eel": 2, "inker": 1, "gullwing": 1, "barnacle": 1}},
+      {"shape": "peak", "seconds": 14, "budget": 13, "mix": {"skitter": 6, "deckcrab": 2, "arc_eel": 2, "inker": 1, "gullwing": 1, "barnacle": 1}}],
      "crate": "heavy_ammo"},
     {"name": "Wave 3", "beats": [
-      {"shape": "ambush", "seconds": 6, "budget": 13, "mix": {"skitter": 1}, "from": ["up", "down"]},
-      {"shape": "build", "seconds": 26, "budget": 35, "mix": {"skitter": 6, "deckcrab": 2, "arc_eel": 2, "inker": 1, "gullwing": 1, "barnacle": 1}},
-      {"shape": "peak", "seconds": 14, "budget": 32, "mix": {"skitter": 6, "deckcrab": 2, "arc_eel": 2, "inker": 1, "gullwing": 1, "barnacle": 1}, "elites": {"arc_eel": 2}, "eliteAffixes": ["regenerating"]}],
+      {"shape": "ambush", "seconds": 6, "budget": 6, "mix": {"skitter": 1}, "from": ["up", "down"]},
+      {"shape": "build", "seconds": 26, "budget": 18, "mix": {"skitter": 6, "deckcrab": 2, "arc_eel": 2, "inker": 1, "gullwing": 1, "barnacle": 1}},
+      {"shape": "peak", "seconds": 14, "budget": 16, "mix": {"skitter": 6, "deckcrab": 2, "arc_eel": 2, "inker": 1, "gullwing": 1, "barnacle": 1}, "elites": {"arc_eel": 2}, "eliteAffixes": ["regenerating"]}],
      "crate": "powerup"}
    ],
    "ends": "last-nest-bursts", "extract": false},
@@ -1315,9 +1315,9 @@
    "firstTime": {"guideLines": false, "hints": ["ONE SLAGGER IS SEVEN. BLOW IT UP AS IT COMES APART.", "THE BRIGHT CHANNELS ARE MOLTEN: 60 A SECOND."]}},
 
   {"id": "6.3", "world": 6, "number": 3, "index": 63, "type": "salvage", "arena": "w06_slag_heaps", "name": "Waste Not",
-   "clause": "Clause 41: the pod leaves on time. You may not.", "par": 240, "sweepsForStar": 3,
+   "clause": "Clause 41: the pod leaves on time. You may not.", "par": 70, "sweepsForStar": 3,
    "mutators": [],
-   "salvage": {"quota": 5, "crates": 5, "carrySpeedTimes": 0.8, "throwMetres": 5},
+   "salvage": {"quota": 8, "crates": 5, "carrySpeedTimes": 0.8, "throwMetres": 5},
    "waves": [
     {"name": "Wave 1", "beats": [
       {"shape": "trickle", "seconds": 10, "budget": 5, "mix": {"skitter": 1}},
@@ -1365,7 +1365,7 @@
    "firstTime": {"guideLines": false, "hints": ["THE FIXER MENDS WHATEVER YOU HURT. IT IS ALWAYS THE FIRST TARGET."]}},
 
   {"id": "6.5", "world": 6, "number": 5, "index": 65, "type": "haul", "arena": "w06_rolling_mill", "name": "Through the Mill",
-   "clause": "Clause 3: fauna is the contractor's problem.", "par": 170, "sweepsForStar": 3,
+   "clause": "Clause 3: fauna is the contractor's problem.", "par": 115, "sweepsForStar": 3,
    "mutators": [],
    "spike": true,
    "haul": {"speed": 1.5, "withinMetres": 5, "stops": 3, "stopSeconds": 14},
@@ -1399,23 +1399,23 @@
    "ends": "clock", "extract": false},
 
   {"id": "6.7", "world": 6, "number": 7, "index": 67, "type": "nest", "arena": "w06_slag_heaps", "name": "Pest Control, Phase Six",
-   "clause": "Clause 9: the client is not liable for the client.", "par": 215, "sweepsForStar": 3,
+   "clause": "Clause 9: the client is not liable for the client.", "par": 180, "sweepsForStar": 3,
    "mutators": [],
-   "nest": {"count": 4, "health": 1250, "spawnEverySeconds": 5, "spawn": {"skitter": 3, "cinder": 2}, "armourTimes": 0.25, "glowArcDegrees": 120, "glowTurnDegreesPerSecond": 65},
+   "nest": {"count": 4, "health": 150, "spawnEverySeconds": 8, "spawn": {"skitter": 3, "fixer": 1}, "armourTimes": 0.25, "glowArcDegrees": 120, "glowTurnDegreesPerSecond": 65},
    "light": {"name": "smoke", "fixedLightTimes": 0.8, "ambientTimes": 0.8, "fogTimes": 2.5, "weather": "embers"},
    "waves": [
     {"name": "Wave 1", "beats": [
-      {"shape": "trickle", "seconds": 12, "budget": 4, "mix": {"skitter": 1}},
-      {"shape": "build", "seconds": 24, "budget": 17, "mix": {"skitter": 5, "cinder": 4, "slagger": 1, "bellows": 1, "fixer": 1, "ladler": 1}},
-      {"shape": "peak", "seconds": 12, "budget": 14, "mix": {"skitter": 5, "cinder": 4, "slagger": 1, "bellows": 1, "fixer": 1, "ladler": 1}}]},
+      {"shape": "trickle", "seconds": 12, "budget": 2, "mix": {"skitter": 1}},
+      {"shape": "build", "seconds": 24, "budget": 8, "mix": {"skitter": 5, "cinder": 4, "slagger": 1, "bellows": 1, "fixer": 1, "ladler": 1}},
+      {"shape": "peak", "seconds": 12, "budget": 7, "mix": {"skitter": 5, "cinder": 4, "slagger": 1, "bellows": 1, "fixer": 1, "ladler": 1}}]},
     {"name": "Wave 2", "beats": [
-      {"shape": "build", "seconds": 26, "budget": 23, "mix": {"skitter": 5, "cinder": 4, "slagger": 1, "bellows": 1, "fixer": 1, "ladler": 1}},
-      {"shape": "peak", "seconds": 14, "budget": 21, "mix": {"skitter": 5, "cinder": 4, "slagger": 1, "bellows": 1, "fixer": 1, "ladler": 1}}],
+      {"shape": "build", "seconds": 26, "budget": 12, "mix": {"skitter": 5, "cinder": 4, "slagger": 1, "bellows": 1, "fixer": 1, "ladler": 1}},
+      {"shape": "peak", "seconds": 14, "budget": 10, "mix": {"skitter": 5, "cinder": 4, "slagger": 1, "bellows": 1, "fixer": 1, "ladler": 1}}],
      "crate": "heavy_ammo"},
     {"name": "Wave 3", "beats": [
-      {"shape": "ambush", "seconds": 6, "budget": 10, "mix": {"cinder": 1}, "from": ["up", "down"]},
-      {"shape": "build", "seconds": 26, "budget": 29, "mix": {"skitter": 5, "cinder": 4, "slagger": 1, "bellows": 1, "fixer": 1, "ladler": 1}},
-      {"shape": "peak", "seconds": 14, "budget": 26, "mix": {"skitter": 5, "cinder": 4, "slagger": 1, "bellows": 1, "fixer": 1, "ladler": 1}, "elites": {"slagger": 1}, "eliteAffixes": ["regenerating"]}],
+      {"shape": "ambush", "seconds": 6, "budget": 5, "mix": {"cinder": 1}, "from": ["up", "down"]},
+      {"shape": "build", "seconds": 26, "budget": 14, "mix": {"skitter": 5, "cinder": 4, "slagger": 1, "bellows": 1, "fixer": 1, "ladler": 1}},
+      {"shape": "peak", "seconds": 14, "budget": 13, "mix": {"skitter": 5, "cinder": 4, "slagger": 1, "bellows": 1, "fixer": 1, "ladler": 1}, "elites": {"slagger": 1}, "eliteAffixes": ["regenerating"]}],
      "crate": "powerup"}
    ],
    "ends": "last-nest-bursts", "extract": false},
@@ -1647,9 +1647,9 @@
    "ends": "clock", "extract": false},
 
   {"id": "7.7", "world": 7, "number": 7, "index": 79, "type": "salvage", "arena": "w07_shard_garden", "name": "Fragile Goods",
-   "clause": "Clause 16: the site is as described. The description may vary.", "par": 180, "sweepsForStar": 3,
+   "clause": "Clause 16: the site is as described. The description may vary.", "par": 70, "sweepsForStar": 3,
    "mutators": [],
-   "salvage": {"quota": 5, "crates": 5, "carrySpeedTimes": 0.8, "throwMetres": 5},
+   "salvage": {"quota": 8, "crates": 5, "carrySpeedTimes": 0.8, "throwMetres": 5},
    "light": {"name": "high wind", "sunTimes": 0.9, "ambientTimes": 1.1, "fogTimes": 2.5, "weather": "glitter"},
    "waves": [
     {"name": "Wave 1", "beats": [
@@ -1672,28 +1672,28 @@
    "ends": "quota-in", "extract": false},
 
   {"id": "7.8", "world": 7, "number": 8, "index": 80, "type": "nest", "arena": "w07_echo_bowl", "name": "Pest Control, Phase Seven",
-   "clause": "Clause 19: remains found on site become site property.", "par": 215, "sweepsForStar": 3,
+   "clause": "Clause 19: remains found on site become site property.", "par": 90, "sweepsForStar": 3,
    "mutators": [],
-   "nest": {"count": 4, "health": 1400, "spawnEverySeconds": 5, "spawn": {"shardling": 5, "mirage": 1}, "armourTimes": 0.25, "glowArcDegrees": 120, "glowTurnDegreesPerSecond": 70},
+   "nest": {"count": 4, "health": 150, "spawnEverySeconds": 8, "spawn": {"shardling": 5, "mirage": 1}, "armourTimes": 0.25, "glowArcDegrees": 120, "glowTurnDegreesPerSecond": 70},
    "waves": [
     {"name": "Wave 1", "beats": [
-      {"shape": "trickle", "seconds": 12, "budget": 4, "mix": {"shardling": 1}},
-      {"shape": "build", "seconds": 24, "budget": 17, "mix": {"shardling": 8, "prism": 1, "mirage": 1, "geode": 1, "lancer": 1}},
-      {"shape": "peak", "seconds": 12, "budget": 14, "mix": {"shardling": 8, "prism": 1, "mirage": 1, "geode": 1, "lancer": 1}}]},
+      {"shape": "trickle", "seconds": 12, "budget": 2, "mix": {"shardling": 1}},
+      {"shape": "build", "seconds": 24, "budget": 8, "mix": {"shardling": 8, "prism": 1, "mirage": 1, "geode": 1, "lancer": 1}},
+      {"shape": "peak", "seconds": 12, "budget": 7, "mix": {"shardling": 8, "prism": 1, "mirage": 1, "geode": 1, "lancer": 1}}]},
     {"name": "Wave 2", "beats": [
-      {"shape": "build", "seconds": 26, "budget": 23, "mix": {"shardling": 8, "prism": 1, "mirage": 1, "geode": 1, "lancer": 1}},
-      {"shape": "peak", "seconds": 14, "budget": 21, "mix": {"shardling": 8, "prism": 1, "mirage": 1, "geode": 1, "lancer": 1}}],
+      {"shape": "build", "seconds": 26, "budget": 12, "mix": {"shardling": 8, "prism": 1, "mirage": 1, "geode": 1, "lancer": 1}},
+      {"shape": "peak", "seconds": 14, "budget": 10, "mix": {"shardling": 8, "prism": 1, "mirage": 1, "geode": 1, "lancer": 1}}],
      "crate": "heavy_ammo"},
     {"name": "Wave 3", "beats": [
-      {"shape": "ambush", "seconds": 6, "budget": 10, "mix": {"shardling": 1}, "from": ["up", "down"]},
-      {"shape": "build", "seconds": 26, "budget": 29, "mix": {"shardling": 8, "prism": 1, "mirage": 1, "geode": 1, "lancer": 1}},
-      {"shape": "peak", "seconds": 14, "budget": 26, "mix": {"shardling": 8, "prism": 1, "mirage": 1, "geode": 1, "lancer": 1}, "elites": {"prism": 1}, "eliteAffixes": ["regenerating"]}],
+      {"shape": "ambush", "seconds": 6, "budget": 5, "mix": {"shardling": 1}, "from": ["up", "down"]},
+      {"shape": "build", "seconds": 26, "budget": 14, "mix": {"shardling": 8, "prism": 1, "mirage": 1, "geode": 1, "lancer": 1}},
+      {"shape": "peak", "seconds": 14, "budget": 13, "mix": {"shardling": 8, "prism": 1, "mirage": 1, "geode": 1, "lancer": 1}, "elites": {"prism": 1}, "eliteAffixes": ["regenerating"]}],
      "crate": "powerup"}
    ],
    "ends": "last-nest-bursts", "extract": false},
 
   {"id": "7.9", "world": 7, "number": 9, "index": 81, "type": "haul", "arena": "w07_the_slot", "name": "Supply Chain",
-   "clause": "Clause 21: do not read clause 22.", "par": 175, "sweepsForStar": 3,
+   "clause": "Clause 21: do not read clause 22.", "par": 100, "sweepsForStar": 3,
    "mutators": [],
    "spike": true,
    "haul": {"speed": 1.5, "withinMetres": 5, "stops": 3, "stopSeconds": 14},
@@ -1847,9 +1847,9 @@
    "firstTime": {"guideLines": false, "hints": ["A STALKER SHOWS ONLY UP CLOSE. LISTEN, THEN TURN ROUND.", "A SHOT CAR BURNS, THEN GOES UP. STAND BACK FROM IT."]}},
 
   {"id": "8.4", "world": 8, "number": 4, "index": 88, "type": "salvage", "arena": "w08_the_plaza", "name": "Public Works",
-   "clause": "Clause 16: the site is as described. The description may vary.", "par": 180, "sweepsForStar": 3,
+   "clause": "Clause 16: the site is as described. The description may vary.", "par": 70, "sweepsForStar": 3,
    "mutators": [],
-   "salvage": {"quota": 5, "crates": 5, "carrySpeedTimes": 0.8, "throwMetres": 5},
+   "salvage": {"quota": 8, "crates": 5, "carrySpeedTimes": 0.8, "throwMetres": 5},
    "waves": [
     {"name": "Wave 1", "beats": [
       {"shape": "trickle", "seconds": 10, "budget": 5, "mix": {"hound": 1}},
@@ -1928,29 +1928,29 @@
    "firstTime": {"guideLines": false, "hints": ["RELIGHT THE LAMPS. A STALKER IN THE LIGHT CANNOT HIDE."]}},
 
   {"id": "8.8", "world": 8, "number": 8, "index": 92, "type": "nest", "arena": "w08_rooftop_garden", "name": "Green Roof Initiative",
-   "clause": "Clause 30: overtime is mandatory and unpaid, except where it is neither.", "par": 215, "sweepsForStar": 3,
+   "clause": "Clause 30: overtime is mandatory and unpaid, except where it is neither.", "par": 110, "sweepsForStar": 3,
    "mutators": [],
-   "nest": {"count": 4, "health": 1400, "spawnEverySeconds": 5, "spawn": {"hound": 4, "creeper": 1}, "armourTimes": 0.25, "glowArcDegrees": 120, "glowTurnDegreesPerSecond": 70},
+   "nest": {"count": 4, "health": 150, "spawnEverySeconds": 8, "spawn": {"creeper": 2, "riotbot": 1}, "armourTimes": 0.25, "glowArcDegrees": 120, "glowTurnDegreesPerSecond": 70},
    "waves": [
     {"name": "Wave 1", "beats": [
-      {"shape": "trickle", "seconds": 12, "budget": 4, "mix": {"hound": 1}},
-      {"shape": "build", "seconds": 24, "budget": 17, "mix": {"hound": 6, "hound_alpha": 1, "creeper": 2, "stalker": 1, "riotbot": 1}},
-      {"shape": "peak", "seconds": 12, "budget": 14, "mix": {"hound": 6, "hound_alpha": 1, "creeper": 2, "stalker": 1, "riotbot": 1}}]},
+      {"shape": "trickle", "seconds": 12, "budget": 2, "mix": {"hound": 1}},
+      {"shape": "build", "seconds": 24, "budget": 8, "mix": {"hound": 6, "hound_alpha": 1, "creeper": 2, "stalker": 1, "riotbot": 1}},
+      {"shape": "peak", "seconds": 12, "budget": 7, "mix": {"hound": 6, "hound_alpha": 1, "creeper": 2, "stalker": 1, "riotbot": 1}}]},
     {"name": "Wave 2", "beats": [
-      {"shape": "build", "seconds": 26, "budget": 23, "mix": {"hound": 6, "hound_alpha": 1, "creeper": 2, "stalker": 1, "riotbot": 1}},
-      {"shape": "peak", "seconds": 14, "budget": 21, "mix": {"hound": 6, "hound_alpha": 1, "creeper": 2, "stalker": 1, "riotbot": 1}}],
+      {"shape": "build", "seconds": 26, "budget": 12, "mix": {"hound": 6, "hound_alpha": 1, "creeper": 2, "stalker": 1, "riotbot": 1}},
+      {"shape": "peak", "seconds": 14, "budget": 10, "mix": {"hound": 6, "hound_alpha": 1, "creeper": 2, "stalker": 1, "riotbot": 1}}],
      "crate": "heavy_ammo"},
     {"name": "Wave 3", "beats": [
-      {"shape": "ambush", "seconds": 6, "budget": 10, "mix": {"hound": 1}, "from": ["up", "down"]},
-      {"shape": "build", "seconds": 26, "budget": 29, "mix": {"hound": 6, "hound_alpha": 1, "creeper": 2, "stalker": 1, "riotbot": 1}},
-      {"shape": "peak", "seconds": 14, "budget": 26, "mix": {"hound": 6, "hound_alpha": 1, "creeper": 2, "stalker": 1, "riotbot": 1}, "elites": {"riotbot": 1}, "eliteAffixes": ["regenerating"]}],
+      {"shape": "ambush", "seconds": 6, "budget": 5, "mix": {"hound": 1}, "from": ["up", "down"]},
+      {"shape": "build", "seconds": 26, "budget": 14, "mix": {"hound": 6, "hound_alpha": 1, "creeper": 2, "stalker": 1, "riotbot": 1}},
+      {"shape": "peak", "seconds": 14, "budget": 13, "mix": {"hound": 6, "hound_alpha": 1, "creeper": 2, "stalker": 1, "riotbot": 1}, "elites": {"riotbot": 1}, "eliteAffixes": ["regenerating"]}],
      "crate": "powerup"}
    ],
    "ends": "last-nest-bursts", "extract": false,
    "firstTime": {"guideLines": false, "hints": ["THE ROOF HAS NO RAIL. MIND THE EDGE."]}},
 
   {"id": "8.9", "world": 8, "number": 9, "index": 93, "type": "haul", "arena": "w08_metro_mouth", "name": "Last Train",
-   "clause": "Clause 41: the pod leaves on time. You may not.", "par": 175, "sweepsForStar": 3,
+   "clause": "Clause 41: the pod leaves on time. You may not.", "par": 85, "sweepsForStar": 3,
    "mutators": [],
    "spike": true,
    "haul": {"speed": 1.5, "withinMetres": 5, "stops": 3, "stopSeconds": 14},
@@ -2035,22 +2035,22 @@
    "firstTime": {"guideLines": false, "hints": ["CUT THREE VINE ARMS AND THE HEART OPENS. THEN EVERYTHING ON THE HEART."]}},
 
   {"id": "9.1", "world": 9, "number": 1, "index": 97, "type": "nest", "arena": "w09_egg_hall", "name": "Hatchery Audit",
-   "clause": "Clause 12: ammunition is billed at cost. Our cost.", "par": 215, "sweepsForStar": 3,
+   "clause": "Clause 12: ammunition is billed at cost. Our cost.", "par": 145, "sweepsForStar": 3,
    "mutators": [],
-   "nest": {"count": 4, "health": 1400, "spawnEverySeconds": 5, "spawn": {"hatchling": 4, "egg_cluster": 1}, "armourTimes": 0.25, "glowArcDegrees": 120, "glowTurnDegreesPerSecond": 70},
+   "nest": {"count": 4, "health": 150, "spawnEverySeconds": 8, "spawn": {"hatchling": 4, "egg_cluster": 1}, "armourTimes": 0.25, "glowArcDegrees": 120, "glowTurnDegreesPerSecond": 70},
    "waves": [
     {"name": "Wave 1", "beats": [
-      {"shape": "trickle", "seconds": 12, "budget": 4, "mix": {"hatchling": 1}},
-      {"shape": "build", "seconds": 24, "budget": 15, "mix": {"hatchling": 2, "egg_cluster": 1}},
-      {"shape": "peak", "seconds": 12, "budget": 12, "mix": {"hatchling": 2, "egg_cluster": 1}}]},
+      {"shape": "trickle", "seconds": 12, "budget": 2, "mix": {"hatchling": 1}},
+      {"shape": "build", "seconds": 24, "budget": 8, "mix": {"hatchling": 2, "egg_cluster": 1}},
+      {"shape": "peak", "seconds": 12, "budget": 6, "mix": {"hatchling": 2, "egg_cluster": 1}}]},
     {"name": "Wave 2", "beats": [
-      {"shape": "build", "seconds": 26, "budget": 21, "mix": {"hatchling": 2, "egg_cluster": 1, "reaver": 1}},
-      {"shape": "peak", "seconds": 14, "budget": 19, "mix": {"hatchling": 2, "egg_cluster": 1, "reaver": 1}}],
+      {"shape": "build", "seconds": 26, "budget": 10, "mix": {"hatchling": 2, "egg_cluster": 1, "reaver": 1}},
+      {"shape": "peak", "seconds": 14, "budget": 10, "mix": {"hatchling": 2, "egg_cluster": 1, "reaver": 1}}],
      "crate": "heavy_ammo"},
     {"name": "Wave 3", "beats": [
-      {"shape": "ambush", "seconds": 6, "budget": 10, "mix": {"hatchling": 1}, "from": ["up", "down"]},
-      {"shape": "build", "seconds": 26, "budget": 25, "mix": {"hatchling": 2, "reaver": 2, "bladeguard": 1, "egg_cluster": 1}},
-      {"shape": "peak", "seconds": 14, "budget": 22, "mix": {"hatchling": 2, "reaver": 2, "bladeguard": 1, "egg_cluster": 1}, "elites": {"reaver": 1}, "eliteAffixes": ["swift"]}],
+      {"shape": "ambush", "seconds": 6, "budget": 5, "mix": {"hatchling": 1}, "from": ["up", "down"]},
+      {"shape": "build", "seconds": 26, "budget": 12, "mix": {"hatchling": 2, "reaver": 2, "bladeguard": 1, "egg_cluster": 1}},
+      {"shape": "peak", "seconds": 14, "budget": 11, "mix": {"hatchling": 2, "reaver": 2, "bladeguard": 1, "egg_cluster": 1}, "elites": {"reaver": 1}, "eliteAffixes": ["swift"]}],
      "crate": "powerup"}
    ],
    "ends": "last-nest-bursts", "extract": false,
@@ -2105,22 +2105,22 @@
    "firstTime": {"guideLines": false, "hints": ["A BLADEGUARD TURNS BULLETS ONCE IT IS HIT. FIRE, STOP, FIRE.", "THE DOORS SHUT ON THE BEAT."]}},
 
   {"id": "9.4", "world": 9, "number": 4, "index": 100, "type": "nest", "arena": "w09_the_lattice", "name": "Structural Survey",
-   "clause": "Clause 19: remains found on site become site property.", "par": 215, "sweepsForStar": 3,
+   "clause": "Clause 19: remains found on site become site property.", "par": 120, "sweepsForStar": 3,
    "mutators": [],
-   "nest": {"count": 4, "health": 1400, "spawnEverySeconds": 5, "spawn": {"hatchling": 4, "reaver": 1}, "armourTimes": 0.25, "glowArcDegrees": 120, "glowTurnDegreesPerSecond": 70},
+   "nest": {"count": 4, "health": 150, "spawnEverySeconds": 8, "spawn": {"hatchling": 5, "egg_cluster": 1}, "armourTimes": 0.25, "glowArcDegrees": 120, "glowTurnDegreesPerSecond": 70},
    "waves": [
     {"name": "Wave 1", "beats": [
-      {"shape": "trickle", "seconds": 12, "budget": 4, "mix": {"hatchling": 1}},
-      {"shape": "build", "seconds": 24, "budget": 16, "mix": {"hatchling": 2, "reaver": 2, "bladeguard": 1, "egg_cluster": 1}},
-      {"shape": "peak", "seconds": 12, "budget": 14, "mix": {"hatchling": 2, "reaver": 2, "bladeguard": 1, "egg_cluster": 1, "carrier": 1}}]},
+      {"shape": "trickle", "seconds": 12, "budget": 2, "mix": {"hatchling": 1}},
+      {"shape": "build", "seconds": 24, "budget": 8, "mix": {"hatchling": 2, "reaver": 2, "bladeguard": 1, "egg_cluster": 1}},
+      {"shape": "peak", "seconds": 12, "budget": 7, "mix": {"hatchling": 2, "reaver": 2, "bladeguard": 1, "egg_cluster": 1, "carrier": 1}}]},
     {"name": "Wave 2", "beats": [
-      {"shape": "build", "seconds": 26, "budget": 22, "mix": {"hatchling": 2, "reaver": 2, "bladeguard": 1, "egg_cluster": 1, "carrier": 1}},
-      {"shape": "peak", "seconds": 14, "budget": 20, "mix": {"hatchling": 2, "reaver": 2, "bladeguard": 1, "egg_cluster": 1, "carrier": 1}}],
+      {"shape": "build", "seconds": 26, "budget": 11, "mix": {"hatchling": 2, "reaver": 2, "bladeguard": 1, "egg_cluster": 1, "carrier": 1}},
+      {"shape": "peak", "seconds": 14, "budget": 10, "mix": {"hatchling": 2, "reaver": 2, "bladeguard": 1, "egg_cluster": 1, "carrier": 1}}],
      "crate": "heavy_ammo"},
     {"name": "Wave 3", "beats": [
-      {"shape": "ambush", "seconds": 6, "budget": 10, "mix": {"hatchling": 1}, "from": ["left", "right"]},
-      {"shape": "build", "seconds": 26, "budget": 28, "mix": {"hatchling": 2, "reaver": 2, "bladeguard": 1, "egg_cluster": 1, "carrier": 1}},
-      {"shape": "peak", "seconds": 14, "budget": 25, "mix": {"hatchling": 2, "reaver": 2, "bladeguard": 1, "egg_cluster": 1, "carrier": 1}, "elites": {"bladeguard": 1}, "eliteAffixes": ["regenerating"]}],
+      {"shape": "ambush", "seconds": 6, "budget": 5, "mix": {"hatchling": 1}, "from": ["left", "right"]},
+      {"shape": "build", "seconds": 26, "budget": 14, "mix": {"hatchling": 2, "reaver": 2, "bladeguard": 1, "egg_cluster": 1, "carrier": 1}},
+      {"shape": "peak", "seconds": 14, "budget": 12, "mix": {"hatchling": 2, "reaver": 2, "bladeguard": 1, "egg_cluster": 1, "carrier": 1}, "elites": {"bladeguard": 1}, "eliteAffixes": ["regenerating"]}],
      "crate": "powerup"}
    ],
    "ends": "last-nest-bursts", "extract": false,
@@ -2205,10 +2205,10 @@
    "firstTime": {"guideLines": false, "hints": ["THE THROAT SQUEEZES ON THE BEAT. GO THROUGH WHILE IT IS OPEN."]}},
 
   {"id": "9.9", "world": 9, "number": 9, "index": 105, "type": "salvage", "arena": "w09_the_larder", "name": "Inventory",
-   "clause": "Clause 50: thank you for choosing to have been chosen.", "par": 185, "sweepsForStar": 3,
+   "clause": "Clause 50: thank you for choosing to have been chosen.", "par": 75, "sweepsForStar": 3,
    "mutators": [],
    "spike": true,
-   "salvage": {"quota": 5, "crates": 5, "carrySpeedTimes": 0.8, "throwMetres": 5},
+   "salvage": {"quota": 8, "crates": 5, "carrySpeedTimes": 0.8, "throwMetres": 5},
    "waves": [
     {"name": "Wave 1", "beats": [
       {"shape": "trickle", "seconds": 10, "budget": 4, "mix": {"hatchling": 1}},
@@ -2354,9 +2354,9 @@
    "firstTime": {"guideLines": false, "hints": ["LASER GRIDS RUN ON A PATTERN. DASH THROUGH THEM, OR WAIT.", "LEGAL'S DOME STOPS EVERY SHOT FROM OUTSIDE IT. STEP IN, OR USE AN ARC."]}},
 
   {"id": "10.4", "world": 10, "number": 4, "index": 112, "type": "salvage", "arena": "w10_executive_suite", "name": "Asset Recovery",
-   "clause": "Clause 19: remains found on site become site property.", "par": 140, "sweepsForStar": 3,
+   "clause": "Clause 19: remains found on site become site property.", "par": 85, "sweepsForStar": 3,
    "mutators": [],
-   "salvage": {"quota": 5, "crates": 5, "carrySpeedTimes": 0.8, "throwMetres": 5},
+   "salvage": {"quota": 8, "crates": 5, "carrySpeedTimes": 0.8, "throwMetres": 5},
    "waves": [
     {"name": "Wave 1", "beats": [
       {"shape": "trickle", "seconds": 10, "budget": 4, "mix": {"intern": 1}},
@@ -2439,9 +2439,9 @@
    "firstTime": {"guideLines": false, "hints": ["THE POWER IS CUT. RELIGHT THE EMERGENCY LAMPS: STAND AT ONE."]}},
 
   {"id": "10.8", "world": 10, "number": 8, "index": 116, "type": "haul", "arena": "w10_open_plan", "name": "Relocation",
-   "clause": "Clause 41: the pod leaves on time. You may not.", "par": 150, "sweepsForStar": 3,
+   "clause": "Clause 41: the pod leaves on time. You may not.", "par": 70, "sweepsForStar": 3,
    "mutators": [],
-   "haul": {"legs": 4, "carrySpeedTimes": 0.85},
+   "haul": {"speed": 1.5, "withinMetres": 5, "stops": 3, "stopSeconds": 14},
    "light": {"name": "night shift", "sunTimes": 0.45, "ambientTimes": 0.7, "fixedLightTimes": 1.3, "weather": "none"},
    "waves": [
     {"name": "Leg 1", "beats": [
@@ -2465,23 +2465,23 @@
    "firstTime": {"guideLines": false, "hints": ["THE CARGO GOES WHERE THE RING IS. THE OFFICE WILL OBJECT."]}},
 
   {"id": "10.9", "world": 10, "number": 9, "index": 117, "type": "nest", "arena": "w10_atrium", "name": "Team Building",
-   "clause": "Clause 50: thank you for choosing to have been chosen.", "par": 140, "sweepsForStar": 3,
+   "clause": "Clause 50: thank you for choosing to have been chosen.", "par": 175, "sweepsForStar": 3,
    "mutators": [],
    "spike": true,
-   "nest": {"count": 4, "health": 1400, "spawnEverySeconds": 5, "spawn": {"intern": 4, "middle_manager": 1}, "armourTimes": 0.25, "glowArcDegrees": 120, "glowTurnDegreesPerSecond": 70},
+   "nest": {"count": 4, "health": 150, "spawnEverySeconds": 8, "spawn": {"intern": 4, "middle_manager": 1}, "armourTimes": 0.25, "glowArcDegrees": 120, "glowTurnDegreesPerSecond": 70},
    "waves": [
     {"name": "Wave 1", "beats": [
-      {"shape": "trickle", "seconds": 12, "budget": 4, "mix": {"intern": 1}},
-      {"shape": "build", "seconds": 24, "budget": 17, "mix": {"intern": 3, "middle_manager": 1, "auditor": 1, "legal": 1}},
-      {"shape": "peak", "seconds": 12, "budget": 14, "mix": {"intern": 3, "middle_manager": 1, "auditor": 1, "legal": 1}}]},
+      {"shape": "trickle", "seconds": 12, "budget": 2, "mix": {"intern": 1}},
+      {"shape": "build", "seconds": 24, "budget": 8, "mix": {"intern": 3, "middle_manager": 1, "auditor": 1, "legal": 1}},
+      {"shape": "peak", "seconds": 12, "budget": 7, "mix": {"intern": 3, "middle_manager": 1, "auditor": 1, "legal": 1}}]},
     {"name": "Wave 2", "beats": [
-      {"shape": "build", "seconds": 26, "budget": 23, "mix": {"intern": 3, "middle_manager": 1, "auditor": 1, "legal": 1}},
-      {"shape": "peak", "seconds": 14, "budget": 21, "mix": {"intern": 3, "middle_manager": 1, "auditor": 1, "legal": 1}, "exactly": {"hr_mech": 1}}],
+      {"shape": "build", "seconds": 26, "budget": 12, "mix": {"intern": 3, "middle_manager": 1, "auditor": 1, "legal": 1}},
+      {"shape": "peak", "seconds": 14, "budget": 10, "mix": {"intern": 3, "middle_manager": 1, "auditor": 1, "legal": 1}, "exactly": {"hr_mech": 1}}],
      "crate": "heavy_ammo"},
     {"name": "Wave 3", "beats": [
-      {"shape": "ambush", "seconds": 6, "budget": 10, "mix": {"intern": 1}, "from": ["left", "right"]},
-      {"shape": "build", "seconds": 26, "budget": 29, "mix": {"intern": 3, "middle_manager": 1, "auditor": 1, "legal": 1}},
-      {"shape": "peak", "seconds": 14, "budget": 26, "mix": {"intern": 3, "middle_manager": 1, "auditor": 1, "legal": 1}, "elites": {"legal": 1}, "eliteAffixes": ["regenerating"]}],
+      {"shape": "ambush", "seconds": 6, "budget": 5, "mix": {"intern": 1}, "from": ["left", "right"]},
+      {"shape": "build", "seconds": 26, "budget": 14, "mix": {"intern": 3, "middle_manager": 1, "auditor": 1, "legal": 1}},
+      {"shape": "peak", "seconds": 14, "budget": 13, "mix": {"intern": 3, "middle_manager": 1, "auditor": 1, "legal": 1}, "elites": {"legal": 1}, "eliteAffixes": ["regenerating"]}],
      "crate": "powerup"}
    ],
    "ends": "last-nest-bursts", "extract": false,

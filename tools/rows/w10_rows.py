@@ -230,7 +230,7 @@ contract(3, 'rush', 'w10_server_floor', 'Fast Track', 172, K=0.24, ends='everyon
     W('The run', [B('siege', 30, 90, dict(corp)), B('siege', 30, 110, dict(full)), B('siege', 30, 130, dict(full), elites={LG: 1}, eliteAffixes=['armoured']),
                   B('siege', 30, 140, dict(full), elites={AU: 1}, eliteAffixes=['swift']), B('peak', 25, 130, dict(full))], 'heavy_ammo')])
 
-contract(4, 'salvage', 'w10_executive_suite', 'Asset Recovery', 140, K=0.24, ends='quota-in', salvage=dict(quota=5, crates=5, carrySpeedTimes=0.8, throwMetres=5),
+contract(4, 'salvage', 'w10_executive_suite', 'Asset Recovery', 85, K=0.24, ends='quota-in', salvage=dict(quota=8, crates=5, carrySpeedTimes=0.8, throwMetres=5),
          hints=["AN HR MECH HOLDS WHOEVER IT CATCHES. EVERYONE SHOOTS IT TO FREE THEM.", "GLASS BREAKS. A BROKEN WINDOW PULLS EVERYTHING OUT."], waves=[
     W('Wave 1', [B('trickle', 10, 16, {IN: 1}), B('build', 24, 75, dict(full)), B('peak', 12, 60, dict(full))]),
     W('Wave 2', [B('ambush', 6, 35, {IN: 1}, **{'from': ['right']}), B('build', 26, 100, dict(full)), B('peak', 14, 85, dict(full), exactly={HR: 1})], 'heavy_ammo'),
@@ -257,15 +257,15 @@ contract(7, 'blackout', 'w10_server_floor', 'Cost Cutting', 110, K=0.26, ends='l
       'powerup'),
     W('Wave 4', [B('build', 24, 110, dict(full)), B('peak', 24, 105, dict(full), elites={MM: 1}, eliteAffixes=['swift'])])])
 
-contract(8, 'haul', 'w10_open_plan', 'Relocation', 150, K=0.24, ends='cargo-delivered', haul=dict(legs=4, carrySpeedTimes=0.85),
+contract(8, 'haul', 'w10_open_plan', 'Relocation', 70, K=0.24, ends='cargo-delivered', haul=dict(speed=1.5, withinMetres=5, stops=3, stopSeconds=14),
          light=DIM, hints=["THE CARGO GOES WHERE THE RING IS. THE OFFICE WILL OBJECT."], waves=[
     W('Leg 1', [B('trickle', 10, 16, {IN: 1}), B('build', 24, 75, dict(full)), B('peak', 12, 60, dict(full))]),
     W('Leg 2', [B('build', 26, 100, dict(full)), B('peak', 14, 85, dict(full), exactly={HR: 1})], 'heavy_ammo'),
     W('Leg 3', [B('ambush', 6, 35, {IN: 1}, **{'from': ['up']}), B('build', 26, 115, dict(full)), B('peak', 14, 105, dict(full))], 'powerup'),
     W('Leg 4', [B('build', 24, 125, dict(full)), B('peak', 22, 120, dict(full), elites={LG: 1}, eliteAffixes=['armoured'])])])
 
-contract(9, 'nest', 'w10_atrium', 'Team Building', 140, K=0.26, ends='last-nest-bursts', spike=True,
-         nest=dict(count=4, health=1400, spawnEverySeconds=5, spawn={IN: 4, MM: 1}, armourTimes=0.25, glowArcDegrees=120, glowTurnDegreesPerSecond=70),
+contract(9, 'nest', 'w10_atrium', 'Team Building', 175, K=0.13, ends='last-nest-bursts', spike=True,
+         nest=dict(count=4, health=150, spawnEverySeconds=8, spawn={IN: 4, MM: 1}, armourTimes=0.25, glowArcDegrees=120, glowTurnDegreesPerSecond=70),
          hints=["A BROKEN WINDOW PULLS EVERYTHING OUT. LET IT TAKE THEM, NOT YOU."], waves=[
     W('Wave 1', [B('trickle', 12, 16, {IN: 1}), B('build', 24, 65, dict(full)), B('peak', 12, 55, dict(full))]),
     W('Wave 2', [B('build', 26, 90, dict(full)), B('peak', 14, 80, dict(full), exactly={HR: 1})], 'heavy_ammo'),

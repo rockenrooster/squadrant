@@ -179,7 +179,7 @@ contract(3, 'hunt', 'w08_parking_structure', 'Pay and Display', 115, K=KK, ends=
     W('Wave 2', [B('build', 26, 95, dict(roam)), B('peak', 14, 80, dict(roam))], 'heavy_ammo'),
     W('Wave 3', [B('build', 26, 110, dict(roam)), B('peak', 14, 100, dict(roam), elites={ST: 1}, eliteAffixes=['swift'])], 'powerup')])
 
-contract(4, 'salvage', 'w08_the_plaza', 'Public Works', 180, K=KK, ends='quota-in', salvage=dict(quota=5, crates=5, carrySpeedTimes=0.8, throwMetres=5),
+contract(4, 'salvage', 'w08_the_plaza', 'Public Works', 70, K=KK, ends='quota-in', salvage=dict(quota=8, crates=5, carrySpeedTimes=0.8, throwMetres=5),
          hints=["SHOOT THE SEEDS IN THE AIR. WHERE ONE LANDS, A CREEPER COMES UP."], waves=[
     W('Wave 1', [B('trickle', 10, 16, {HO: 1}), B('build', 24, 75, dict(full)), B('peak', 12, 60, dict(full))]),
     W('Wave 2', [B('ambush', 6, 35, {HO: 1}, **{'from': ['right']}), B('build', 26, 100, dict(full)), B('peak', 14, 85, dict(full), elites={RB: 1}, eliteAffixes=['shielded'])], 'heavy_ammo'),
@@ -203,14 +203,14 @@ contract(7, 'blackout', 'w08_parking_structure', 'Lights Out', 110, K=KK, ends='
     W('Wave 3', [B('ambush', 6, 35, {HO: 1}, **{'from': ['up', 'down']}), B('build', 28, 100, dict(roam)), B('peak', 14, 85, dict(roam), elites={ST: 1}, eliteAffixes=['swift'])], 'powerup'),
     W('Wave 4', [B('build', 24, 110, dict(roam)), B('peak', 24, 105, dict(roam))])])
 
-contract(8, 'nest', 'w08_rooftop_garden', 'Green Roof Initiative', 215, K=0.26, ends='last-nest-bursts',
-         nest=dict(count=4, health=1400, spawnEverySeconds=5, spawn={HO: 4, CR: 1}, armourTimes=0.25, glowArcDegrees=120, glowTurnDegreesPerSecond=70),
+contract(8, 'nest', 'w08_rooftop_garden', 'Green Roof Initiative', 110, K=0.13, ends='last-nest-bursts',
+         nest=dict(count=4, health=1400, spawnEverySeconds=8, spawn={CR: 2, RB: 1}, armourTimes=0.25, glowArcDegrees=120, glowTurnDegreesPerSecond=70),
          hints=["THE ROOF HAS NO RAIL. MIND THE EDGE."], waves=[
     W('Wave 1', [B('trickle', 12, 16, {HO: 1}), B('build', 24, 65, dict(roam)), B('peak', 12, 55, dict(roam))]),
     W('Wave 2', [B('build', 26, 90, dict(roam)), B('peak', 14, 80, dict(roam))], 'heavy_ammo'),
     W('Wave 3', [B('ambush', 6, 40, {HO: 1}, **{'from': ['up', 'down']}), B('build', 26, 110, dict(roam)), B('peak', 14, 100, dict(roam), elites={RB: 1}, eliteAffixes=['regenerating'])], 'powerup')])
 
-contract(9, 'haul', 'w08_metro_mouth', 'Last Train', 175, K=KK, ends='hauler-arrives', spike=True, haul=dict(speed=1.5, withinMetres=5, stops=3, stopSeconds=14),
+contract(9, 'haul', 'w08_metro_mouth', 'Last Train', 85, K=KK, ends='hauler-arrives', spike=True, haul=dict(speed=1.5, withinMetres=5, stops=3, stopSeconds=14),
          light=dict(name='the late shift', sunTimes=0.3, ambientTimes=1.2, fixedLightTimes=1.3, weather='rain'), waves=[
     W('Leg 1', [B('trickle', 10, 18, {HO: 1}), B('build', 24, 80, dict(full)), B('peak', 12, 65, dict(full))]),
     W('Leg 2', [B('build', 26, 100, dict(full)), B('peak', 14, 85, dict(full), elites={ST: 1}, eliteAffixes=['shielded'])], 'heavy_ammo'),

@@ -463,6 +463,7 @@ void World::tickEnemy(int i, bool think) {
         return;
     }
     if (d.turnPerDamage > 0) return;  // a mirror pillar stands; only shots turn it (damageEnemy)
+    if (e.kind == c_->nestKind && k_->type == Mission::Nest) e.yaw = u16(e.yaw + k_->nestTurn);  // NEST: its glowing side turns
     // world 10: a director's pod is open while the quadrant it stands in is lit, and while its window is open to fire
     if (d.litOpen)
         e.guarded = quad_[quadrantOf(e.x - ax_, e.y - ay_)] == 0 && e.state != EState::Windup && e.state != EState::Attacking;

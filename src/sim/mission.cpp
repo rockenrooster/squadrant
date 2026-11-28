@@ -18,6 +18,55 @@ void World::startMission() {
     // HOLD's beacon: between the pod and the middle
     beaconX_ = a_->podX / 3;
     beaconY_ = a_->podY / 3 + kOne * 2;
+    haulLeg_ = 1, haulStop_ = 0, haulStopsLeft_ = k_->haulStops;
+    nestSpawnIn_ = maxv(kTicksPerSecond, k_->nestEvery);
+    if (k_->type == Mission::Haul && a_->haulCount >= 2) {  // HAUL: the hauler at its rail's start; the objective its length
+        beaconX_ = a_->haulX[0], beaconY_ = a_->haulY[0];
+        i32 len = 0;
+        for (int k = 1; k < a_->haulCount; ++k) len += length(a_->haulX[k] - a_->haulX[k - 1], a_->haulY[k] - a_->haulY[k - 1]);
+        objectiveTotal_ = maxv(1, len);
+    }
+    if (k_->type == Mission::Salvage) objectiveTotal_ = maxv(1, k_->quota);
+}
+
+void World::haulAmbush() {
+    // HAUL: a stop's ambush, from the spawners nearest the hauler that are past minSpawnDist of every hero: the beat's mix,
+    // six at most or 12 threat (its bosses and supervisors left out)
+    const BeatDef& b = k_->waves[wave_].beats[beat_];
+    i32 spent2 = 0;
+    for (int n = 0; n < 6 && b.mixCount > 0 && spent2 < 24; ++n) {
+        const int kind = b.mix[dirRng_.range(0, b.mixCount - 1)].kind;
+        if (kind < 0 || c_->enemies[kind].healthBar) continue;
+        int best = -1;
+        i64 bd = -1;
+        for (int sp = 0; sp < a_->spawnerCount; ++sp) {
+            const ArenaDef::Spawner& q = a_->spawners[sp];
+            if (q.kind > 1) continue;
+            bool near = false;
+            for (int s = 0; s < cfg_.players; ++s) near |= p_[s].state == PState::Standing && within(p_[s].x, p_[s].y, q.x, q.y, c_->t.minSpawnDist);
+            const i64 d = dist2(q.x, q.y, beaconX_, beaconY_);
+            if (!near && (best < 0 || d < bd)) bd = d, best = sp;
+        }
+        if (best < 0) return;
+        const ArenaDef::Spawner& q = a_->spawners[best];
+        const int group = maxv(1, c_->enemies[kind].groupOf);
+        for (int g = 0; g < group; ++g) {
+            i32 x = q.x + dirRng_.range(-kOne, kOne), y = q.y + dirRng_.range(-kOne, kOne);
+            pushOut(x, y, c_->enemies[kind].radius);
+            spawnEnemy(kind, x, y, 0, false, q.kind == 0 ? 0 : 1);
+        }
+        spent2 += c_->enemies[kind].cost2 * group;
+    }
+}
+
+void World::throwCrate(int s) {
+    // SALVAGE: the carried crate down the aim, throwDist; it lies there for anyone to pick up (a hand-on)
+    Player& p = p_[s];
+    p.carrying = 0;
+    i32 x = p.x + dirX(p.aim, k_->throwDist), y = p.y + dirY(p.aim, k_->throwDist);
+    pushOut(x, y, kOne / 2);
+    dropPickup(PickKind::Salvage, x, y, 0, -1, CrateKind::None, 255);
+    emit({Ev::Gadget, u8(s), 2, 0, p.x, p.y, x, y});
 }
 
 i32 World::objectiveQ8() const {
@@ -26,8 +75,11 @@ i32 World::objectiveQ8() const {
         case Mission::Hold:
         case Mission::LastCall:
         case Mission::Blackout:
+        case Mission::Haul:
+        case Mission::Salvage:
         case Mission::Payday: return i32(i64(objective_) * 256 / objectiveTotal_);
-        case Mission::Hunt: return marksTotal_ ? marksKilled_ * 256 / marksTotal_ : 0;
+        case Mission::Hunt:
+        case Mission::Nest: return marksTotal_ ? marksKilled_ * 256 / marksTotal_ : 0;
         case Mission::Boss: {
             const i32 h = bossHealthShare();
             return bossDead_ ? 256 : (h < 0 ? 0 : 256 - h);
@@ -80,6 +132,128 @@ void World::tickMission() {
             }
             break;
         }
+        case Mission::Haul: {
+            // HAUL (GAME_DESIGN 7): the hauler (the beacon) goes along its rail (sites.haul) at haulSpeed while a standing hero is
+            // within haulNear of it; at each of its stops it waits haulStopTicks and an ambush comes; at the rail's end, done
+            if (a_->haulCount < 2 || (phase_ != Phase::Fight && phase_ != Phase::Breather)) break;
+            if (haulStop_ > 0) {
+                --haulStop_;
+                break;
+            }
+            bool near = false;
+            for (int s = 0; s < cfg_.players; ++s) near |= p_[s].state == PState::Standing && within(p_[s].x, p_[s].y, beaconX_, beaconY_, k_->haulNear);
+            if (!near) break;
+            const i32 tx = a_->haulX[haulLeg_], ty = a_->haulY[haulLeg_];
+            const i32 d = length(tx - beaconX_, ty - beaconY_), step = minv(d, maxv(1, k_->haulSpeed));
+            if (d > 0) beaconX_ += i32(i64(tx - beaconX_) * step / d), beaconY_ += i32(i64(ty - beaconY_) * step / d);
+            objective_ = minv(objectiveTotal_, objective_ + step);
+            if (d > step) break;
+            beaconX_ = tx, beaconY_ = ty;
+            if (++haulLeg_ >= a_->haulCount) {
+                objective_ = objectiveTotal_;
+                phase_ = Phase::Done;
+                emit({Ev::End, 255, 1, 0});
+                break;
+            }
+            if (haulStopsLeft_ > 0) {  // a stop: it waits, and they come for it
+                --haulStopsLeft_;
+                haulStop_ = k_->haulStopTicks;
+                haulAmbush();
+                emit({Ev::Mark, 255, 3, 0, beaconX_, beaconY_, 0, 0, haulStop_});
+            }
+            break;
+        }
+        case Mission::Salvage: {
+            // SALVAGE (GAME_DESIGN 7): crates at the arena's sites.crates, crateCount on the ground at once; a hero who walks
+            // into one carries it (slower, no dash, no heavy: world.cpp; GADGET throws it: throwCrate); a carrier within 4 m of
+            // the pod hands it in; the quota in, done
+            if (a_->crateCount == 0) break;
+            int ground = 0, carried = 0;
+            for (const Pickup& pk : pk_) ground += pk.kind == PickKind::Salvage;
+            for (int s = 0; s < cfg_.players; ++s) carried += p_[s].carrying;
+            // (two on the ground at most, 5 s apart, each at the arena's crate site furthest from the pod with none on it)
+            if (ground + carried < minv(2, k_->crateCount) && objective_ + ground + carried < k_->quota && --crateCd_ <= 0) {
+                crateCd_ = 5 * kTicksPerSecond;
+                int c = -1;
+                i64 far = -1;
+                for (int s = 0; s < a_->crateCount; ++s) {
+                    bool taken = false;
+                    for (const Pickup& pk : pk_) taken |= pk.kind == PickKind::Salvage && within(pk.x, pk.y, a_->crateX[s], a_->crateY[s], kOne * 2);
+                    const i64 d = dist2(a_->crateX[s], a_->crateY[s], a_->podX, a_->podY);
+                    if (!taken && d > far) far = d, c = s;
+                }
+                if (c >= 0) dropPickup(PickKind::Salvage, a_->crateX[c], a_->crateY[c], 0, -1, CrateKind::None, 255);
+            }
+            for (int s = 0; s < cfg_.players; ++s) {
+                Player& p = p_[s];
+                if (p.state != PState::Standing || !p.carrying || !within(p.x, p.y, a_->podX, a_->podY, kOne * 4)) continue;
+                p.carrying = 0;
+                ++objective_;
+                emit({Ev::Pickup, u8(s), 1, u8(PickKind::Salvage), a_->podX, a_->podY, 0, 0, objective_});
+            }
+            if (objective_ >= k_->quota) {
+                phase_ = Phase::Done;
+                emit({Ev::End, 255, 1, 0});
+            }
+            break;
+        }
+        case Mission::Nest: {
+            // NEST (GAME_DESIGN 7): nestCount nests at the arena's sites.nests (marked: HUNT's count and rings), each spawning
+            // a draw of the row's nest mix every nestEvery from its glowing side; armoured but on that side, which turns
+            // (enemies.cpp, weapons.cpp); the last nest down, done
+            if (c_->nestKind < 0 || a_->nestCount == 0 || phase_ == Phase::Drop) break;
+            if (marksSpawned_ == 0) {
+                const int n = minv(maxv(1, k_->nestCount), a_->nestCount);
+                const i32 scale = i32(i64(healthScaleQ8()) * c_->t.bossHealthQ8[clampv(cfg_.players, 1, 4) - 1] / 256);
+                for (int k = 0; k < n; ++k) {
+                    const int j = spawnEnemy(c_->nestKind, a_->nestX[k], a_->nestY[k], 0, false, 0);
+                    if (j < 0) continue;
+                    Enemy& e = e_[j];
+                    e.maxHealth = e.health = maxv(kHp, i32(i64(k_->nestHealth) * scale / 256));
+                    e.mark = 1;
+                    e.yaw = u16(k * 16384 + 8192);
+                    ++marksSpawned_;
+                }
+                marksTotal_ = maxv(1, marksSpawned_);
+            }
+            if (k_->nestMixCount > 0 && --nestSpawnIn_ <= 0) {
+                // the nests take turns: one spawns each half of nestEvery (each nest every 2 x nestEvery with four up)
+                nestSpawnIn_ = maxv(kTicksPerSecond, k_->nestEvery / 2);
+                // (and they hold back while the floor is crowded: 24 about, with the waves' own)
+                const int cap = minv(c_->t.aliveCap[clampv(cfg_.tier, 0, 2)], 24 + marksTotal_);
+                i32 total = 0;
+                for (int m = 0; m < k_->nestMixCount; ++m) total += k_->nestMix[m].weight;
+                int living = 0, turn = -1;
+                for (const Enemy& n : e_) living += n.state != EState::Dead && n.state != EState::Arriving && n.kind == c_->nestKind;
+                const int pick = int(fightTicks_ / maxv(1, k_->nestEvery / 2)) % maxv(1, living);
+                for (int i = 0, k = 0; i < kMaxEnemies && turn < 0; ++i)
+                    if (e_[i].state != EState::Dead && e_[i].state != EState::Arriving && e_[i].kind == c_->nestKind && k++ == pick) turn = i;
+                if (turn >= 0 && alive_ < cap) {
+                    const Enemy& nest = e_[turn];
+                    i32 r = dirRng_.range(0, maxv(1, total) - 1);
+                    int kind = k_->nestMix[0].kind;
+                    for (int m = 0; m < k_->nestMixCount; ++m) {
+                        if (r < k_->nestMix[m].weight) {
+                            kind = k_->nestMix[m].kind;
+                            break;
+                        }
+                        r -= k_->nestMix[m].weight;
+                    }
+                    if (kind >= 0) {
+                        const u16 a = u16(nest.yaw + dirRng_.range(-4000, 4000));  // one at a time out of its vent (a swarm's one too)
+                        i32 x = nest.x + dirX(a, nest.radius + kOne), y = nest.y + dirY(a, nest.radius + kOne);
+                        pushOut(x, y, c_->enemies[kind].radius);
+                        const int j = spawnEnemy(kind, x, y, 0, false, 0);
+                        if (j >= 0) e_[j].timer = 6, e_[j].health = e_[j].maxHealth = maxv(kHp, e_[j].maxHealth * 3 / 5);  // fresh out: 60%
+                    }
+                }
+            }
+            if (marksSpawned_ > 0 && marksKilled_ >= marksTotal_) {
+                phase_ = Phase::Done;
+                emit({Ev::End, 255, 1, 0});
+            }
+            break;
+        }
         case Mission::Blackout: {
             // relight the arena's lamps: a hero standing at an unlit one for relightSeconds lights it (PLACEHOLDER: within
             // 2 m; stepping off keeps the progress); a lit one is a safe circle no enemy but the boss stays in; the last one
@@ -117,6 +291,17 @@ void World::tickMission() {
             if (!siteTicks_ && !siteDown_ && objective_ >= objectiveTotal_ - 20 * kTicksPerSecond) {
                 const ArenaDef::Spawner& sp = a_->spawners[dirRng_.range(0, a_->spawnerCount - 1)];
                 siteX_ = sp.x / 2, siteY_ = sp.y / 2;
+                if (k_->shown == Mission::Rush) {  // RUSH: the pod at the far end (sites.rush.end, else the spawner furthest from the drop)
+                    if (a_->hasRushEnd) {
+                        siteX_ = a_->rushX, siteY_ = a_->rushY;
+                    } else {
+                        i64 far = -1;
+                        for (int s = 0; s < a_->spawnerCount; ++s) {
+                            const i64 d = dist2(a_->spawners[s].x, a_->spawners[s].y, a_->podX, a_->podY);
+                            if (d > far) far = d, siteX_ = a_->spawners[s].x * 3 / 5, siteY_ = a_->spawners[s].y * 3 / 5;
+                        }
+                    }
+                }
                 pushOut(siteX_, siteY_, kOne * 2);
                 siteTicks_ = 20 * kTicksPerSecond;
                 emit({Ev::PodWarn, 255, 0, 0, siteX_, siteY_, 0, 0, siteTicks_});

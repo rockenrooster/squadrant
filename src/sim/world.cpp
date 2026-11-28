@@ -332,6 +332,10 @@ void World::tickPlayer(int s) {
         if (p.held == 0) p.heldBy = -1, p.gripped = 0;
     }
     if (p.stagger > 0) --p.stagger, speed = 0;  // a Riotbot's baton
+    if (p.carrying) {  // SALVAGE: a crate in its arms: slower, no heavy (no dash: below)
+        speed = i32(i64(speed) * k_->carryQ8 / 256);
+        if (p.active == 1) p.slots[1].firing = false, p.active = 0;
+    }
     if (p.corrode > 0) --p.corrode;
     if (p.marked > 0) --p.marked;  // world 10: an Auditor's mark
     // world 10: low gravity (the Atrium; the Boardroom once the tower fails): slow to get going and to stop, a longer dash
@@ -371,7 +375,9 @@ void World::tickPlayer(int s) {
         ++p.dashCharges;
         p.dashRecharge = 0;
     }
-    if (edge(p, kDash) && p.dashCharges > 0 && p.dashTicks == 0 && p.frozen == 0 && p.stagger == 0 && !p.gripped) {
+    if (edge(p, kDash) && p.carrying && p.held > 0 && !p.gripped && p.dashCharges > 0)  // SALVAGE: held by a vine, a carrier drops
+        p.carrying = 0, dropPickup(PickKind::Salvage, p.x, p.y, 0, -1, CrateKind::None, 255);  // the crate to tear out
+    if (edge(p, kDash) && p.dashCharges > 0 && p.dashTicks == 0 && p.frozen == 0 && p.stagger == 0 && !p.gripped && !p.carrying) {
         --p.dashCharges;
         p.held = 0, p.heldBy = -1;  // a dash tears out of a Creeper's vine (not out of a mech's claw)
         const u16 a = ml > 64 ? atan2A(my, mx) : p.aim;
@@ -428,7 +434,7 @@ void World::tickPlayer(int s) {
     if (p.powerTicks[1] == 0) p.bubble = 0;
 
     // SWAP; the heavy empty goes back by itself
-    if (edge(p, kSwap)) {
+    if (edge(p, kSwap) && !p.carrying) {
         const int other = p.active ^ 1;
         if (p.slots[other].def >= 0 && (other == 0 || p.slots[other].ammo > 0)) {
             p.slots[p.active].firing = false;
@@ -439,7 +445,8 @@ void World::tickPlayer(int s) {
     if (p.active == 1 && p.slots[1].ammo <= 0) p.active = 0;
     // the gadget, Overtime
     if (p.gadgetCd > 0) --p.gadgetCd;
-    if (edge(p, kGadget) && p.gadgetCd == 0) throwGadget(s);
+    if (edge(p, kGadget) && p.carrying) throwCrate(s);  // SALVAGE: GADGET throws the crate instead
+    else if (edge(p, kGadget) && p.gadgetCd == 0) throwGadget(s);
     if (edge(p, kOvertime) && p.overtime >= t.otMax && p.otTicks == 0) startOvertime(s);
     if (p.otTicks > 0) tickOvertime(s);
     fire(s, 1);
@@ -512,6 +519,7 @@ void World::hurtPlayer(int s, i32 dmg, i32 fromX, i32 fromY) {
     p.reviveProgress = 0;
     p.vx = p.vy = 0;
     p.held = p.stagger = 0, p.heldBy = -1, p.gripped = 0, p.marked = 0;
+    if (p.carrying) p.carrying = 0, dropPickup(PickKind::Salvage, p.x, p.y, 0, -1, CrateKind::None, 255);  // SALVAGE: it drops the crate
     p.slots[0].firing = p.slots[1].firing = false;
     p.otTicks = 0;
     if (p.claims > 0) {
@@ -533,7 +541,7 @@ void World::dropPickup(PickKind k, i32 x, i32 y, i32 value, int powerup, CrateKi
         p.powerup = powerup;
         p.crate = crate;
         p.seat = u8(seat);
-        p.ticks = k == PickKind::Scrap ? 30 * kTicksPerSecond : 45 * kTicksPerSecond;
+        p.ticks = k == PickKind::Scrap ? 30 * kTicksPerSecond : k == PickKind::Salvage ? 0x3FFFFFFF : 45 * kTicksPerSecond;  // (a crate stays)
         ++p.gen;
         pushOut(p.x, p.y, kOne / 2);
         if (k == PickKind::Crate) emit({Ev::Crate, 255, 0, u8(crate), p.x, p.y});
@@ -591,7 +599,12 @@ void World::tickPickups() {
                 p.y += dirY(a, kOne * 14 / kTicksPerSecond);
             }
             if (!within(h.x, h.y, p.x, p.y, t.pickupRadius)) continue;
+            if (p.kind == PickKind::Salvage && (h.carrying || h.gripped)) continue;  // (one crate at a time)
             switch (p.kind) {
+                case PickKind::Salvage:  // SALVAGE: into its arms
+                    h.carrying = 1;
+                    emit({Ev::Pickup, u8(s), 0, u8(PickKind::Salvage), p.x, p.y});
+                    break;
                 case PickKind::Scrap: {
                     const i32 v = p.value * t.multSteps[mult_];
                     h.scrap += v;
@@ -701,8 +714,9 @@ void World::tickContract() {
     if (phase_ == Phase::Breather && --breather_ <= 0) phase_ = Phase::Fight;
     tickMission();
     if (phase_ == Phase::Done) return;
-    // SWEEP: the last enemy of the last wave dies
-    if (waveDone_ && alive_ == 0 && pendCount_ == 0) {
+    // SWEEP: the last enemy of the last wave dies (NEST's nests do not hold the waves back: they stand till the end)
+    const int standing = k_->type == Mission::Nest ? alive_ - maxv(0, marksSpawned_ - marksKilled_) : alive_;
+    if (waveDone_ && standing <= 0 && pendCount_ == 0) {
         const WaveDef& w = k_->waves[wave_];
         if (w.crate != CrateKind::None) dropPickup(PickKind::Crate, ax_ + kOne * 3, ay_ + kOne * 2, 0, -1, w.crate, 255);
         if (wave_ + 1 >= k_->waveCount && !cfg_.endless && k_->type == Mission::Sweep) {

@@ -706,13 +706,40 @@ void loadContract(const Content& c, int i, ContractDef& k) {
     // the mission types this build has no rule for run as their nearest, as generated rows do (docs/FABLE_TODO.md, "For the
     // coder" 1): NEST as HUNT (the nests stand in as marked elites), SALVAGE and HAUL as HOLD, BLACKOUT as SWEEP, RUSH as
     // LAST CALL. PLACEHOLDER until their own rules (the rows' nest, salvage and haul numbers; the arenas' sites).
-    if (k.type == Mission::Nest) k.type = Mission::Hunt;
-    if (k.type == Mission::Salvage || k.type == Mission::Haul) k.type = Mission::Hold;
+    // (HAUL, SALVAGE and NEST run their own rules where the arena has their sites: below; RUSH runs as LAST CALL, its pod at
+    // the far end: mission.cpp. PLACEHOLDER: RUSH's gates that open on a kill count)
     if (k.type == Mission::Rush) k.type = Mission::LastCall;
     const char* arena = textf("contracts.%d.arena", i);
     k.arena = 0;
     for (int a = 0; a < c.arenaCount; ++a)
         if (arena && !std::strcmp(c.arenas[a].id, arena)) k.arena = a;
+    const ArenaDef& ka = c.arenas[k.arena];
+    if (k.type == Mission::Haul && ka.haulCount < 2) k.type = Mission::Hold;
+    if (k.type == Mission::Salvage && ka.crateCount == 0) k.type = Mission::Hold;
+    if (k.type == Mission::Nest && (ka.nestCount == 0 || c.nestKind < 0)) k.type = Mission::Hunt;
+    // the missions' own numbers (GAME_DESIGN 7; the rows' haul, salvage and nest)
+    k.haulSpeed = speedU(tunf(1.5f, "contracts.%d.haul.speed", i));
+    k.haulNear = metres(tunf(5, "contracts.%d.haul.withinMetres", i));
+    k.haulStops = rnd(tunf(3, "contracts.%d.haul.stops", i));
+    k.haulStopTicks = ticks(tunf(14, "contracts.%d.haul.stopSeconds", i));
+    k.quota = maxv(1, rnd(tunf(5, "contracts.%d.salvage.quota", i)));
+    k.crateCount = maxv(1, rnd(tunf(5, "contracts.%d.salvage.crates", i)));
+    k.carryQ8 = q8(tunf(0.8f, "contracts.%d.salvage.carrySpeedTimes", i));
+    k.throwDist = metres(tunf(5, "contracts.%d.salvage.throwMetres", i));
+    k.nestCount = rnd(tunf(4, "contracts.%d.nest.count", i));
+    k.nestHealth = hp(tunf(500, "contracts.%d.nest.health", i));
+    k.nestEvery = ticks(tunf(5, "contracts.%d.nest.spawnEverySeconds", i));
+    k.nestArmourQ8 = q8(tunf(0.25f, "contracts.%d.nest.armourTimes", i));
+    k.nestArc = angle(tunf(120, "contracts.%d.nest.glowArcDegrees", i));
+    k.nestTurn = rnd(double(tunf(40, "contracts.%d.nest.glowTurnDegreesPerSecond", i)) * 65536.0 / 360.0 / kTicksPerSecond);
+    k.nestMixCount = 0;
+    {
+        char np[64];
+        std::snprintf(np, sizeof np, "contracts.%d.nest.spawn.", i);
+        walkPrefix(np, [&](const char* id, float v) {
+            if (k.nestMixCount < 4) k.nestMix[k.nestMixCount++] = {enemyIndex(c, id), rnd(v)};
+        });
+    }
     // BLACKOUT relights the arena's sites.lamps (contracts.N.blackout); an arena without lamps runs it as SWEEP
     k.relightTicks = ticks(tunf(3, "contracts.%d.blackout.relightSeconds", i));
     k.safeRadius = metres(tunf(6, "contracts.%d.blackout.safeMetres", i));
@@ -904,6 +931,18 @@ bool loadContent(const Pack& pack, Content& c) {
                 a.railX[a.railCount] = metres(tunf(0, "arenas.%s.sites.boss.chambers.%d.0", a.id, a.railCount));
                 a.railY[a.railCount] = metres(tunf(0, "arenas.%s.sites.boss.chambers.%d.1", a.id, a.railCount));
             }
+        // the missions' places: HAUL's rail (start to end), SALVAGE's crates, NEST's nests, RUSH's far end
+        for (a.haulCount = 0; a.haulCount < 8 && tunHasf("arenas.%s.sites.haul.%d.0", a.id, a.haulCount); ++a.haulCount)
+            a.haulX[a.haulCount] = metres(tunf(0, "arenas.%s.sites.haul.%d.0", a.id, a.haulCount)),
+            a.haulY[a.haulCount] = metres(tunf(0, "arenas.%s.sites.haul.%d.1", a.id, a.haulCount));
+        for (a.crateCount = 0; a.crateCount < 8 && tunHasf("arenas.%s.sites.crates.%d.0", a.id, a.crateCount); ++a.crateCount)
+            a.crateX[a.crateCount] = metres(tunf(0, "arenas.%s.sites.crates.%d.0", a.id, a.crateCount)),
+            a.crateY[a.crateCount] = metres(tunf(0, "arenas.%s.sites.crates.%d.1", a.id, a.crateCount));
+        for (a.nestCount = 0; a.nestCount < 8 && tunHasf("arenas.%s.sites.nests.%d.0", a.id, a.nestCount); ++a.nestCount)
+            a.nestX[a.nestCount] = metres(tunf(0, "arenas.%s.sites.nests.%d.0", a.id, a.nestCount)),
+            a.nestY[a.nestCount] = metres(tunf(0, "arenas.%s.sites.nests.%d.1", a.id, a.nestCount));
+        a.hasRushEnd = tunHasf("arenas.%s.sites.rush.end.0", a.id);
+        a.rushX = metres(tunf(0, "arenas.%s.sites.rush.end.0", a.id)), a.rushY = metres(tunf(0, "arenas.%s.sites.rush.end.1", a.id));
         for (a.laneCount = 0; a.laneCount < 8 && tunHasf("arenas.%s.sites.boss.lanes.%d.3", a.id, a.laneCount); ++a.laneCount) {  // (Permafrost's)
             a.laneX0[a.laneCount] = metres(tunf(0, "arenas.%s.sites.boss.lanes.%d.0", a.id, a.laneCount));
             a.laneY0[a.laneCount] = metres(tunf(0, "arenas.%s.sites.boss.lanes.%d.1", a.id, a.laneCount));
@@ -974,8 +1013,9 @@ bool loadContent(const Pack& pack, Content& c) {
     }
     // world 9's hazards drop the world's egg and hold its brood (the vocabulary's, not a row's): the Hatchling, world 1's
     // Skitter when a pack has none
-    c.eggKind = c.toothKind = -1;
+    c.eggKind = c.toothKind = c.nestKind = -1;
     for (int k = 0; k < c.enemyCount; ++k) {
+        if (!std::strcmp(c.enemies[k].id, "nest")) c.nestKind = k;  // NEST's nests
         if (!std::strcmp(c.enemies[k].id, "egg_cluster")) c.eggKind = k;
         if (!std::strcmp(c.enemies[k].id, "skitter") && c.toothKind < 0) c.toothKind = k;
         if (!std::strcmp(c.enemies[k].id, "hatchling")) c.toothKind = k;

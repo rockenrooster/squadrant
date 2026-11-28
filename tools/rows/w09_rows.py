@@ -171,8 +171,8 @@ def contract(n, typ, arena, name, par, waves, K=1.0, ends='last-enemy-dead', hin
 
 KK = 0.28
 DARK = dict(name='the deep', sunTimes=0.6, ambientTimes=0.8, fixedLightTimes=1.2, weather='motes')
-contract(1, 'nest', 'w09_egg_hall', 'Hatchery Audit', 215, K=0.25, ends='last-nest-bursts',
-         nest=dict(count=4, health=1400, spawnEverySeconds=5, spawn={SK: 4, EC: 1}, armourTimes=0.25, glowArcDegrees=120, glowTurnDegreesPerSecond=70),
+contract(1, 'nest', 'w09_egg_hall', 'Hatchery Audit', 145, K=0.125, ends='last-nest-bursts',
+         nest=dict(count=4, health=150, spawnEverySeconds=8, spawn={SK: 4, EC: 1}, armourTimes=0.25, glowArcDegrees=120, glowTurnDegreesPerSecond=70),
          hints=["AN EGG CLUSTER HATCHES WHEN ITS BEAT RUNS OUT. BREAK IT FIRST.", "A RED CIRCLE OVERHEAD: AN EGG IS COMING DOWN."], waves=[
     W('Wave 1', [B('trickle', 12, 16, {SK: 1}), B('build', 24, 60, dict(brood)), B('peak', 12, 50, dict(brood))]),
     W('Wave 2', [B('build', 26, 85, dict(brood, **{RV: 1})), B('peak', 14, 75, dict(brood, **{RV: 1}))], 'heavy_ammo'),
@@ -194,8 +194,8 @@ contract(3, 'hold', 'w09_royal_antechamber', 'Reception Duty', 130, K=0.22, ends
     W('Uplink 3', [B('ambush', 6, 40, {SK: 1}, **{'from': ['up', 'down']}), B('siege', 26, 120, dict(roam)), B('peak', 14, 100, dict(roam), elites={RV: 1},
                                                                                                                eliteAffixes=['shielded'])], 'powerup')])
 
-contract(4, 'nest', 'w09_the_lattice', 'Structural Survey', 215, K=0.25, ends='last-nest-bursts',
-         nest=dict(count=4, health=1400, spawnEverySeconds=5, spawn={SK: 4, RV: 1}, armourTimes=0.25, glowArcDegrees=120, glowTurnDegreesPerSecond=70),
+contract(4, 'nest', 'w09_the_lattice', 'Structural Survey', 120, K=0.125, ends='last-nest-bursts',
+         nest=dict(count=4, health=150, spawnEverySeconds=8, spawn={SK: 5, EC: 1}, armourTimes=0.25, glowArcDegrees=120, glowTurnDegreesPerSecond=70),
          hints=["A CARRIER DROPS ITS BROOD BEHIND YOU. SHOOT IT DOWN ON ITS FRIENDS.", "THE DEEP HAS NO BOTTOM. THE BRIDGES DO."], waves=[
     W('Wave 1', [B('trickle', 12, 16, {SK: 1}), B('build', 24, 65, dict(roam)), B('peak', 12, 55, dict(full))]),
     W('Wave 2', [B('build', 26, 90, dict(full)), B('peak', 14, 80, dict(full))], 'heavy_ammo'),
@@ -228,8 +228,8 @@ contract(8, 'rush', 'w09_the_throat', 'Peristalsis', 172, K=0.25, ends='everyone
     W('The run', [B('siege', 30, 90, dict(brood)), B('siege', 30, 110, dict(roam)), B('siege', 30, 130, dict(roam), elites={RV: 1}, eliteAffixes=['volatile']),
                   B('siege', 30, 140, dict(full), elites={BG: 1}, eliteAffixes=['swift']), B('peak', 25, 130, dict(full))], 'heavy_ammo')])
 
-contract(9, 'salvage', 'w09_the_larder', 'Inventory', 185, K=0.26, ends='quota-in', spike=True,
-         salvage=dict(quota=5, crates=5, carrySpeedTimes=0.8, throwMetres=5),
+contract(9, 'salvage', 'w09_the_larder', 'Inventory', 75, K=0.26, ends='quota-in', spike=True,
+         salvage=dict(quota=8, crates=5, carrySpeedTimes=0.8, throwMetres=5),
          hints=["A COCOON MAY HOLD SCRAP. OR TEETH."], waves=[
     W('Wave 1', [B('trickle', 10, 16, {SK: 1}), B('build', 24, 75, dict(full)), B('peak', 12, 60, dict(full))]),
     W('Wave 2', [B('ambush', 6, 35, {SK: 1}, **{'from': ['right']}), B('build', 26, 100, dict(full)), B('peak', 14, 85, dict(full), exactly={RG: 1})], 'heavy_ammo'),

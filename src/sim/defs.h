@@ -285,6 +285,19 @@ struct ContractDef {
     i32 relightTicks, safeRadius;  // BLACKOUT: a lamp's relight, a lit lamp's safe circle (the arena's sites.lamps)
     u8 generated;              // PLACEHOLDER: made by the generator, not the planner's row
     int scaleIndex;            // the index the difficulty curve reads (the index itself for the planner's rows)
+    // the missions' own numbers (GAME_DESIGN 7; the rows' `haul`, `salvage`, `nest`): HAUL's hauler (its speed, the hero it
+    // needs within haulNear, its stops and how long it waits at each); SALVAGE's quota, crates on the ground at once, a
+    // carrier's speed share and throw; NEST's nests (count, health, what they spawn and how often, armour off their glow,
+    // the glow's arc and turn)
+    i32 haulSpeed, haulNear, haulStopTicks;
+    int haulStops;
+    int quota, crateCount;
+    i32 carryQ8, throwDist;
+    int nestCount;
+    i32 nestHealth, nestEvery, nestArmourQ8, nestTurn;
+    u16 nestArc;
+    struct NestMix { int kind; i32 weight; } nestMix[4];
+    int nestMixCount;
 };
 
 struct HeroDef {
@@ -365,6 +378,14 @@ struct ArenaDef {
     int railCount;
     i32 laneX0[8], laneY0[8], laneX1[8], laneY1[8];  // sites.boss.lanes: where Permafrost freezes the floor (world 3)
     int laneCount;
+    i32 haulX[8], haulY[8];     // sites.haul: HAUL's rail, start to end; sites.crates: SALVAGE's crates; sites.nests: NEST's
+    int haulCount;
+    i32 crateX[8], crateY[8];
+    int crateCount;
+    i32 nestX[8], nestY[8];
+    int nestCount;
+    u8 hasRushEnd;              // sites.rush.end: RUSH's pod at the far end
+    i32 rushX, rushY;
     const u8* ground;           // 0.5 m cells from the arena's -x,-y corner: 0, or 1 + the hazard covering it (in the pack)
     int groundW, groundH;
 };
@@ -419,6 +440,7 @@ struct Content {
     int arenaCount = 0;
     // world 9's hazards name kinds the vocabulary fixes: a drop-egg is an Egg Cluster, a cocoon's teeth are Skitters (-1 none)
     int eggKind = -1, toothKind = -1;
+    int nestKind = -1;  // NEST's nests: the vocabulary's `nest` row
 };
 
 }  // namespace sq::sim

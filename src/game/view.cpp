@@ -366,7 +366,10 @@ void Game::viewEvents() {
                 if (k == PickKind::Scrap) mixer_.post(ev_[sScrap], 0, 0.6f, -1, 1.0f + 0.06f * float(g_world.multiplierStep()));
                 else if (k == PickKind::Ammo) sound(ev_[sHeavyAmmo], at, 1);
                 else if (k == PickKind::Crate) sound(ev_[sCrate], at, 1);
-                else sound(ev_[sUiConfirm], at, 0.8f);
+                else if (k == PickKind::Salvage) {  // SALVAGE: picked up (flags 0), or handed in at the pod (flags 1: cash, a ring)
+                    sound(ev_[e.flags == 1 ? sUiCash : sCrate], at, 1);
+                    if (e.flags == 1) fx_.ring(simPos(e.x, e.y, 0.1f), 4.0f, {0.35f, 1.0f, 0.5f}, 0.4f);
+                } else sound(ev_[sUiConfirm], at, 0.8f);
                 break;
             }
             case Ev::Powerup: {
@@ -530,7 +533,11 @@ void Game::viewEvents() {
                 }
                 break;
             }
-            case Ev::Mark:  // world 10: an Auditor's line found a hero (flags 2): a red flash on them
+            case Ev::Mark:  // world 10: an Auditor's line found a hero (flags 2): a red flash on them; HAUL: the hauler stops (3)
+                if (e.flags == 3) {
+                    fx_.ring(simPos(e.x, e.y, 0.1f), 6.0f, {1.0f, 0.82f, 0.25f}, 0.5f);
+                    sound(ev_[sTeleCharge], at, 0.9f);
+                }
                 if (e.flags == 2) {
                     fx_.glow(at + V3{0, 0, 1.0f}, 1.4f, {1.0f, 0.2f, 0.35f}, 0.25f);
                     sound(ev_[sTeleRing], at, e.seat == localSeat_ ? 0.9f : 0.5f);
@@ -771,7 +778,8 @@ void Game::syncActors(float alpha, float dt) {
     for (int i = 0; i < kMaxPickups; ++i) {
         const Pickup& p = g_world.pickup(i);
         if (p.kind == PickKind::None || p.kind == PickKind::Scrap) continue;
-        const char* mesh = p.kind == PickKind::Health ? "health_pack" : p.kind == PickKind::Ammo ? "heavy_ammo" : p.kind == PickKind::Crate ? "crate" : "powerup";
+        const char* mesh = p.kind == PickKind::Health ? "health_pack" : p.kind == PickKind::Ammo ? "heavy_ammo"
+                         : p.kind == PickKind::Crate || p.kind == PickKind::Salvage ? "crate" : "powerup";  // (SALVAGE's crate: a crate)
         if (pickupActor[i] < 0) {
             Actor* a = scene_.add(mesh, simPos(p.x, p.y), 0);
             if (!a) continue;
@@ -780,7 +788,7 @@ void Game::syncActors(float alpha, float dt) {
             pickupActor[i] = scene_.count() - 1;
         }
         Actor& a = scene_.actor(pickupActor[i]);
-        const bool spin = p.kind != PickKind::Crate;
+        const bool spin = p.kind != PickKind::Crate && p.kind != PickKind::Salvage;
         a.pos = simPos(p.x, p.y);
         a.z = spin ? 0.25f + 0.12f * std::sin(time_ * 3.0f + float(i)) : 0;
         if (spin) a.yaw = a.aim = time_ * 1.8f + float(i);
@@ -1110,10 +1118,29 @@ void Game::hazardsFrame() {
             fx_.light(c + V3{0, 0, 2.0f}, 2.0f, 2.0f, 9.0f, col, 0);
         }
     }
+    if (g_world.contract().type == Mission::Salvage) {  // SALVAGE: the pod's ring, where crates go (green while one is carried);
+        bool carried = false;                            // a carrier's own ring and glow
+        for (int s = 0; s < players_; ++s) {
+            const Player& pl = g_world.player(s);
+            if (pl.state != PState::Standing || !pl.carrying) continue;
+            carried = true;
+            fx_.decal("ring", 0, simPos(pl.x, pl.y, 0.06f), 2.2f, time_ * 2.0f, V3{1.0f, 0.82f, 0.25f} * 2.2f, 0.7f, true);
+            fx_.glow(simPos(pl.x, pl.y, 1.9f), 0.9f, {1.0f, 0.82f, 0.3f}, 0.05f);
+        }
+        const V3 pod = simPos(ar.podX, ar.podY, 0.06f), col = carried ? V3{0.35f, 1.0f, 0.5f} : V3{1.0f, 0.82f, 0.25f};
+        fx_.decal("ring", 0, pod, 8.0f, -time_ * 0.5f, col * (carried ? 2.6f : 1.4f), 0.7f, true);
+        if (carried) fx_.standing("pillar", pod, 1.2f, 10.0f, col * 0.6f, 0.4f);
+    }
     for (int i = 0; i < kMaxEnemies; ++i) {
         const Enemy& en = g_world.enemy(i);
         if (en.state == EState::Dead || en.mark != 1) continue;
         const V3 c = simPos(en.x, en.y, 0.06f);
+        if (en.kind == g_content.nestKind && g_world.contract().type == Mission::Nest) {  // NEST: its glowing side, the one to shoot
+            const float a = angleRad(en.yaw);
+            const V3 side = simPos(en.x, en.y, 0.9f) + V3{std::cos(a), std::sin(a), 0} * (float(en.radius) / kOne + 0.3f);
+            fx_.light(side, 2.0f, 0.9f, 5.0f, {1.0f, 0.55f, 0.2f}, 0);
+            if (rng_.f01() < 0.4f) fx_.glow(side, 0.8f, {1.0f, 0.6f, 0.25f}, 0.12f);
+        }
         fx_.decal("ring", 0, c, float(en.radius) / kOne * 2.0f + 1.6f, time_ * 1.5f, V3{1.0f, 0.82f, 0.25f} * 2.4f, 0.75f, true);
         fx_.standing("pillar", c, 0.5f, 6.0f, V3{1.0f, 0.82f, 0.25f} * 0.6f, 0.35f);
     }

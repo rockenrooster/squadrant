@@ -291,6 +291,7 @@ int CoopSession::encodeSnapshot(const World& wc, int clientSeat, u8* out, int ca
     o.u8v(u8((site ? 1 : 0) | (w.podDown() ? 2 : 0)));
     o.i16v(pos(sx)), o.i16v(pos(sy));
     o.u32v(w.hazardMask());
+    o.i16v(pos(w.beaconX())), o.i16v(pos(w.beaconY()));  // (HAUL's hauler moves)
     // the heroes
     const Player* ps = WorldAccess::players(w);
     o.u8v(u8(w.players()));
@@ -302,7 +303,7 @@ int CoopSession::encodeSnapshot(const World& wc, int clientSeat, u8* out, int ca
         o.u8v(u8(p.dashCharges)), o.u8v(u8(p.dashTicks)), o.u8v(u8(minv(p.vent, 255))), o.u8v(u8(minv(p.hurtFlash, 255)));
         o.u8v(u8(minv(p.frost, 255))), o.u8v(u8(minv(p.frozen, 255)));
         o.u8v(u8(minv(p.held, 255))), o.u8v(u8(p.heldBy + 1)), o.u8v(u8(minv(p.stagger, 255)));  // world 8's vine and baton
-        o.u8v(u8(minv(p.marked / 4, 255))), o.u8v(p.gripped);  // world 10: an Auditor's mark, an HR Mech's claw
+        o.u8v(u8(minv(p.marked / 4, 255))), o.u8v(p.gripped), o.u8v(p.carrying);  // world 10: a mark, a claw; SALVAGE's crate
         for (const WeaponState& ws : p.slots) o.u8v(u8(ws.def + 1)), o.u16v(u16(ws.ammo)), o.u16v(u16(ws.heat >> 1)), o.u8v(u8(ws.firing)), o.u16v(u16(ws.spin));
         o.u16v(u16(p.gadgetCd)), o.i32v(p.overtime), o.u16v(u16(p.otTicks)), o.u16v(p.otAim), o.i16v(pos(p.otX)), o.i16v(pos(p.otY));
         o.i32v(p.bubble), o.i32v(p.scrap), o.u16v(u16(p.kills)), o.u8v(u8(p.claims)), o.u16v(u16(p.claimTimer)), o.u16v(u16(p.reviveProgress));
@@ -424,10 +425,12 @@ bool CoopSession::applySnapshot(const u8* d, u32 n, World& w) {
     const u32 siteFlags = r.u8v();
     const i32 sx = unpos(r.i16v()), sy = unpos(r.i16v());
     const u32 hazards = r.u32v();
+    const i32 bx = unpos(r.i16v()), by = unpos(r.i16v());
     if (!r.ok || h.phase > u8(sim::Phase::Failed)) return false;
     w.netHeader(h.tick, h.phase, h.wave, h.mult, h.sweeps, h.fight, h.drop, qt, qs, ax, ay, obj, marks, (siteFlags & 1) != 0,
                 (siteFlags & 2) != 0, sx, sy);
     w.netHazards(hazards);
+    w.netBeacon(bx, by);
     // the heroes
     Player* ps = WorldAccess::players(w);
     const u32 np = r.u8v();
@@ -448,7 +451,7 @@ bool CoopSession::applySnapshot(const u8* d, u32 n, World& w) {
         p.dashCharges = i32(r.u8v()), p.dashTicks = i32(r.u8v()), p.vent = i32(r.u8v()), p.hurtFlash = i32(r.u8v());
         p.frost = i32(r.u8v()), p.frozen = i32(r.u8v());
         p.held = i32(r.u8v()), p.heldBy = int(r.u8v()) - 1, p.stagger = i32(r.u8v());
-        p.marked = i32(r.u8v()) * 4, p.gripped = r.u8v() ? 1 : 0;
+        p.marked = i32(r.u8v()) * 4, p.gripped = r.u8v() ? 1 : 0, p.carrying = r.u8v() ? 1 : 0;
         for (WeaponState& ws : p.slots) {
             const int def = int(r.u8v()) - 1;
             ws.def = def < w.content().weaponCount ? def : -1;

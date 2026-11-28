@@ -180,6 +180,9 @@ void Game::drawHud() {
                 else std::snprintf(obj, sizeof obj, "POD IN %d:%02d", left / 60, left % 60);
                 break;
             case Mission::Hunt: std::snprintf(obj, sizeof obj, "MARKS LEFT %d", g_world.marksLeft()); break;
+            case Mission::Nest: std::snprintf(obj, sizeof obj, "NESTS LEFT %d", g_world.marksLeft()); break;
+            case Mission::Haul: std::snprintf(obj, sizeof obj, "HAULER %d%%", int(q * 100 / 256)); break;
+            case Mission::Salvage: std::snprintf(obj, sizeof obj, "SALVAGE %d/%d", int((q * kc.quota + 128) / 256), kc.quota); break;
             case Mission::Payday: std::snprintf(obj, sizeof obj, "PAYDAY %d:%02d", left / 60, left % 60); break;
             default: break;
         }
@@ -290,7 +293,8 @@ void Game::drawHud() {
         const char* h = textf("contracts.%d.firstTime.hints.%d", contract_, hint);
         // under the Sweep ring and any boss bar (it ran over the ring)
         const Mission mt = g_world.contract().type;  // (under the mission's line, when it has one)
-        const bool objLine = mt == Mission::Hold || mt == Mission::LastCall || mt == Mission::Hunt || mt == Mission::Payday;
+        const bool objLine = mt == Mission::Hold || mt == Mission::LastCall || mt == Mission::Hunt || mt == Mission::Payday || mt == Mission::Nest ||
+                             mt == Mission::Haul || mt == Mission::Salvage;
         const float hy = L.top() + L.px(44) + L.px(30) + L.px(g_world.bossHealthShare() >= 0 ? 66 : 26) + (objLine ? L.px(22) : 0.0f);
         if (h && g_world.contractTicks() < 60 * 24) ui_.text(h, float(L.w) * 0.5f, hy, 16, kWhite);
     }
