@@ -91,6 +91,7 @@ that side's stick, the left side moves, the right aims.
 | Pack A5, world 2: its ground set, gobo and arenas; its actors and props; their sheets | `python -I -B tools\art\make_w02.py [--no-ground] [--only w02_salt_pan]`; `blender ... -P tools\art\make_actors_w02.py [-- --only scrapback,props]`; `preview.py -- --out x.png --sheet a5_fauna\|a5_boss\|a5_props` |
 | Pack A6, world 3, the same | `python -I -B tools\art\make_w03.py [--no-ground] [--only w03_frozen_lake]`; `blender ... -P tools\art\make_actors_w03.py [-- --only rimeling,props]`; `preview.py -- --out x.png --sheet a6_fauna\|a6_boss\|a6_props` |
 | Pack A7, world 4, the same | `python -I -B tools\art\make_w04.py [--no-ground] [--only w04_mirror_pool]`; `blender ... -P tools\art\make_actors_w04.py [-- --only sporeling,props]`; `preview.py -- --out x.png --sheet a7_fauna\|a7_boss\|a7_props` |
+| Pack A8, world 5, the same | `python -I -B tools\art\make_w05.py [--no-ground] [--only w05_helipad]`; `blender ... -P tools\art\make_actors_w05.py [-- --only deckcrab,props]`; `preview.py -- --out x.png --sheet a8_fauna\|a8_boss\|a8_props` |
 | A sheet of every actor read back from its exported files | `blender -b --factory-startup -t 4 -P tools\art\preview.py -- --out captures\a1_actors.png --sheet actors` |
 | The stencil font (`design\vector_font.txt`) and the screen concepts | `python -I -B tools\art\make_font.py`, `make_screens.py` |
 | Rebuild pack S1's sounds | `python -I -B tools\audio\make_sfx.py` |

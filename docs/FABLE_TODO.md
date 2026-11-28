@@ -1,7 +1,7 @@
 # SQUADRANT — the planner's (Fable's) work: what is done, what the coder is asked for, what comes later
 
-State on 2026-11-27, after pack A7 (world 4, The Underglow). Packs A3 to A6 are wired in and committed; A7 is in the
-tree, not committed. Worlds 5 to 10 still stand on world 1's art.
+State on 2026-11-27, after pack A8 (world 5, Tidebreak Rig). Packs A3 to A7 are committed; A8 is in the tree, not
+committed. Worlds 6 to 10 still stand on world 1's art.
 
 ## Done
 
@@ -16,9 +16,14 @@ tree, not committed. Worlds 5 to 10 still stand on world 1's art.
 | Pack A5: world 2 complete | ground set, six arenas, 18 props, the Scrapshells, The Repo Man, The Hoarder, rows, contracts 2.1 to 2.12 | `captures/fable/a5_*.png`, `eng2_*.png` looked at; the bake below |
 | **Pack A6: world 3 complete** | `../assets/tex/w03_*` (ground set, 2.0 MB; a plain white gobo), `../assets/arena/w03_*` (six arenas), 18 props `mesh/w03_*`, the five Rimefolk, `nanny_frost`, `permafrost` (`mesh/` and `anim/`), `design/enemies.json` (+7 rows), `design/bosses.json` (+2), `design/contracts.json` (3.1 to 3.12). 3.39 MB in all | `sq_check.py` on all 120 mesh and clip files: no bad file. `content.py --check` passes (196 entries, 19.78 MB). Every PNG and JSON of the pack was opened again after the PC's crashes. Looked at: `captures/fable/a6_ground.png`, `a6_arenas_sheet.png`, `a6_fauna.png`, `a6_boss.png`, `a6_props.png` (Blender, from the exported files) and `eng3_*.png` (the game on a pack of these files: all six arenas, Nanny Frost, Permafrost). The bake below |
 | **Pack A7: world 4 complete** | `../assets/tex/w04_*` (ground set, a plain white gobo), `../assets/arena/w04_*` (six arenas), 15 props `mesh/w04_*`, the five Mycelids, `old_shambles`, `cap_node`, `mother_cap` (`mesh/` and `anim/`), `design/enemies.json` (+8 rows), `design/bosses.json` (+2), `design/contracts.json` (4.1 to 4.12). 52 files, 3.07 MB | `sq_check.py` on the 31 mesh and clip files: no bad file. `content.py --check` passes. Looked at: `captures/fable/a7_arenas_sheet.png`, `a7_fauna.png`, `a7_boss.png`, `a7_props.png` (Blender, from the exported files) and nine `eng4_*.png` (the game on a pack of these files: all six arenas, 4.9's light, Old Shambles, The Mother Cap). The bake below |
+| **Pack A8: world 5 complete** | `../assets/tex/w05_*` (ground set, a plain white gobo), `../assets/arena/w05_*` (six arenas), 21 props `mesh/w05_*`, the five Tidefolk, `harbourmaster`, `undertow`, `undertow_arm` (`mesh/` and `anim/`), `design/enemies.json` (+8 rows), `design/bosses.json` (+2), `design/contracts.json` (5.1 to 5.12). 58 files, 3.78 MB | `sq_check.py` on the 37 mesh and clip files: no bad file. `content.py --check` passes (336 entries, 27.49 MB, with the coder's uncommitted `content.py`). Looked at: `captures/fable/a8_ground.png`, `a8_arenas_sheet.png`, `a8_fauna.png`, `a8_boss.png`, `a8_props.png` (Blender, from the exported files; the ground, arena and props sheets were looked at before the last recolour and rebuilt after it) and `eng5_*.png` (the game, build ee93618, on a pack of these files: all six arenas, The Harbourmaster, Undertow; all eight looked at, three of them, the Main Deck, Storm Deck and Gangways, after the recolour). The bake below |
 
 World 3's and world 4's concept pictures are `concept/world_03_coldharbor.png` and `world_04_underglow.png`, made
-with the plan.
+with the plan. World 5 has none: it was built from `CONTENT` 1 and 3.5 and `ART_DIRECTION` 2 and 3.
+
+**Changed outside world 5 in the A8 run:** `make_arenas.py` (world 5's pocket filler, `w05_crate`), `preview.py` (the
+three `a8_*` sheets, their glow and ground colours). New: `tools/art/make_w05.py`, `make_actors_w05.py`,
+`captures/fable/w05_rows.py` (it writes the enemy and boss rows too, a line a row).
 
 Generators: `tools/art/make_actors.py`, `make_arenas.py` (also the library: `fbm`, `save_material`, `Arena`),
 `make_ui.py`, `make_w02.py`, `make_actors_w02.py`, `make_w03.py`, `make_actors_w03.py`, `make_w04.py`,
@@ -80,6 +85,25 @@ Generators: `tools/art/make_actors.py`, `make_arenas.py` (also the library: `fbm
 | 4.11 | Supervisor | Mirror Pool | Legacy Systems (Old Shambles: Giant, Regenerating) |
 | 4.12 | Boss | Spore Cathedral | Growth Mindset (The Mother Cap) |
 
+| # | Type | Arena | Name |
+|---|---|---|---|
+| 5.1 | HOLD | Main Deck | All Hands |
+| 5.2 | SWEEP | Pump Hall | Pipeline Review |
+| 5.3 | SALVAGE | Crane Deck | Lost at Sea, Found on Site |
+| 5.4 | RUSH | The Gangways | Bridging Finance |
+| 5.5 | HUNT (spike) | Helipad | Headhunting |
+| 5.6 | PAYDAY | Storm Deck | Liquid Assets |
+| 5.7 | HAUL | Main Deck | Freight Forward |
+| 5.8 | NEST | Pump Hall | Pest Control, Phase Five |
+| 5.9 | LAST CALL (spike) | The Gangways | Abandon Ship (Pending Approval) |
+| 5.10 | HOLD | Crane Deck | Heavy Lifting |
+| 5.11 | Supervisor | Helipad | Harbour Dues (The Harbourmaster: Giant, Armoured) |
+| 5.12 | Boss | Storm Deck | Deep Pockets (Undertow) |
+
+World 5 brings its kinds in over 5.1 to 5.5 (Deckcrab, Arc Eel, Inker, Gullwing, Barnacle), with Skitters as the
+small change (the Tidefolk cost 2 to 4 each) and a few Sporelings and Bursters. No Barnacle is in a contract that
+ends when every enemy is dead (it never comes to the bot).
+
 Worlds 1 and 2's tables are in `design/contracts.json` (and in this file's history). Each arena is used twice, never
 for the same type; the second use has a `light`. World 3 brings its kinds in over 3.1 to 3.4 (Rimeling and Sledder,
 Shardback, Ventworm, Frostmother) and mixes in Skitters, Bursters, Dustdevils, a Scrapback and a Maul.
@@ -123,6 +147,27 @@ themselves were made before the par was changed). The pars of the types that run
 World 4 is 117 of 120. 4.8's ratio is for its new par (165; the run, 133.8 s, was made at par 235). 4.11's two lost
 seeds both die at 49 s. Whether 4.12's wins come through her nodes and stun or by shooting through the closed cap I did not check.
 
+**World 5** (`bake_w05.txt`, 10 seeds, the careful bot, build ee93618; no bleed-out). The arenas were rebuilt after
+it with stronger lights and drier ground only: every prop, blocker, spawner and hazard is where it was.
+
+| Contract | Finished | Time / par | Contract | Finished | Time / par |
+|---|---|---|---|---|---|
+| 5.1 HO | 10 | 0.83 | 5.7 HA (as HOLD) | 10 | 0.81 |
+| 5.2 SW | 10 | 0.93 | 5.8 NE (as HUNT) | 9 | 0.51 |
+| 5.3 SA (as HOLD) | 10 | 0.83 | 5.9 LC | 9 | 0.96 |
+| 5.4 RU (as LAST CALL) | 10 | 0.96 | 5.10 HO | 10 | 0.83 |
+| 5.5 HU | 10 | 0.85 | 5.11 SV | 9 | 0.88 |
+| 5.6 PD | 10 | 0.96 | 5.12 BO | 10 | 0.84 |
+
+World 5 is 117 of 120. Budgets are 0.36 of world 1's shapes (5.2 0.31, 5.4 0.28, 5.8 0.32, 5.12 0.28, 5.11 0.18).
+5.2 takes 264 s (par 285) on the same beats that take 211 s in 4.2: I did not find out why. **What the bake does not
+tell:** it ran on a build that, as far as I know (I did not read the simulation), has no code for this world's verbs: a
+Deckcrab that never blocks, an eel's line that never burns, a Gullwing that can always be shot, and no wave,
+lightning or edge (every run reported 0 hazard events on 5.11). When they
+are wired the numbers above will be too kind and the budgets will want cutting. The Harbourmaster's row is weaker
+than `CONTENT` wants for that reason turned round: with a bite as well as its charge and the Giant's slam the bot
+lost 6 of 10 on the small pad, so the row has the charge alone (health 420, charge 14).
+
 World 3's budgets are 0.45 to 0.60 of the same shapes in world 1. A Sledder's row has speed 3.0 and a `charge` of
 speed 12 (`CONTENT` 3.3's 12 is the slide); the other rows have `CONTENT`'s numbers.
 
@@ -130,6 +175,49 @@ speed 12 (`CONTENT` 3.3's 12 is the slide); the other rows have `CONTENT`'s numb
 
 Nothing here was changed in `src/`, `shaders/`, `scripts/`, `tools/content.py`, `android/` build files or `web/*.js`.
 
+00. **World 5 (pack A8).** The rows load and the twelve contracts play on build ee93618. What the rows ask for:
+   - **Splat names for world 5:** red `rust` (the rusted grating), green `paint` (new: white paint), blue `water`
+     (the sea). No hazard of world 5 uses a `where` on the splat today.
+   - **Hazards with no code** (each arena's `hazards`): `edge` (outside the bounds: 30 damage, the hero put back at
+     the edge; every arena but the Pump Hall); `lightning` (x, y of a mast, `radius` 3.5, `everySeconds` 24,
+     `warnSeconds` 1.2, `damage` 25: a white disc, then a frame lit by `look.json` `worlds.5.sun.lightningStrength`);
+     `wave-lane` (x, `w`, `d`, `everySeconds` 15, `warnSeconds` 2, `lastsSeconds` 1.6, `damage` 15, `pushMetres` 6,
+     `direction` [0, 1], `phaseSeconds`: everything in the lane, hero or enemy, is pushed up it). `vent` and
+     `crusher` are yours already; both now carry `phaseSeconds` (when in its cycle each fires) and the Crane Deck's
+     crushers a `mesh` (`w05_load`, to drop from 9 m in the last 0.4 s of the warning and lift again).
+   - **The Gangways' two gaps** are "low" blockers (sea): shots and flyers cross, feet do not.
+   - `deckcrab`: move `flank` (`sideDegrees` 70); `defence.verb` "parry" (`whenAimedAt`, `aimConeDegrees` 12,
+     `holdSeconds` 1, `damageTimes` 0.1 from the hero aiming, clips `windup` then `special`), `then` a `charge` of
+     5 m at 11.
+   - `arc_eel`: `pack` 2, `flank` with `apartMetres` 8; `tether` `to` "arc_eel" (40 a second across the line, a
+     dash crosses unhurt); `onPartnerDeath` (Frenzied, a bite of 10, clip `special`).
+   - `inker`: its `lob`'s `flightSeconds` 1.6, `pool` with `traction` 0.4 and no damage (a slick for 5 s),
+     `screenInk` (`share` 0.33, `seconds` 3: ink over a third of the hit player's screen, an interface effect).
+   - `gullwing`: move `dive` (`awaySeconds` 4 off the screen, a white `line` telegraph 30 m long, `diveSeconds`
+     1.5, `shotOnlyInDive`); its `lob` drops `count` 3 along that line, `gapMetres` 6. Spawner kind `sky` would
+     suit it; it arrives by `edge`.
+   - `barnacle`: `grow` (`stages` 3 over `seconds` 12, `scales`, `healthShares`); `mine` (`armedAtStage` 3,
+     `trigger` 5 m, `shards` 10 in a ring, 12 each, `range` 9).
+   - `harbourmaster` and `bosses.json` `supervisors`: its `rule` (`parrySeconds`, `parryDamageTimes`,
+     `overEdgeSeconds`, `overEdgeDamageTimes`).
+   - `undertow`, `undertow_arm` and `bosses.json`: the boss placed at `sites.boss.at` (today it arrives at an edge
+     and stays there, as The Mother Cap did); `arms` (six `undertow_arm`s at `sites.boss.arms`; one at no health
+     lies down, clip `special`, and stands again after `regrowSeconds`; `headUpAfter` 3 down at once brings the head
+     up for `headUpSeconds` 6, clip `special`, and `weakPoint.damageTimes` 2.5 on it; otherwise its `front-armour`
+     of 0.5 all round is it being under the deck, clip `idle`); `arenaRule.waves` (the lanes' `everySeconds` by
+     phase); the loops' `slam` `by` tentacles and `push` (a wave down a lane out of turn). A tentacle's slam should
+     be a line 6 x 2.5 m along its facing; the row has a disc of 3 m until a slam can be a line.
+   - Contract types as before: 5.3 SALVAGE, 5.4 RUSH (`sites.rush`: its gates are the bridges), 5.7 HAUL, 5.8 NEST.
+   - **Your placeholders, my numbers:** vents fire by `phaseSeconds` when a hazard has one, else all together;
+     magnets half a cycle apart (as you have it); thin ice cracks 1 s and holes 10 s (keep); a puff cap's fuse 0.25 s
+     (keep); the Overhang's rock: every 6 s, 1.5 s of warning, radius 1.6, 25 (keep; I will put them in the arena's
+     hazard row when I next rebuild world 1); a storm thickens fog to 2.5 times, the vignette by 0.15 and the weather's
+     density to 2 times over its first 2 s. **Hazard looks** (all flat on the ground, none bloomed above 1.0 but the
+     flash): a warning is the red of the telegraphs, a ring for a disc and an outline for a box, filling inward over
+     `warnSeconds`; a vent's burst a white column 3 m high for 0.5 s; a crusher is its mesh coming down (or a dark
+     box 2 m high where a row names none); a magnet's reach a thin cyan ring while it is on; thin ice's crack white
+     lines, its hole the splat's water; a wave a white band 2 m deep moving up the lane; lightning one white frame
+     and a scorch decal 3 s.
 0. **World 4 (pack A7).** The rows load and the twelve contracts play. I did not read the simulation, so I do not
    know which of these already run; the names are all in `content_load.cpp`'s lists. What the rows ask for:
    - **A light on each hero** (every arena's `dark` hazard, `viewMetres` 0; `CONTENT` 1: "heroes carry a cone of
@@ -205,7 +293,16 @@ Nothing here was changed in `src/`, `shaders/`, `scripts/`, `tools/content.py`, 
   lamps. `eng3_frozen_lake.png`, `eng3_pipeline.png`, `eng3_whiteout_ridge.png` and `eng3_nanny_frost.png` may be from the
   first, bluer snow and weaker lamps (the PC crashed between captures and I cannot tell), and the Pipeline's and the
   Ridge's predate their last layout change; their maps in `a6_arenas_sheet.png` are current.
-- The novice bot was not run on world 3 or world 4.
+- The novice bot was not run on world 3, 4 or 5.
+- World 5's engine pictures are dark (dark share 0.59 to 0.66, mean luminance 0.11 to 0.19, with the hero's lamp):
+  wet deck plate gives little light back, and the sea is unlit black. The numbers to turn are `make_w05.py`'s
+  `FLOOD_S` (7.0) and the floodlights' range (12 m), or `look.worlds.5.ambient.strength` (0.45).
+- The worn paint is blotchy at the play camera's distance (`eng5_helipad.png`); the Storm Deck's middle lane is
+  painted across the moon pool's grating.
+- `eng5_undertow.png` shows the boss at the arena's edge with only its crest's lamps above the deck: its head up and
+  its tentacles were judged from `a8_boss.png` alone. The Gullwing's wings are slabs (`a8_fauna.png`).
+- The Storm Deck was checked for a body of radius 2.4 from its edges, not Undertow's 3.0 (it is rooted and should be
+  placed, not walked in).
 - World 4 in the engine is dark by design and darker than intended until heroes carry a light (For the coder, 0).
   The Mirror Pool's water draws as flat black with the spore motes over it (`eng4_mirror_pool.png`): no reflection.
 - `eng4_mother_cap.png` shows only the edge of her cap (the bot stood off to one side); her whole shape was judged
@@ -221,4 +318,4 @@ Nothing here was changed in `src/`, `shaders/`, `scripts/`, `tools/content.py`, 
 | With pack A3, later | Per-hero helmets and packs; the twelve affix marks of `affixes.json` |
 | Before P4's content | 58 weapons, `traits.json`, `mods.json`, `certs.json`, `mutators.json`, 29 power-ups, 11 gadgets, 9 suits; worlds 1 to 3's shop weapon models |
 | Packs S2 to S13 | Every remaining sound; the theme and ten songs in four layers (each needs the owner's yes) |
-| Packs A8 to A13 | Worlds 5 to 10, a world at a time, as A7 (worlds 5, 6 and 9 have no sun: their arenas are lit by fixed lights alone); `worlds.json`; the concept pictures of worlds 5 to 10 |
+| Packs A9 to A13 | Worlds 6 to 10, a world at a time, as A8 (worlds 6 and 9 have no sun: their arenas are lit by fixed lights alone); `worlds.json`; the concept pictures of worlds 5 to 10 |

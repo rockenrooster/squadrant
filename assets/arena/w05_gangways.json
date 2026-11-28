@@ -1,0 +1,1524 @@
+{
+ "_schema": "TECH_SPEC 9.3: an arena. Metres; x right, y away from the camera; the origin is the middle. A blocker with \"low\" stops feet, not shots (water, a trench lip): the game does not read it yet. sites, hazards and weather are for the mission rules and are not packed yet.",
+ "name": "The Gangways",
+ "world": 5,
+ "size": [
+  84.0,
+  32.0
+ ],
+ "bounds": {
+  "kind": "ellipse",
+  "rx": 39.0,
+  "ry": 12.5
+ },
+ "splat": "w05_gangways_splat.png",
+ "ground": [
+  "w05_albedo_%d.png",
+  "w05_nrh_%d.png"
+ ],
+ "gobo": "w05_gobo.png",
+ "pod": {
+  "x": -30.0,
+  "y": 0.0,
+  "yaw": 0.0
+ },
+ "sites": {
+  "beacon": [
+   -20.0,
+   -1.5
+  ],
+  "nests": [
+   [
+    -30,
+    -6
+   ],
+   [
+    -6,
+    4
+   ],
+   [
+    8,
+    -5
+   ],
+   [
+    30,
+    0
+   ]
+  ],
+  "crates": [
+   [
+    -24,
+    2
+   ],
+   [
+    -3,
+    -5
+   ],
+   [
+    6,
+    4
+   ],
+   [
+    24,
+    -3
+   ]
+  ],
+  "haul": [
+   [
+    34,
+    0
+   ],
+   [
+    18,
+    4.6
+   ],
+   [
+    0,
+    0
+   ],
+   [
+    -18,
+    -4.6
+   ],
+   [
+    -30,
+    0
+   ]
+  ],
+  "hunt": [
+   [
+    -35,
+    3
+   ],
+   [
+    35,
+    -3
+   ],
+   [
+    0,
+    9
+   ],
+   [
+    0,
+    -9
+   ]
+  ],
+  "podReturn": [
+   [
+    -5,
+    2
+   ],
+   [
+    22,
+    0
+   ],
+   [
+    34,
+    0
+   ]
+  ],
+  "rush": {
+   "start": [
+    -30,
+    0
+   ],
+   "end": [
+    33,
+    0
+   ],
+   "gates": [
+    [
+     -12.5,
+     4.6
+    ],
+    [
+     0,
+     -2
+    ],
+    [
+     12.5,
+     -4.6
+    ]
+   ]
+  },
+  "bridges": [
+   [
+    -12.5,
+    4.6
+   ],
+   [
+    -12.5,
+    -4.6
+   ],
+   [
+    12.5,
+    4.6
+   ],
+   [
+    12.5,
+    -4.6
+   ]
+  ],
+  "masts": [
+   [
+    -27,
+    -2.5
+   ],
+   [
+    3,
+    2
+   ],
+   [
+    30,
+    8
+   ]
+  ],
+  "waveLanes": [
+   [
+    12.5,
+    6.0
+   ]
+  ]
+ },
+ "spawners": [
+  {
+   "kind": "burrow",
+   "x": -33.0,
+   "y": 4.46,
+   "quadrant": "left"
+  },
+  {
+   "kind": "burrow",
+   "x": -33.0,
+   "y": -4.46,
+   "quadrant": "left"
+  },
+  {
+   "kind": "burrow",
+   "x": -25.0,
+   "y": 7.39,
+   "quadrant": "left"
+  },
+  {
+   "kind": "burrow",
+   "x": -25.0,
+   "y": -7.39,
+   "quadrant": "left"
+  },
+  {
+   "kind": "burrow",
+   "x": -18.0,
+   "y": 8.89,
+   "quadrant": "up"
+  },
+  {
+   "kind": "burrow",
+   "x": -18.0,
+   "y": -8.89,
+   "quadrant": "down"
+  },
+  {
+   "kind": "burrow",
+   "x": -6.0,
+   "y": 10.15,
+   "quadrant": "up"
+  },
+  {
+   "kind": "burrow",
+   "x": -6.0,
+   "y": -10.15,
+   "quadrant": "down"
+  },
+  {
+   "kind": "burrow",
+   "x": 0.0,
+   "y": 10.3,
+   "quadrant": "up"
+  },
+  {
+   "kind": "burrow",
+   "x": 0.0,
+   "y": -10.3,
+   "quadrant": "down"
+  },
+  {
+   "kind": "burrow",
+   "x": 6.0,
+   "y": 10.15,
+   "quadrant": "up"
+  },
+  {
+   "kind": "burrow",
+   "x": 6.0,
+   "y": -10.15,
+   "quadrant": "down"
+  },
+  {
+   "kind": "burrow",
+   "x": 18.0,
+   "y": 8.89,
+   "quadrant": "up"
+  },
+  {
+   "kind": "burrow",
+   "x": 18.0,
+   "y": -8.89,
+   "quadrant": "down"
+  },
+  {
+   "kind": "burrow",
+   "x": 25.0,
+   "y": 7.39,
+   "quadrant": "right"
+  },
+  {
+   "kind": "burrow",
+   "x": 25.0,
+   "y": -7.39,
+   "quadrant": "right"
+  },
+  {
+   "kind": "burrow",
+   "x": 33.0,
+   "y": 4.46,
+   "quadrant": "right"
+  },
+  {
+   "kind": "burrow",
+   "x": 33.0,
+   "y": -4.46,
+   "quadrant": "right"
+  },
+  {
+   "kind": "burrow",
+   "x": -36.0,
+   "y": 1.5,
+   "quadrant": "left"
+  },
+  {
+   "kind": "burrow",
+   "x": 36.0,
+   "y": -1.5,
+   "quadrant": "right"
+  },
+  {
+   "kind": "edge",
+   "x": -40.0,
+   "y": 0.0
+  },
+  {
+   "kind": "edge",
+   "x": 40.0,
+   "y": 0.0
+  }
+ ],
+ "props": [
+  {
+   "mesh": "w05_bridge",
+   "x": -12.5,
+   "y": 4.6,
+   "yaw": 0.0,
+   "scale": 1.0
+  },
+  {
+   "mesh": "w05_bridge",
+   "x": -12.5,
+   "y": -4.6,
+   "yaw": 0.0,
+   "scale": 1.0
+  },
+  {
+   "mesh": "w05_bridge",
+   "x": 12.5,
+   "y": 4.6,
+   "yaw": 0.0,
+   "scale": 1.0
+  },
+  {
+   "mesh": "w05_bridge",
+   "x": 12.5,
+   "y": -4.6,
+   "yaw": 0.0,
+   "scale": 1.0
+  },
+  {
+   "mesh": "w05_container",
+   "x": -24.0,
+   "y": 4.0,
+   "yaw": 0.0,
+   "scale": 1.0
+  },
+  {
+   "mesh": "w05_container",
+   "x": 24.0,
+   "y": -4.0,
+   "yaw": 0.0,
+   "scale": 1.0
+  },
+  {
+   "mesh": "w05_container",
+   "x": 0.0,
+   "y": 7.0,
+   "yaw": 0.0,
+   "scale": 1.0
+  },
+  {
+   "mesh": "w05_crate",
+   "x": -21.0,
+   "y": -6.5,
+   "yaw": 6.03,
+   "scale": 1.0
+  },
+  {
+   "mesh": "w05_crate",
+   "x": -30.0,
+   "y": -6.0,
+   "yaw": 0.24,
+   "scale": 0.9
+  },
+  {
+   "mesh": "w05_crate",
+   "x": 21.0,
+   "y": 6.5,
+   "yaw": 0.15,
+   "scale": 1.0
+  },
+  {
+   "mesh": "w05_crate",
+   "x": 30.0,
+   "y": 6.0,
+   "yaw": 0.13,
+   "scale": 0.9
+  },
+  {
+   "mesh": "w05_crate",
+   "x": 4.5,
+   "y": -7.5,
+   "yaw": 6.03,
+   "scale": 1.0
+  },
+  {
+   "mesh": "w05_crate",
+   "x": -5.0,
+   "y": -1.0,
+   "yaw": 6.01,
+   "scale": 0.9
+  },
+  {
+   "mesh": "w05_crate",
+   "x": 27.0,
+   "y": 3.0,
+   "yaw": 6.07,
+   "scale": 0.8
+  },
+  {
+   "mesh": "w05_winch",
+   "x": -17.0,
+   "y": -2.0,
+   "yaw": 5.38,
+   "scale": 1.0
+  },
+  {
+   "mesh": "w05_winch",
+   "x": 17.0,
+   "y": 2.0,
+   "yaw": 4.63,
+   "scale": 1.0
+  },
+  {
+   "mesh": "w05_lamp",
+   "x": -35.0,
+   "y": -2.0,
+   "yaw": 0.06,
+   "scale": 1.0
+  },
+  {
+   "mesh": "w05_lamp",
+   "x": -20.0,
+   "y": 9.0,
+   "yaw": 5.86,
+   "scale": 1.0
+  },
+  {
+   "mesh": "w05_lamp",
+   "x": -3.0,
+   "y": -9.3,
+   "yaw": 1.26,
+   "scale": 1.0
+  },
+  {
+   "mesh": "w05_lamp",
+   "x": 4.5,
+   "y": 9.2,
+   "yaw": 4.26,
+   "scale": 1.0
+  },
+  {
+   "mesh": "w05_lamp",
+   "x": 20.0,
+   "y": -9.0,
+   "yaw": 2.72,
+   "scale": 1.0
+  },
+  {
+   "mesh": "w05_lamp",
+   "x": 35.0,
+   "y": 2.0,
+   "yaw": 3.2,
+   "scale": 1.0
+  },
+  {
+   "mesh": "w05_lamp",
+   "x": -12.5,
+   "y": 0.0,
+   "yaw": 0.0,
+   "scale": 1.0
+  },
+  {
+   "mesh": "w05_lamp",
+   "x": 12.5,
+   "y": 0.0,
+   "yaw": 3.14,
+   "scale": 1.0
+  },
+  {
+   "mesh": "w05_mast",
+   "x": -27.0,
+   "y": -2.5,
+   "yaw": 0.0,
+   "scale": 1.0
+  },
+  {
+   "mesh": "w05_mast",
+   "x": 3.0,
+   "y": 2.0,
+   "yaw": 0.0,
+   "scale": 1.0
+  },
+  {
+   "mesh": "w05_mast",
+   "x": 30.0,
+   "y": 8.0,
+   "yaw": 0.0,
+   "scale": 1.0
+  },
+  {
+   "mesh": "w05_rail",
+   "x": 39.19,
+   "y": 5.59,
+   "yaw": 2.52,
+   "scale": 1.0
+  },
+  {
+   "mesh": "w05_rail",
+   "x": 36.38,
+   "y": 7.29,
+   "yaw": 2.67,
+   "scale": 1.0
+  },
+  {
+   "mesh": "w05_rail",
+   "x": 32.86,
+   "y": 8.84,
+   "yaw": 2.78,
+   "scale": 1.0
+  },
+  {
+   "mesh": "w05_rail",
+   "x": 28.71,
+   "y": 10.22,
+   "yaw": 2.86,
+   "scale": 1.0
+  },
+  {
+   "mesh": "w05_rail",
+   "x": 23.99,
+   "y": 11.4,
+   "yaw": 2.93,
+   "scale": 1.0
+  },
+  {
+   "mesh": "w05_rail",
+   "x": 18.81,
+   "y": 12.36,
+   "yaw": 2.99,
+   "scale": 1.0
+  },
+  {
+   "mesh": "w05_rail",
+   "x": 7.45,
+   "y": 13.54,
+   "yaw": 3.09,
+   "scale": 1.0
+  },
+  {
+   "mesh": "w05_rail",
+   "x": 1.5,
+   "y": 13.74,
+   "yaw": 3.13,
+   "scale": 1.0
+  },
+  {
+   "mesh": "w05_rail",
+   "x": -4.48,
+   "y": 13.67,
+   "yaw": 3.18,
+   "scale": 1.0
+  },
+  {
+   "mesh": "w05_rail",
+   "x": -16.07,
+   "y": 12.75,
+   "yaw": 3.27,
+   "scale": 1.0
+  },
+  {
+   "mesh": "w05_rail",
+   "x": -21.45,
+   "y": 11.91,
+   "yaw": 3.32,
+   "scale": 1.0
+  },
+  {
+   "mesh": "w05_rail",
+   "x": -26.41,
+   "y": 10.84,
+   "yaw": 3.39,
+   "scale": 1.0
+  },
+  {
+   "mesh": "w05_rail",
+   "x": -30.86,
+   "y": 9.55,
+   "yaw": 3.46,
+   "scale": 1.0
+  },
+  {
+   "mesh": "w05_rail",
+   "x": -34.71,
+   "y": 8.08,
+   "yaw": 3.56,
+   "scale": 1.0
+  },
+  {
+   "mesh": "w05_rail",
+   "x": -37.88,
+   "y": 6.46,
+   "yaw": 3.68,
+   "scale": 1.0
+  },
+  {
+   "mesh": "w05_rail",
+   "x": -37.88,
+   "y": -6.46,
+   "yaw": 5.74,
+   "scale": 1.0
+  },
+  {
+   "mesh": "w05_rail",
+   "x": -34.71,
+   "y": -8.08,
+   "yaw": 5.87,
+   "scale": 1.0
+  },
+  {
+   "mesh": "w05_rail",
+   "x": -30.86,
+   "y": -9.55,
+   "yaw": 5.96,
+   "scale": 1.0
+  },
+  {
+   "mesh": "w05_rail",
+   "x": -26.41,
+   "y": -10.84,
+   "yaw": 6.04,
+   "scale": 1.0
+  },
+  {
+   "mesh": "w05_rail",
+   "x": -21.45,
+   "y": -11.91,
+   "yaw": 6.1,
+   "scale": 1.0
+  },
+  {
+   "mesh": "w05_rail",
+   "x": -16.07,
+   "y": -12.75,
+   "yaw": 6.15,
+   "scale": 1.0
+  },
+  {
+   "mesh": "w05_rail",
+   "x": -4.48,
+   "y": -13.67,
+   "yaw": 6.25,
+   "scale": 1.0
+  },
+  {
+   "mesh": "w05_rail",
+   "x": 1.5,
+   "y": -13.74,
+   "yaw": 0.01,
+   "scale": 1.0
+  },
+  {
+   "mesh": "w05_rail",
+   "x": 7.45,
+   "y": -13.54,
+   "yaw": 0.06,
+   "scale": 1.0
+  },
+  {
+   "mesh": "w05_rail",
+   "x": 18.81,
+   "y": -12.36,
+   "yaw": 0.16,
+   "scale": 1.0
+  },
+  {
+   "mesh": "w05_rail",
+   "x": 23.99,
+   "y": -11.4,
+   "yaw": 0.21,
+   "scale": 1.0
+  },
+  {
+   "mesh": "w05_rail",
+   "x": 28.71,
+   "y": -10.22,
+   "yaw": 0.28,
+   "scale": 1.0
+  },
+  {
+   "mesh": "w05_rail",
+   "x": 32.86,
+   "y": -8.84,
+   "yaw": 0.36,
+   "scale": 1.0
+  },
+  {
+   "mesh": "w05_rail",
+   "x": 36.38,
+   "y": -7.29,
+   "yaw": 0.47,
+   "scale": 1.0
+  },
+  {
+   "mesh": "w05_rail",
+   "x": 39.19,
+   "y": -5.59,
+   "yaw": 0.62,
+   "scale": 1.0
+  },
+  {
+   "mesh": "w05_barrel",
+   "x": 0.31,
+   "y": -7.52,
+   "yaw": 6.02,
+   "scale": 0.93
+  },
+  {
+   "mesh": "w05_barrel",
+   "x": -27.2,
+   "y": -6.47,
+   "yaw": 4.86,
+   "scale": 1.07
+  },
+  {
+   "mesh": "w05_barrel",
+   "x": -4.54,
+   "y": -5.95,
+   "yaw": 2.99,
+   "scale": 0.98
+  },
+  {
+   "mesh": "w05_barrel",
+   "x": 31.08,
+   "y": -5.9,
+   "yaw": 4.52,
+   "scale": 1.0
+  },
+  {
+   "mesh": "w05_barrel",
+   "x": 2.61,
+   "y": 11.09,
+   "yaw": 5.11,
+   "scale": 0.97
+  },
+  {
+   "mesh": "w05_barrel",
+   "x": -2.65,
+   "y": -7.07,
+   "yaw": 1.38,
+   "scale": 1.04
+  },
+  {
+   "mesh": "w05_barrel",
+   "x": -6.44,
+   "y": -7.82,
+   "yaw": 0.14,
+   "scale": 1.03
+  },
+  {
+   "mesh": "w05_barrel",
+   "x": -22.6,
+   "y": 7.79,
+   "yaw": 6.04,
+   "scale": 1.1
+  },
+  {
+   "mesh": "w05_barrel",
+   "x": -6.0,
+   "y": 7.52,
+   "yaw": 2.8,
+   "scale": 0.9
+  },
+  {
+   "mesh": "w05_derrick",
+   "x": -26.77,
+   "y": 14.16,
+   "yaw": 2.06,
+   "scale": 1.08
+  },
+  {
+   "mesh": "w05_derrick",
+   "x": -40.18,
+   "y": 13.26,
+   "yaw": 0.5,
+   "scale": 1.04
+  },
+  {
+   "mesh": "w05_stack",
+   "x": 33.49,
+   "y": 11.87,
+   "yaw": 2.79,
+   "scale": 1.19
+  },
+  {
+   "mesh": "w05_stack",
+   "x": -31.57,
+   "y": 14.22,
+   "yaw": 3.77,
+   "scale": 1.17
+  },
+  {
+   "mesh": "w05_buoy",
+   "x": -39.75,
+   "y": -11.4,
+   "yaw": 3.13,
+   "scale": 1.06
+  },
+  {
+   "mesh": "w05_buoy",
+   "x": -29.91,
+   "y": -11.68,
+   "yaw": 5.05,
+   "scale": 0.97
+  },
+  {
+   "mesh": "w05_buoy",
+   "x": 20.36,
+   "y": -14.87,
+   "yaw": 3.53,
+   "scale": 1.11
+  },
+  {
+   "mesh": "w05_buoy",
+   "x": 32.29,
+   "y": -12.34,
+   "yaw": 0.15,
+   "scale": 1.07
+  },
+  {
+   "mesh": "w05_buoy",
+   "x": 36.98,
+   "y": -13.61,
+   "yaw": 0.81,
+   "scale": 1.05
+  },
+  {
+   "mesh": "w05_buoy",
+   "x": 22.54,
+   "y": -14.06,
+   "yaw": 2.24,
+   "scale": 1.06
+  },
+  {
+   "mesh": "w05_buoy",
+   "x": -27.31,
+   "y": -12.45,
+   "yaw": 3.73,
+   "scale": 0.94
+  },
+  {
+   "mesh": "w05_buoy",
+   "x": -40.52,
+   "y": -9.36,
+   "yaw": 2.53,
+   "scale": 0.96
+  },
+  {
+   "mesh": "w05_hatch",
+   "x": -33.0,
+   "y": 4.46,
+   "yaw": 5.4,
+   "scale": 1.0
+  },
+  {
+   "mesh": "w05_hatch",
+   "x": -33.0,
+   "y": -4.46,
+   "yaw": 0.04,
+   "scale": 1.0
+  },
+  {
+   "mesh": "w05_hatch",
+   "x": -25.0,
+   "y": 7.39,
+   "yaw": 1.02,
+   "scale": 1.0
+  },
+  {
+   "mesh": "w05_hatch",
+   "x": -25.0,
+   "y": -7.39,
+   "yaw": 0.64,
+   "scale": 1.0
+  },
+  {
+   "mesh": "w05_hatch",
+   "x": -18.0,
+   "y": 8.89,
+   "yaw": 0.75,
+   "scale": 1.0
+  },
+  {
+   "mesh": "w05_hatch",
+   "x": -18.0,
+   "y": -8.89,
+   "yaw": 1.65,
+   "scale": 1.0
+  },
+  {
+   "mesh": "w05_hatch",
+   "x": -6.0,
+   "y": 10.15,
+   "yaw": 1.46,
+   "scale": 1.0
+  },
+  {
+   "mesh": "w05_hatch",
+   "x": -6.0,
+   "y": -10.15,
+   "yaw": 5.35,
+   "scale": 1.0
+  },
+  {
+   "mesh": "w05_hatch",
+   "x": 0.0,
+   "y": 10.3,
+   "yaw": 4.94,
+   "scale": 1.0
+  },
+  {
+   "mesh": "w05_hatch",
+   "x": 0.0,
+   "y": -10.3,
+   "yaw": 0.39,
+   "scale": 1.0
+  },
+  {
+   "mesh": "w05_hatch",
+   "x": 6.0,
+   "y": 10.15,
+   "yaw": 4.88,
+   "scale": 1.0
+  },
+  {
+   "mesh": "w05_hatch",
+   "x": 6.0,
+   "y": -10.15,
+   "yaw": 5.51,
+   "scale": 1.0
+  },
+  {
+   "mesh": "w05_hatch",
+   "x": 18.0,
+   "y": 8.89,
+   "yaw": 6.25,
+   "scale": 1.0
+  },
+  {
+   "mesh": "w05_hatch",
+   "x": 18.0,
+   "y": -8.89,
+   "yaw": 4.47,
+   "scale": 1.0
+  },
+  {
+   "mesh": "w05_hatch",
+   "x": 25.0,
+   "y": 7.39,
+   "yaw": 4.26,
+   "scale": 1.0
+  },
+  {
+   "mesh": "w05_hatch",
+   "x": 25.0,
+   "y": -7.39,
+   "yaw": 4.6,
+   "scale": 1.0
+  },
+  {
+   "mesh": "w05_hatch",
+   "x": 33.0,
+   "y": 4.46,
+   "yaw": 6.24,
+   "scale": 1.0
+  },
+  {
+   "mesh": "w05_hatch",
+   "x": 33.0,
+   "y": -4.46,
+   "yaw": 3.54,
+   "scale": 1.0
+  },
+  {
+   "mesh": "w05_hatch",
+   "x": -36.0,
+   "y": 1.5,
+   "yaw": 1.62,
+   "scale": 1.0
+  },
+  {
+   "mesh": "w05_hatch",
+   "x": 36.0,
+   "y": -1.5,
+   "yaw": 1.71,
+   "scale": 1.0
+  }
+ ],
+ "blockers": [
+  {
+   "kind": "box",
+   "x": -12.5,
+   "y": 0.0,
+   "yaw": 0.0,
+   "w": 6.0,
+   "d": 4.2,
+   "low": true
+  },
+  {
+   "kind": "box",
+   "x": -12.5,
+   "y": 12.1,
+   "yaw": 0.0,
+   "w": 6.0,
+   "d": 10.0,
+   "low": true
+  },
+  {
+   "kind": "box",
+   "x": -12.5,
+   "y": -12.1,
+   "yaw": 0.0,
+   "w": 6.0,
+   "d": 10.0,
+   "low": true
+  },
+  {
+   "kind": "box",
+   "x": 12.5,
+   "y": 0.0,
+   "yaw": 0.0,
+   "w": 6.0,
+   "d": 4.2,
+   "low": true
+  },
+  {
+   "kind": "box",
+   "x": 12.5,
+   "y": 12.1,
+   "yaw": 0.0,
+   "w": 6.0,
+   "d": 10.0,
+   "low": true
+  },
+  {
+   "kind": "box",
+   "x": 12.5,
+   "y": -12.1,
+   "yaw": 0.0,
+   "w": 6.0,
+   "d": 10.0,
+   "low": true
+  },
+  {
+   "kind": "box",
+   "x": -24,
+   "y": 4,
+   "yaw": 0.0,
+   "w": 6.2,
+   "d": 2.6
+  },
+  {
+   "kind": "box",
+   "x": 24,
+   "y": -4,
+   "yaw": 0.0,
+   "w": 6.2,
+   "d": 2.6
+  },
+  {
+   "kind": "box",
+   "x": 0,
+   "y": 7,
+   "yaw": 0.0,
+   "w": 6.2,
+   "d": 2.6
+  },
+  {
+   "kind": "box",
+   "x": -21,
+   "y": -6.5,
+   "yaw": 0.0,
+   "w": 1.8,
+   "d": 1.8
+  },
+  {
+   "kind": "box",
+   "x": -30,
+   "y": -6,
+   "yaw": 0.0,
+   "w": 1.62,
+   "d": 1.62
+  },
+  {
+   "kind": "box",
+   "x": 21,
+   "y": 6.5,
+   "yaw": 0.0,
+   "w": 1.8,
+   "d": 1.8
+  },
+  {
+   "kind": "box",
+   "x": 30,
+   "y": 6,
+   "yaw": 0.0,
+   "w": 1.62,
+   "d": 1.62
+  },
+  {
+   "kind": "box",
+   "x": 4.5,
+   "y": -7.5,
+   "yaw": 0.0,
+   "w": 1.8,
+   "d": 1.8
+  },
+  {
+   "kind": "box",
+   "x": -5,
+   "y": -1,
+   "yaw": 0.0,
+   "w": 1.62,
+   "d": 1.62
+  },
+  {
+   "kind": "box",
+   "x": 27,
+   "y": 3,
+   "yaw": 0.0,
+   "w": 1.44,
+   "d": 1.44
+  },
+  {
+   "kind": "circle",
+   "x": -17,
+   "y": -2,
+   "r": 1.1
+  },
+  {
+   "kind": "circle",
+   "x": 17,
+   "y": 2,
+   "r": 1.1
+  },
+  {
+   "kind": "circle",
+   "x": -35,
+   "y": -2,
+   "r": 0.4
+  },
+  {
+   "kind": "circle",
+   "x": -20,
+   "y": 9,
+   "r": 0.4
+  },
+  {
+   "kind": "circle",
+   "x": -3,
+   "y": -9.3,
+   "r": 0.4
+  },
+  {
+   "kind": "circle",
+   "x": 4.5,
+   "y": 9.2,
+   "r": 0.4
+  },
+  {
+   "kind": "circle",
+   "x": 20,
+   "y": -9,
+   "r": 0.4
+  },
+  {
+   "kind": "circle",
+   "x": 35,
+   "y": 2,
+   "r": 0.4
+  },
+  {
+   "kind": "circle",
+   "x": -12.5,
+   "y": 0,
+   "r": 0.4
+  },
+  {
+   "kind": "circle",
+   "x": 12.5,
+   "y": 0,
+   "r": 0.4
+  },
+  {
+   "kind": "circle",
+   "x": -27,
+   "y": -2.5,
+   "r": 0.4
+  },
+  {
+   "kind": "circle",
+   "x": 3,
+   "y": 2,
+   "r": 0.4
+  },
+  {
+   "kind": "circle",
+   "x": 30,
+   "y": 8,
+   "r": 0.4
+  },
+  {
+   "kind": "circle",
+   "x": 0.31,
+   "y": -7.52,
+   "r": 0.32
+  },
+  {
+   "kind": "circle",
+   "x": -27.2,
+   "y": -6.47,
+   "r": 0.38
+  },
+  {
+   "kind": "circle",
+   "x": -4.54,
+   "y": -5.95,
+   "r": 0.34
+  },
+  {
+   "kind": "circle",
+   "x": 31.08,
+   "y": -5.9,
+   "r": 0.35
+  },
+  {
+   "kind": "circle",
+   "x": 2.61,
+   "y": 11.09,
+   "r": 0.34
+  },
+  {
+   "kind": "circle",
+   "x": -2.65,
+   "y": -7.07,
+   "r": 0.37
+  },
+  {
+   "kind": "circle",
+   "x": -6.44,
+   "y": -7.82,
+   "r": 0.36
+  },
+  {
+   "kind": "circle",
+   "x": -22.6,
+   "y": 7.79,
+   "r": 0.38
+  },
+  {
+   "kind": "circle",
+   "x": -6.0,
+   "y": 7.52,
+   "r": 0.32
+  }
+ ],
+ "lights": [
+  {
+   "x": -35.0,
+   "y": -2.0,
+   "z": 3.0,
+   "color": "#CFE6FF",
+   "strength": 7.0,
+   "range": 12.0
+  },
+  {
+   "x": -20.0,
+   "y": 9.0,
+   "z": 3.0,
+   "color": "#CFE6FF",
+   "strength": 7.0,
+   "range": 12.0
+  },
+  {
+   "x": -3.0,
+   "y": -9.3,
+   "z": 3.0,
+   "color": "#CFE6FF",
+   "strength": 7.0,
+   "range": 12.0
+  },
+  {
+   "x": 4.5,
+   "y": 9.2,
+   "z": 3.0,
+   "color": "#CFE6FF",
+   "strength": 7.0,
+   "range": 12.0
+  },
+  {
+   "x": 20.0,
+   "y": -9.0,
+   "z": 3.0,
+   "color": "#CFE6FF",
+   "strength": 7.0,
+   "range": 12.0
+  },
+  {
+   "x": 35.0,
+   "y": 2.0,
+   "z": 3.0,
+   "color": "#CFE6FF",
+   "strength": 7.0,
+   "range": 12.0
+  },
+  {
+   "x": -12.5,
+   "y": 0.0,
+   "z": 3.0,
+   "color": "#CFE6FF",
+   "strength": 7.0,
+   "range": 12.0
+  },
+  {
+   "x": 12.5,
+   "y": 0.0,
+   "z": 3.0,
+   "color": "#CFE6FF",
+   "strength": 7.0,
+   "range": 12.0
+  },
+  {
+   "x": -27.0,
+   "y": -2.5,
+   "z": 3.0,
+   "color": "#FF3A2A",
+   "strength": 3.0,
+   "range": 5.0
+  },
+  {
+   "x": 3.0,
+   "y": 2.0,
+   "z": 3.0,
+   "color": "#FF3A2A",
+   "strength": 3.0,
+   "range": 5.0
+  },
+  {
+   "x": 30.0,
+   "y": 8.0,
+   "z": 3.0,
+   "color": "#FF3A2A",
+   "strength": 3.0,
+   "range": 5.0
+  },
+  {
+   "x": -26.77,
+   "y": 12.66,
+   "z": 4.0,
+   "color": "#FF3A2A",
+   "strength": 3.0,
+   "range": 9.0
+  },
+  {
+   "x": -40.18,
+   "y": 11.76,
+   "z": 4.0,
+   "color": "#FF3A2A",
+   "strength": 3.0,
+   "range": 9.0
+  },
+  {
+   "x": 33.49,
+   "y": 10.37,
+   "z": 4.0,
+   "color": "#FF3A2A",
+   "strength": 3.0,
+   "range": 9.0
+  },
+  {
+   "x": -31.57,
+   "y": 12.72,
+   "z": 4.0,
+   "color": "#FF3A2A",
+   "strength": 3.0,
+   "range": 9.0
+  },
+  {
+   "x": -39.75,
+   "y": -11.4,
+   "z": 1.4,
+   "color": "#FF3A2A",
+   "strength": 3.0,
+   "range": 5.0
+  },
+  {
+   "x": -29.91,
+   "y": -11.68,
+   "z": 1.4,
+   "color": "#FF3A2A",
+   "strength": 3.0,
+   "range": 5.0
+  },
+  {
+   "x": 20.36,
+   "y": -14.87,
+   "z": 1.4,
+   "color": "#3CFF9A",
+   "strength": 3.0,
+   "range": 5.0
+  },
+  {
+   "x": 32.29,
+   "y": -12.34,
+   "z": 1.4,
+   "color": "#3CFF9A",
+   "strength": 3.0,
+   "range": 5.0
+  },
+  {
+   "x": 36.98,
+   "y": -13.61,
+   "z": 1.4,
+   "color": "#3CFF9A",
+   "strength": 3.0,
+   "range": 5.0
+  },
+  {
+   "x": 22.54,
+   "y": -14.06,
+   "z": 1.4,
+   "color": "#3CFF9A",
+   "strength": 3.0,
+   "range": 5.0
+  },
+  {
+   "x": -27.31,
+   "y": -12.45,
+   "z": 1.4,
+   "color": "#FF3A2A",
+   "strength": 3.0,
+   "range": 5.0
+  },
+  {
+   "x": -40.52,
+   "y": -9.36,
+   "z": 1.4,
+   "color": "#FF3A2A",
+   "strength": 3.0,
+   "range": 5.0
+  }
+ ],
+ "hazards": [
+  {
+   "kind": "dark",
+   "name": "the night",
+   "viewMetres": 0,
+   "note": "no sun: floodlights, the lamp each hero carries, the guns and the lightning"
+  },
+  {
+   "kind": "edge",
+   "where": "outside the bounds",
+   "damage": 30,
+   "note": "an open edge: a hero shoved or dashed over it takes 30 and is put back at the edge (CONTENT 1)"
+  },
+  {
+   "kind": "wave-lane",
+   "x": 12.5,
+   "y": 0.0,
+   "w": 6.0,
+   "d": 32.0,
+   "everySeconds": 15,
+   "warnSeconds": 2.0,
+   "lastsSeconds": 1.6,
+   "damage": 15,
+   "pushMetres": 6.0,
+   "direction": [
+    0,
+    1
+   ],
+   "phaseSeconds": 0.0,
+   "note": "a wave up the lane from the near side: a push and 15 damage to everything in it (CONTENT 1)"
+  },
+  {
+   "kind": "lightning",
+   "x": -27,
+   "y": -2.5,
+   "radius": 3.5,
+   "everySeconds": 24,
+   "warnSeconds": 1.2,
+   "damage": 25,
+   "note": "lightning takes the mast (the tallest thing): a white disc round it first; look.json sun.lightningStrength lights the frame"
+  },
+  {
+   "kind": "lightning",
+   "x": 3,
+   "y": 2,
+   "radius": 3.5,
+   "everySeconds": 24,
+   "warnSeconds": 1.2,
+   "damage": 25,
+   "note": "lightning takes the mast (the tallest thing): a white disc round it first; look.json sun.lightningStrength lights the frame"
+  },
+  {
+   "kind": "lightning",
+   "x": 30,
+   "y": 8,
+   "radius": 3.5,
+   "everySeconds": 24,
+   "warnSeconds": 1.2,
+   "damage": 25,
+   "note": "lightning takes the mast (the tallest thing): a white disc round it first; look.json sun.lightningStrength lights the frame"
+  }
+ ],
+ "weather": {
+  "kind": "rain",
+  "density": 1.5,
+  "color": "#BFD4E6"
+ }
+}

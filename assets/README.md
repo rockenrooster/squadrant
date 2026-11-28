@@ -138,7 +138,38 @@ A world 4 arena's `hazards` name the dark (`dark`, `viewMetres` 0: heroes should
 `deep-water`. `sites.lamps` are six lamp posts for BLACKOUT; `sites.rush` (The Vein) has RUSH's start, end and gates;
 `sites.boss` (Spore Cathedral) has The Mother Cap's place and her four root nodes.
 
-**Every generated arena (worlds 1 to 4, not The Clearing) is now built with two proofs** (`make_arenas.py`): each
+## Pack A8 (world 5, Tidebreak Rig)
+
+58 files, 3.78 MB. `tools/art/make_w05.py` (ground set, arenas), `make_actors_w05.py` (Blender: actors, props).
+
+| Folder | Files | What |
+|---|---|---|
+| `tex/` | `w05_albedo_0..3.png`, `w05_nrh_0..3.png` | The rig's ground: 0 deck plate (tread plate in 2 m sheets, rust at the seams), 1 rusted grating, 2 worn white paint, 3 the sea |
+| | `w05_gobo.png` | Plain white: no sun, no gobo |
+| `mesh/`, `anim/` | `deckcrab` | A wide crab, 2.4 m across its legs, two claws (`claw_l`, `claw_r`), yellow lamps along the shell's lip. `idle`, `run` (sideways), `windup` (the claws come up), `special` (the claws held crossed: its block, a loop), `attack` (the lunge), `hit` |
+| | `arc_eel` | 2.6 m, a head and four segments (`s0`..`s3`), a lamp a segment, two prongs the tether leaves from (`mouth`). `idle`, `run`, `attack` (the tether held, a loop), `special` (frenzied, a loop), `hit` |
+| | `inker` | A squid on six legs, two lamp eyes, a siphon (`mouth`). `idle`, `run`, `windup` (the mantle rears), `attack`, `hit` |
+| | `gullwing` | A flyer, 3.2 m across the wings, 2.2 m up, three bombs under it. `idle` (a glide), `run`, `attack` (the dive and the climb, 1.5 s), `hit` |
+| | `barnacle` | A cone of plates, 1.6 m, three lids (`lid_f`, `lid_l`, `lid_r`) over a yellow core. `idle`, `windup` (the lids part, 0.5 s), `attack` (thrown wide: the shrapnel), `hit`. Its three sizes are the row's `grow.scales` |
+| | `harbourmaster` | The supervisor: the Deckcrab's skeleton and clips at 1.5 times, a peaked cap, a white collar, a storm lantern on a boat hook |
+| | `undertow` | The boss's head, 10 m across with its burst deck plates: bones `head`, `jaw_l`, `jaw_r`. `idle` and `run` (under the deck: only the crest's nine lamps show), `windup` (half way up), `attack` (it drops), `special` (up, the beak open on the eye: the 6 s it can be hurt in), `hit` |
+| | `undertow_arm` | A tentacle through the deck, 6 m: `t0`..`t4`, a yellow band a joint. `idle`, `run`, `windup` (reared, 1 s), `attack` (down flat along +x), `special` (beaten down, lying on the deck, a loop), `hit` |
+| `mesh/` | `w05_crate` (1.8 m), `w05_container` (6.2 x 2.6), `w05_pipe_run` (8 x 1.4), `w05_tank` (r 1.8), `w05_pump` (r 1.5), `w05_winch` (r 1.1), `w05_bollard` (r 0.45), `w05_barrel` (r 0.35) | Cover; the footprint is its blocker |
+| | `w05_lamp` (a floodlight on a post, r 0.4: each is a fixed light), `w05_mast` (a 3 m lightning mast with a red beacon, r 0.4) | Light, and what the lightning takes |
+| | `w05_hatch` (where burrow spawners are), `w05_vent` (the Pump Hall's steam vents), `w05_coil`, `w05_bridge` (a gangway's frame, 6.6 x 5), `w05_rail` (4 m of guard rail, outside the bounds) | Flat or outside the play area: no blocker |
+| | `w05_load` | The crane's load, 5.6 m square with its slings: for the Crane Deck's `crusher` to drop (no arena places it) |
+| | `w05_bulkhead` (8 m of the hall's far wall), `w05_derrick` (13 m), `w05_stack` (a flare stack, 11 m), `w05_crane` (a 12 m boom), `w05_buoy` | The far side and the sea only |
+| `arena/` | `w05_main_deck` (68 x 48 m), `w05_helipad` (60 x 48), `w05_pump_hall` (64 x 48), `w05_crane_deck` (64 x 48), `w05_gangways` (84 x 32), `w05_storm_deck` (68 x 48), each `.json` + `_splat.png` | World 5's six. 73 to 98 props, 13 to 38 blockers, 12 to 24 fixed lights (there is no sun). The splat's channels here: red rusted grating, green white paint, blue the sea, what is left deck plate; alpha wetness (0.25 in the rain, 0.55 in puddles) |
+
+A world 5 arena's `hazards` name the night (`dark`, no clock: each hero carries a lamp), the open edge (`edge`, 30
+damage and back at the edge; not the Pump Hall), a `lightning` strike on each mast (radius 3.5, every 24 s, 1.2 s of
+warning, 25; `sites.masts`), `wave-lane`s (Main Deck one, The Gangways one across the right-hand bridges, Storm Deck
+three, 5 s apart; every 15 s, 2 s of warning, 15 and a push of 6 m up the lane; `sites.waveLanes`), the Pump Hall's
+five `vent`s and the Crane Deck's three `crusher` drop zones (`sites.dropZones`, 4 s apart, mesh `w05_load`).
+`sites.rush` and `sites.bridges` (The Gangways: its two gaps are "low" blockers, sea a shot crosses); `sites.boss`
+(Storm Deck) has Undertow's head and six tentacles.
+
+**Every generated arena (worlds 1 to 5, not The Clearing) is now built with two proofs** (`make_arenas.py`): each
 spawner the simulation uses can reach the pod, and there is no pocket (ground a body can stand on with no way to the
 pod); a pocket is filled with one more blocker and a rim prop.
 
@@ -168,3 +199,4 @@ any file that misses one) and are the owner's to judge at the P2 and P6 gates.
 | `captures/fable/a5_ground.png`, `a5_arena_<name>.png`, `a5_arenas_sheet.png`, `a5_fauna.png`, `a5_boss.png`, `a5_props.png`, `eng2_<name>.png` | Pack A5 the same way: the ground set (albedo over normal), each arena's map, the actors and props from their files, the game on world 2 |
 | `captures/fable/a6_ground.png`, `a6_arena_<name>.png`, `a6_arenas_sheet.png`, `a6_fauna.png`, `a6_boss.png`, `a6_props.png`, `eng3_<name>.png` | Pack A6 the same way |
 | `captures/fable/a7_ground.png`, `a7_arena_<name>.png`, `a7_arenas_sheet.png`, `a7_fauna.png`, `a7_boss.png`, `a7_props.png`, `eng4_<name>.png` | Pack A7 the same way |
+| `captures/fable/a8_ground.png`, `a8_arena_<name>.png`, `a8_arenas_sheet.png`, `a8_fauna.png`, `a8_boss.png`, `a8_props.png`, `eng5_<name>.png` | Pack A8 the same way |
