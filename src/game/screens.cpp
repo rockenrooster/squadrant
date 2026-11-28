@@ -268,7 +268,7 @@ void Game::drawNotice() {
     ui_.panel({cx - w * 0.5f, y - h * 0.5f, w, h}, 12);
     // GAME_DESIGN 10's notice: the network use and the flashing warning
     ui_.text("This game checks for updates and finds co-op rooms on your Wi-Fi", cx, y - L.px(60), 14, kWhite);
-    ui_.text("and on the site's room server. Nothing else leaves the device.", cx, y - L.px(38), 14, kWhite);
+    ui_.text("and, in a browser, through a matchmaker. Nothing else leaves the device.", cx, y - L.px(38), 14, kWhite);
     ui_.text("Flashing lights: REDUCE FLASHING is in settings.", cx, y - L.px(4), 14, kAccent);
     if (ui_.button("OK", {cx - L.px(90), y + h * 0.5f - L.px(70), L.px(180), L.px(52)}, Ui::kPrimary)) {
         save_.noticeSeen = true;

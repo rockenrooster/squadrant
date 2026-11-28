@@ -168,6 +168,8 @@ var SQNet = (() => {
       h.failed = false;
       say('room ' + h.code + ' is open');
       peerList(h, 0);
+      // the beacon also goes out on a timer, so a host whose game loop stalls (a page in the background) stays listed
+      if (!h.pushTimer) h.pushTimer = setInterval(() => (h.closed ? clearInterval(h.pushTimer) : pushBeacon(h, true)), PUSH_MS);
     });
     pj.on('connection', (c) => serve(h, c));
     pj.on('disconnected', () => {  // (the broker's link dropped; the joiners' links stay: back on the broker for new ones)
