@@ -58,6 +58,16 @@ The page passes the game its command line: `?args=--tier%20low` (any argument of
 
 Headless Chrome on this PC runs at 32 frames a second whatever the load, so frame rates need a real phone.
 
+## On GitHub Pages
+
+The owner's word (2026-11-28): "finish the project. Apk, public GitHub, and GitHub pages webapp". `scripts\publish-pages.ps1 [-Build]` puts `build\web\site\` on the `gh-pages` branch of `rockenrooster/squadrant` (one
+commit on top, no force push): **https://rockenrooster.github.io/squadrant/**. Pages has no room server, so there `web/net.js`
+finds other pages through PeerJS's free broker (`web/peerjs.min.js`, MIT): a host takes the PeerJS name
+`squadrant-v1-room-<code>` and, while one is free, a list name `squadrant-v1-list-<0..7>`; the join screen watches every list
+name that answers (the host sends its beacon every 2 s) and lists those rooms; a joiner sends its WebRTC offer to the room's
+name and the host answers on that link. The game's datagrams then go over the pages' own channel, as with the room server.
+Eight rooms can be listed at a time; a ninth is still joined by its code. `?peer=1` uses PeerJS on any host.
+
 ## On Netlify (later, the owner's yes first)
 
 The site is `build\web\site\` with `web/netlify/` as its functions. A draft deploy is free; the project and every
