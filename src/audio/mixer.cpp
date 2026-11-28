@@ -7,13 +7,6 @@
 namespace sq::audio {
 
 namespace {
-// The make-up gain before the limiter: AUDIO_DIRECTION 2 asks about -14 LUFS integrated over a fight; the bus levels of
-// design/audio.json are relative (the Big bus at 0 dB) and the samples peak at -3 dBFS, which left a scripted fight at
-// -27 to -21 LUFS. Measured, not chosen (docs/PROGRESS.md, P6: --render-audio on three worlds).
-constexpr float kMakeupDb = 1.0f;
-}  // namespace
-
-namespace {
 float dbToGain(float db) { return std::pow(10.0f, db / 20.0f); }
 }  // namespace
 

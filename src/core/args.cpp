@@ -62,6 +62,9 @@ bool parseArgs(int argc, char** argv, Args& a) {
         } else if (!std::strcmp(k, "--render-audio")) {
             if (!need() || !copyStr(a.renderAudio, sizeof a.renderAudio, v)) return false;
             a.noAudio = true;  // the file is the only output
+        } else if (!std::strcmp(k, "--volumes")) {
+            if (!need() || std::sscanf(v, "%d,%d,%d", &a.volumes[0], &a.volumes[1], &a.volumes[2]) != 3) return false;
+            for (int& p : a.volumes) p = p < 0 ? 0 : (p > 100 ? 100 : p);
         } else if (!std::strcmp(k, "--music")) {
             if (!need() || std::sscanf(v, "%d,%d", &a.musicSong, &a.musicLayer) != 2 || a.musicSong < 0 || a.musicSong > 10 ||
                 a.musicLayer < 0 || a.musicLayer > 3)

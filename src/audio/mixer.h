@@ -12,6 +12,12 @@ namespace sq::audio {
 
 enum Bus : u8 { kOwnGun, kSquadGuns, kImpact, kFauna, kBig, kMusic, kInterface, kBusCount };
 
+// The make-up gain before the limiter: AUDIO_DIRECTION 2 asks about -14 LUFS integrated over a fight; the bus levels of
+// design/audio.json are relative (the Big bus at 0 dB) and the samples peak at -3 dBFS. Measured, not chosen
+// (docs/PROGRESS.md, P6 and the music: --render-audio on worlds 1, 3 and 9). The band's levels include it
+// (squadrant_headless --render-music, tools/audio/music_levels.py).
+inline constexpr float kMakeupDb = 1.0f;
+
 class Mixer {
 public:
     static constexpr int kMaxVoices = 32, kQueue = 256, kMaxEvents = 256;

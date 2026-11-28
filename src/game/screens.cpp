@@ -96,7 +96,9 @@ void Game::persist() {
 }
 
 void Game::applySettings() {
-    mixer_.setVolumes(float(save_.masterPct) / 100.0f, float(save_.effectsPct) / 100.0f, float(save_.musicPct) / 100.0f);
+    if (args_.volumes[0] >= 0)  // --volumes M,U,E (the measures: the music or the effects alone)
+        mixer_.setVolumes(float(args_.volumes[0]) / 100.0f, float(args_.volumes[2]) / 100.0f, float(args_.volumes[1]) / 100.0f);
+    else mixer_.setVolumes(float(save_.masterPct) / 100.0f, float(save_.effectsPct) / 100.0f, float(save_.musicPct) / 100.0f);
     args_.reduceFlashing = reduceFlashingArg_ || save_.reduceFlashing;  // (turning the setting off works too)
 }
 

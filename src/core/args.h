@@ -43,6 +43,7 @@ struct Args {
     int coopStart = 0;             // the host starts once this many are seated
     char renderAudio[160] = "";    // --render-audio x.wav: the mix into a file, frame by frame, no device (P6's measures)
     int musicSong = -1, musicLayer = -1;  // --music S,L: the band held on song S (0 the theme) and layer L (0..3) (measures)
+    int volumes[3] = {-1, -1, -1};        // --volumes M,U,E: master, music and effects in percent over the saved ones (measures)
     char contract[8] = "";
     bool tierProbe = false;        // --tier-probe: the first launch's tier probe on any platform (a test)         // --contract 4.3: the contract a --frames run plays (pictures of each world)
     int setCount = 0;

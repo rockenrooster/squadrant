@@ -18,6 +18,7 @@
 #include <memory>
 
 #include "audio/band.h"
+#include "audio/mixer.h"
 #include "content/pack.h"
 #include "core/log.h"
 #include "core/tuning.h"
@@ -53,7 +54,7 @@ int renderMusic(const char* songLayer, double seconds, const char* out) {
     band.setLayer(layer);
     static float buf[2 * 1024], send[2 * 1024];
     static i16 pcm[2 * 1024];
-    const float makeup = std::pow(10.0f, 1.0f / 20.0f);  // the mixer's (mixer.cpp kMakeupDb)
+    const float makeup = std::pow(10.0f, audio::kMakeupDb / 20.0f);  // the mixer's
     const u32 frames = u32(seconds * 48000.0);
     std::fseek(f, 44, SEEK_SET);
     for (u32 done = 0; done < frames;) {
