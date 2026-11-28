@@ -559,6 +559,8 @@ def build():
             continue
         meshes[fn[:-4]] = m
         entries.append(('mesh/' + fn[:-4], open(p, 'rb').read()))
+    if len(meshes) > 384:  # src/game/game.h and scene.h kMaxMeshes: the game loads that many (by name) and leaves out the rest
+        problem('assets/mesh', '%d meshes, more than the game loads (384)' % len(meshes))
     adir = os.path.join(ROOT, 'assets', 'anim')
     for fn in sorted(os.listdir(adir)):
         if not fn.endswith('.sqa'):

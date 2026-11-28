@@ -135,7 +135,7 @@ private:
     Target shadow_, field_;
     int shadowSize_ = 0;
     bool fieldDirty_ = true;
-    static constexpr int kMaxMeshes = 256;  // every mesh of the pack (95 with worlds 1 and 2; ten worlds to come)
+    static constexpr int kMaxMeshes = 384;  // every mesh of the pack (284 with all ten worlds; game.h and scene.h load as many)
     GpuMesh meshes_[kMaxMeshes];
     int meshCount_ = 0;
     GLuint vboStatic_ = 0, vboSkin_ = 0;

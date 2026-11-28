@@ -287,8 +287,28 @@ void Game::viewEvents() {
             }
             case Ev::Attack: {
                 const EnemyView& v = g_evw[e.kind];
-                sound(v.attack, at, 1);
                 const Atk verb = Atk(e.flags);
+                if (verb == Atk::Grab && e.value == 2) {  // world 10: an HR Mech throws whoever it held: they land in a cloud of dust
+                    const V3 land = simPos(e.x2, e.y2, 0.2f);
+                    fx_.smoke(land, 0.9f, 0.7f, {0, 0, 0.6f});
+                    fx_.ring(simPos(e.x2, e.y2, 0.08f), 2.0f, {1.0f, 0.85f, 0.6f}, 0.3f);
+                    sound(ev_[sPodSlam], land, 0.6f);
+                    shake(0.2f, land);
+                    break;
+                }
+                if (verb == Atk::Grab && e.value == 1) {  // ... or lets go of them, shot off
+                    fx_.sparks(simPos(e.x2, e.y2, 1.2f), 14, {1.0f, 0.85f, 0.5f}, 6.0f);
+                    sound(ev_[sHitMetal], at, 0.8f);
+                    break;
+                }
+                if (verb == Atk::Shield) {  // a shield broken (a Riotbot's; world 10, Legal's dome), or a dome back (value: its radius)
+                    const float rr = e.value > 0 ? float(e.value) / kOne : 1.5f;
+                    fx_.ring(simPos(e.x, e.y, 0.1f), rr, e.value > 0 ? V3{0.55f, 0.8f, 1.0f} : V3{1.0f, 0.9f, 0.7f}, 0.35f);
+                    if (e.value == 0) fx_.sparks(at + V3{0, 0, 1.2f}, 24, {0.6f, 0.85f, 1.0f}, 7.0f);
+                    sound(ev_[e.value > 0 ? sShieldBack : sShieldBreak], at, 0.8f);
+                    break;
+                }
+                sound(v.attack, at, 1);
                 if (verb == Atk::Slam || e.flags == 1) {
                     fx_.ring(simPos(e.x, e.y, 0.1f), float(e.value) / kOne, {1, 0.7f, 0.5f}, 0.35f);
                     shake(0.15f, at);
@@ -449,7 +469,36 @@ void Game::viewEvents() {
                         sound(ev_[sPodSlam], at, 0.7f);
                         shake(0.25f, at);
                         break;
+                    case Hz::LaserGrid:  // world 10: a grid flickers (0.6 s to go), comes on, or catches a hero
+                        if (e.flags == 1) sound(ev_[sTeleCharge], at, 0.45f);
+                        if (e.flags == 0) fx_.sparks(at + V3{0, 0, 0.9f}, 10, {1.0f, 0.25f, 0.35f}, 5.0f), sound(ev_[sHitShield], at, 0.6f);
+                        break;
+                    case Hz::Turret:  // world 10: a shot from its muzzle; turned to the squad (blue); back to security (red)
+                        if (e.flags == 0) {
+                            fx_.glow(at + V3{0, 0, 1.05f}, 0.6f, {1.0f, 0.3f, 0.4f}, 0.08f);
+                            if (rng_.f01() < 0.5f) sound(ev_[sHitMetal], at, 0.35f);
+                        } else {
+                            const V3 c = e.flags == 1 ? V3{0.35f, 0.75f, 1.0f} : V3{1.0f, 0.25f, 0.35f};
+                            fx_.ring(simPos(e.x, e.y, 0.1f), 2.5f, c, 0.4f);
+                            fx_.sparks(at + V3{0, 0, 1.0f}, 12, c, 4.0f);
+                            sound(ev_[e.flags == 1 ? sShieldBack : sShieldBreak], at, 0.7f);
+                        }
+                        break;
                     case Hz::BreakableWall:  // shard cover broken: it shatters; a cocoon (world 9) splits, wet
+                        if (world_ == 10) {  // the tower's glass: out it goes (shards, a crack of air, the alarm); sealed, a white seam
+                            if (e.flags == 0) {
+                                fx_.sparks(at + V3{0, 0, 1.6f}, 40, {0.8f, 0.9f, 1.0f}, 9.0f);
+                                fx_.smoke(at + V3{0, 0, 1.2f}, r, 0.7f, {0, 0, 0.5f});
+                                fx_.light(at + V3{0, 0, 2.0f}, 3.0f, 2.0f, 12.0f, {0.8f, 0.9f, 1.0f}, 0.2f);
+                                sound(ev_[sShieldBreak], at, 1);
+                                sound(ev_[sExplMedium], at, 0.5f);
+                                shake(0.35f, at);
+                            } else if (e.flags == 2) {
+                                for (int k = 0; k < 6; ++k) fx_.glow(at + V3{rng_.range(-r, r), 0, rng_.range(0.3f, 4.0f)}, 0.9f, {0.9f, 0.95f, 1.0f}, 0.3f);
+                                sound(ev_[sShieldBack], at, 0.6f);
+                            }
+                            break;
+                        }
                         if (world_ == 8) {
                             fx_.splash(at + V3{0, 0, 1.0f}, {0.85f, 0.72f, 0.5f}, 1.6f);
                             fx_.smoke(at + V3{0, 0, 0.8f}, r + 0.6f, 0.8f, {0, 0, 0.4f});
@@ -481,8 +530,28 @@ void Game::viewEvents() {
                 }
                 break;
             }
+            case Ev::Mark:  // world 10: an Auditor's line found a hero (flags 2): a red flash on them
+                if (e.flags == 2) {
+                    fx_.glow(at + V3{0, 0, 1.0f}, 1.4f, {1.0f, 0.2f, 0.35f}, 0.25f);
+                    sound(ev_[sTeleRing], at, e.seat == localSeat_ ? 0.9f : 0.5f);
+                    if (e.seat == localSeat_) haptic(0.3f);
+                }
+                break;
+            case Ev::Blink: {  // a blink (the Phasing affix; world 10's Auditor): a flash where it was and where it is
+                const V3 a = simPos(e.x, e.y, 1.0f), b = simPos(e.x2, e.y2, 1.0f);
+                fx_.glow(a, 1.2f, {1.0f, 0.5f, 0.6f}, 0.18f);
+                fx_.glow(b, 1.6f, {1.0f, 0.7f, 0.75f}, 0.22f);
+                fx_.sparks(b, 8, {1.0f, 0.35f, 0.45f}, 4.0f);
+                sound(ev_[sDash], b, 0.5f);
+                break;
+            }
             case Ev::Beam: {  // a Lancer's beam along its locked line (PLACEHOLDER look: a white bolt and a light)
                 const V3 a = simPos(e.x, e.y, 1.2f), b = simPos(e.x2, e.y2, 1.0f);
+                if (e.flags == 1) {  // world 10: an Auditor's mark, a thin red line
+                    fx_.bolt(a, b, {1.0f, 0.2f, 0.35f});
+                    fx_.glow(b, 0.6f, {1.0f, 0.25f, 0.4f}, 0.15f);
+                    break;
+                }
                 fx_.bolt(a, b, {0.9f, 0.95f, 1.0f});
                 fx_.bolt(a, b, {0.6f, 0.85f, 1.0f});
                 fx_.light(a, 1.5f, 1.2f, 6.0f, {0.8f, 0.9f, 1.0f}, 0.12f);
@@ -769,10 +838,69 @@ void Game::hazardsFrame() {
                 fx_.decalRect("telegraph_line", c, alongY ? wide : 2.0f, alongY ? 2.0f : wide, 0, V3{1, 1, 1} * 1.2f, 0.8f, true);
                 break;
             }
+            case Hz::LaserGrid: {  // world 10: on, a curtain of red beams across its way; in its last 0.6 s off, a flicker
+                if (h.stage > g_world.bossStage()) break;
+                const i32 every = maxv(1, h.every), at = (fight + g_world.hazardOffset(i)) % every;
+                const bool warn = !on && h.warn > 0 && at >= every - h.warn;
+                const float k = on ? 1.0f : (warn && std::sin(time_ * 45.0f) > 0.0f ? 0.3f : 0.0f);
+                if (k <= 0) break;
+                const bool alongX = h.a > h.b;
+                const float len = float(alongX ? h.a : h.b) / kOne;
+                fx_.decalRect("telegraph_line", p, alongX ? len : 0.3f, alongX ? 0.3f : len, 0, V3{1.0f, 0.15f, 0.3f} * (3.5f * k), 0.9f, true);
+                for (int n = 0; n < (on ? 4 : 1); ++n) {
+                    const float t = rng_.range(-0.5f, 0.5f) * len;
+                    const float z = n % 3 == 0 ? 0.35f : (n % 3 == 1 ? 0.8f : 1.25f);
+                    fx_.glow(p + (alongX ? V3{t, 0, z} : V3{0, t, z}), 0.35f, {1.0f, 0.2f, 0.35f}, 0.06f);
+                }
+                if (on) fx_.light(p + V3{0, 0, 0.9f}, 1.0f, 0.9f, len * 0.6f + 2.0f, {1.0f, 0.2f, 0.35f}, 0);
+                break;
+            }
+            case Hz::Turret: {  // world 10: its sight on what it aims at, red (security's) or blue (turned to the squad)
+                if (h.stage > g_world.bossStage()) break;
+                const V3 col = on ? V3{0.35f, 0.75f, 1.0f} : V3{1.0f, 0.22f, 0.35f};
+                fx_.light(simPos(h.x, h.y, 1.1f), 0.7f, 1.1f, 3.0f, col, 0);
+                i64 best = sq64(h.a);
+                i32 tx = 0, ty = 0;
+                bool got = false;
+                for (int s = 0; s < players_ && !on; ++s) {
+                    const Player& pl = g_world.player(s);
+                    const i64 d2 = dist2(pl.x, pl.y, h.x, h.y);
+                    if (pl.state == PState::Standing && d2 < best) best = d2, tx = pl.x, ty = pl.y, got = true;
+                }
+                for (int j = 0; j < kMaxEnemies && on; ++j) {
+                    const Enemy& en = g_world.enemy(j);
+                    const i64 d2 = dist2(en.x, en.y, h.x, h.y);
+                    if (en.state != EState::Dead && en.state != EState::Arriving && d2 < best) best = d2, tx = en.x, ty = en.y, got = true;
+                }
+                if (!got) break;
+                const V3 a = simPos(h.x, h.y, 0.08f), b = simPos(tx, ty, 0.08f);
+                const float len = length(b - a), ang = std::atan2(b.y - a.y, b.x - a.x);
+                fx_.decalRect("telegraph_line", (a + b) * 0.5f, 0.07f, len, ang - kPi * 0.5f, col * 2.5f, 0.55f, true);
+                break;
+            }
+            case Hz::LowGravity:  // world 10: specks hang in the air over it, near the camera; its edge, a faint ring
+                if (h.stage > g_world.bossStage()) break;
+                for (int n = 0; n < 2; ++n) {
+                    const V3 q = camTarget_ + V3{rng_.range(-14.0f, 14.0f), rng_.range(-9.0f, 9.0f), 0};
+                    if (g_world.lowGravityQ8(i32(q.x * kOne), i32(q.y * kOne)) > 0)
+                        fx_.glow(q + V3{0, 0, rng_.range(0.1f, 1.8f)}, 0.12f, {0.75f, 0.85f, 1.0f}, 0.9f);
+                }
+                if (r > 0 && r < 20) fx_.decal("ring", 0, p, r * 2, time_ * 0.2f, V3{0.6f, 0.8f, 1.0f} * 0.9f, 0.25f, true);
+                break;
             case Hz::ChainExplosive:
             case Hz::BreakableWall:
             case Hz::ExplodingProp:
             case Hz::Reflector:  // (a broken crystal, shard cover or a car gone up leaves the props too)
+                if (h.kind == u8(Hz::BreakableWall) && (h.flags & 128) && on) {  // world 10: a window venting: the air streams out, the alarm
+                    const V3 hole = simPos(h.x, h.y, 1.2f);
+                    const float reach = maxv(2.5f, float(h.reach) / kOne);
+                    for (int n = 0; n < 3; ++n) {
+                        const float a = rng_.range(0.0f, 6.283f), d = rng_.range(2.0f, reach);
+                        const V3 q = hole + V3{std::cos(a) * d, std::sin(a) * d, rng_.range(-0.8f, 0.8f)};
+                        fx_.smoke(q, rng_.range(0.15f, 0.35f), 0.45f, (hole - q) * (rng_.range(6.0f, 12.0f) / d));
+                    }
+                    fx_.light(hole + V3{0, 0, 1.0f}, 1.2f + 0.8f * std::sin(time_ * 8.0f), 2.2f, 10.0f, {1.0f, 0.18f, 0.35f}, 0);
+                }
                 capsChanged |= on != (((capsSeen_ >> i) & 1) != 0);
                 break;
             case Hz::RhythmDoor:  // a sphincter's flesh is there only while it is shut
@@ -805,6 +933,10 @@ void Game::hazardsFrame() {
         if (p.held <= 0 || p.heldBy < 0 || p.heldBy >= kMaxEnemies) continue;
         const Enemy& c = g_world.enemy(p.heldBy);
         if (c.state == EState::Dead) continue;
+        if (p.gripped) {  // world 10: in an HR Mech's claw (carried there by the simulation): sparks where it grips
+            if (rng_.f01() < 0.3f) fx_.sparks(simPos(p.x, p.y, 1.0f), 3, {1.0f, 0.8f, 0.4f}, 3.0f);
+            continue;
+        }
         const V3 a = simPos(c.x, c.y, 0.9f), b = simPos(p.x, p.y, 0.6f);
         const float len = length(b - a), ang = std::atan2(b.y - a.y, b.x - a.x);
         fx_.decalRect("telegraph_line", (a + b) * 0.5f, 0.35f, len, ang - kPi * 0.5f, V3{0.25f, 0.7f, 0.2f} * 1.4f, 0.9f, false);
@@ -875,6 +1007,34 @@ void Game::hazardsFrame() {
         const float len = length(b - a), ang = std::atan2(b.y - a.y, b.x - a.x);
         fx_.decalRect("telegraph_line", mid, 0.5f, len, ang - kPi * 0.5f, V3{1.0f, 0.45f, 0.1f} * 3.0f, 0.7f, true);
         if (rng_.f01() < 0.3f) fx_.glow(a + (b - a) * rng_.f01(), 0.6f, {1.0f, 0.5f, 0.15f}, 0.25f);
+    }
+    // world 10: Legal's dome (a pale ring at its edge, a glow over it, glints on its skin); a director's pod while it is open
+    // (a gold ring and light: shoot it now); a marked hero (a red ring, turning)
+    for (int i = 0; i < kMaxEnemies; ++i) {
+        const Enemy& en = g_world.enemy(i);
+        if (en.state == EState::Dead || en.state == EState::Arriving) continue;
+        const EnemyDef& d = g_content.enemies[en.kind];
+        if (d.domeRadius > 0 && en.dome > 0) {
+            const V3 c = simPos(en.x, en.y, 0.05f);
+            const float rr = float(d.domeRadius) / kOne;
+            fx_.decal("ring", 0, c, rr * 2, time_ * 0.5f, V3{0.55f, 0.8f, 1.0f} * 1.8f, 0.5f, true);
+            fx_.decal("glow", 0, c, rr * 2.1f, 0, V3{0.4f, 0.65f, 1.0f} * 0.35f, 0.18f, true);
+            fx_.light(simPos(en.x, en.y, 2.0f), 0.8f, 2.0f, rr * 1.4f, {0.5f, 0.75f, 1.0f}, 0);
+            if (rng_.f01() < 0.35f) {
+                const float a = rng_.range(0.0f, 6.283f), up = rng_.range(0.15f, 1.2f);
+                fx_.glow(c + V3{std::cos(a) * rr * std::cos(up), std::sin(a) * rr * std::cos(up), rr * std::sin(up)}, 0.35f, {0.6f, 0.85f, 1.0f}, 0.2f);
+            }
+        }
+        if (d.litOpen && !en.guarded) {
+            fx_.light(simPos(en.x, en.y, 1.5f), 2.0f, 1.5f, 6.0f, {1.0f, 0.8f, 0.35f}, 0);
+            fx_.decal("ring", 0, simPos(en.x, en.y, 0.05f), float(en.radius) / kOne * 2.6f, time_ * 2.0f, V3{1.0f, 0.82f, 0.4f} * 2.4f, 0.65f, true);
+        }
+    }
+    for (int s = 0; s < players_; ++s) {
+        const Player& pl = g_world.player(s);
+        if (pl.state != PState::Standing || pl.marked <= 0) continue;
+        fx_.decal("ring", 0, simPos(pl.x, pl.y, 0.05f), 1.7f + 0.15f * std::sin(time_ * 10.0f), -time_ * 3.0f, V3{1.0f, 0.18f, 0.35f} * 2.6f, 0.75f, true);
+        fx_.light(simPos(pl.x, pl.y, 1.0f), 0.7f, 1.0f, 3.0f, {1.0f, 0.2f, 0.35f}, 0);
     }
     // a spent puff cap leaves the props (the cap's prop stands on the hazard's spot); a new contract brings it back
     if (capsChanged) {

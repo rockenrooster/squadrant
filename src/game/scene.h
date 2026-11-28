@@ -49,7 +49,7 @@ struct Actor {
 
 class Scene {
 public:
-    static constexpr int kMaxActors = 400, kMaxMeshes = 256;
+    static constexpr int kMaxActors = 400, kMaxMeshes = 384;  // (game.h kMaxMeshes)
     void reset() { count_ = 0; }
     void clearMeshes() { meshCount_ = count_ = 0; }
     int addMesh(const char* name, const MeshView& m, const ClipSet* clips, int gpu);

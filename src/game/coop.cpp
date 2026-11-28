@@ -302,6 +302,7 @@ int CoopSession::encodeSnapshot(const World& wc, int clientSeat, u8* out, int ca
         o.u8v(u8(p.dashCharges)), o.u8v(u8(p.dashTicks)), o.u8v(u8(minv(p.vent, 255))), o.u8v(u8(minv(p.hurtFlash, 255)));
         o.u8v(u8(minv(p.frost, 255))), o.u8v(u8(minv(p.frozen, 255)));
         o.u8v(u8(minv(p.held, 255))), o.u8v(u8(p.heldBy + 1)), o.u8v(u8(minv(p.stagger, 255)));  // world 8's vine and baton
+        o.u8v(u8(minv(p.marked / 4, 255))), o.u8v(p.gripped);  // world 10: an Auditor's mark, an HR Mech's claw
         for (const WeaponState& ws : p.slots) o.u8v(u8(ws.def + 1)), o.u16v(u16(ws.ammo)), o.u16v(u16(ws.heat >> 1)), o.u8v(u8(ws.firing)), o.u16v(u16(ws.spin));
         o.u16v(u16(p.gadgetCd)), o.i32v(p.overtime), o.u16v(u16(p.otTicks)), o.u16v(p.otAim), o.i16v(pos(p.otX)), o.i16v(pos(p.otY));
         o.i32v(p.bubble), o.i32v(p.scrap), o.u16v(u16(p.kills)), o.u8v(u8(p.claims)), o.u16v(u16(p.claimTimer)), o.u16v(u16(p.reviveProgress));
@@ -327,6 +328,9 @@ int CoopSession::encodeSnapshot(const World& wc, int clientSeat, u8* out, int ca
         if (high) o.i16v(pos(e.z));
         if (info) o.i32v(e.health), o.i32v(e.maxHealth), o.u16v(e.affixes), o.u8v(u8(e.elite | (e.mark << 1)));
         if (egg) o.u8v(u8(clampv(i32(i64(e.hatchIn) * 255 / maxv(1, e.hatchTotal)), 0, 255)));
+        // world 10, by kind (the client knows it): Legal's dome (its health against the enemy's, 0 none); a pod open or shut
+        if (w.content().enemies[e.kind].domeRadius > 0) o.u8v(u8(e.dome > 0 ? clampv(i32(i64(e.dome) * 64 / maxv(1, e.maxHealth)), 1, 255) : 0));
+        if (w.content().enemies[e.kind].litOpen) o.u8v(e.guarded);
     }
     // rockets, grenades and globs in flight
     const Projectile* pr = WorldAccess::projectiles(w);
@@ -443,6 +447,7 @@ bool CoopSession::applySnapshot(const u8* d, u32 n, World& w) {
         p.dashCharges = i32(r.u8v()), p.dashTicks = i32(r.u8v()), p.vent = i32(r.u8v()), p.hurtFlash = i32(r.u8v());
         p.frost = i32(r.u8v()), p.frozen = i32(r.u8v());
         p.held = i32(r.u8v()), p.heldBy = int(r.u8v()) - 1, p.stagger = i32(r.u8v());
+        p.marked = i32(r.u8v()) * 4, p.gripped = r.u8v() ? 1 : 0;
         for (WeaponState& ws : p.slots) {
             const int def = int(r.u8v()) - 1;
             ws.def = def < w.content().weaponCount ? def : -1;
@@ -485,6 +490,8 @@ bool CoopSession::applySnapshot(const u8* d, u32 n, World& w) {
         e.parry = (flags & 64) ? 1 : 0;
         if (flags & 128) e.hatchTotal = 255, e.hatchIn = i32(r.u8v());
         else e.hatchTotal = e.hatchIn = 0;
+        if (w.content().enemies[kind].domeRadius > 0) e.dome = i32(r.u8v());  // (a share, not its health: the view draws it up or down)
+        if (w.content().enemies[kind].litOpen) e.guarded = r.u8v() ? 1 : 0;
         e.speed = w.content().enemies[kind].speed;
         listed[i] = true;
     }

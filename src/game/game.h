@@ -247,7 +247,7 @@ private:
     char weather_[16] = "";
     FxSprite sprites_[64];
     int spriteCount_ = 0;
-    static constexpr int kMaxMeshes = 256;  // was 48: the pack grew to 95 and the guns (wpn_*, last by name) fell off
+    static constexpr int kMaxMeshes = 384;  // was 48, then 256: the pack grew to 284 with world 10 and the last by name (w10_*, wpn_*) fell off
     char meshName_[kMaxMeshes][40] = {};
     MeshView mesh_[kMaxMeshes];
     ClipSet clips_[kMaxMeshes];

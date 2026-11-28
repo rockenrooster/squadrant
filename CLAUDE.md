@@ -95,6 +95,7 @@ that side's stick, the left side moves, the right aims.
 | Pack A9, world 6, the same | `python -I -B tools\art\make_w06.py [--no-ground] [--only w06_crucible]`; `blender ... -P tools\art\make_actors_w06.py [-- --only cinder,props]`; `preview.py -- --out x.png --sheet a9_fauna\|a9_boss\|a9_props` |
 | Pack A10, world 7, the same | `python -I -B tools\art\make_w07.py [--no-ground] [--only w07_...]`; `blender ... -P tools\art\make_actors_w07.py`; `preview.py -- --out x.png --sheet a10_fauna\|a10_boss\|a10_props` |
 | Packs A11 and A12, worlds 8 and 9 (Opus as planner): the rows, then the ground and arenas, then the actors | `python -I -B tools\rows\w08_rows.py` (`w09_rows.py`); `python -I -B tools\art\make_w08.py [--no-ground] [--only w08_...]` (`make_w09.py`); `blender ... -P tools\art\make_actors_w08.py` (`make_actors_w09.py`); `preview.py -- --out x.png --sheet a11_fauna\|a11_props\|a12_fauna\|a12_props` |
+| Pack A13, world 10 (Opus as planner), the same | `python -I -B tools\rows\w10_rows.py`; `python -I -B tools\art\make_w10.py [--no-ground] [--only w10_...]`; `blender ... -P tools\art\make_actors_w10.py [-- --only intern,props]` |
 | A sheet of every actor read back from its exported files | `blender -b --factory-startup -t 4 -P tools\art\preview.py -- --out captures\a1_actors.png --sheet actors` |
 | The stencil font (`design\vector_font.txt`) and the screen concepts | `python -I -B tools\art\make_font.py`, `make_screens.py` |
 | Rebuild pack S1's sounds | `python -I -B tools\audio\make_sfx.py` |

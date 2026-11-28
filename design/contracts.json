@@ -2354,7 +2354,7 @@
    "firstTime": {"guideLines": false, "hints": ["LASER GRIDS RUN ON A PATTERN. DASH THROUGH THEM, OR WAIT.", "LEGAL'S DOME STOPS EVERY SHOT FROM OUTSIDE IT. STEP IN, OR USE AN ARC."]}},
 
   {"id": "10.4", "world": 10, "number": 4, "index": 112, "type": "salvage", "arena": "w10_executive_suite", "name": "Asset Recovery",
-   "clause": "Clause 19: remains found on site become site property.", "par": 185, "sweepsForStar": 3,
+   "clause": "Clause 19: remains found on site become site property.", "par": 140, "sweepsForStar": 3,
    "mutators": [],
    "salvage": {"quota": 5, "crates": 5, "carrySpeedTimes": 0.8, "throwMetres": 5},
    "waves": [

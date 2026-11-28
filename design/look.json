@@ -88,7 +88,7 @@
    "grade": {"bloom": 0.65, "saturation": 1.12, "contrast": 1.10, "shadowTint": [1.06, 0.96, 0.96], "highlightTint": [1.04, 1.00, 0.92], "vignette": 0.38, "grain": 0.012, "aberrationPx": 0.6},
    "reverb": {"seconds": 0.8, "lowpassHz": 2800, "send": 0.24}, "casingSurface": "flesh"},
   {"id": 10, "name": "Brightacre Tower", "sun": {"color": "#BFD8FF", "strength": 0.9}, "ambient": {"color": "#C8CCD8", "strength": 0.40, "alarmColor": "#FF2E5A"}, "gobo": "w10_gobo.png", "goboStrength": 0.60,
-   "fog": {"color": "#FFFFFF", "density": 0.0}, "exposure": 0.50, "weather": "none",
+   "fog": {"color": "#FFFFFF", "density": 0.0}, "exposure": 0.4, "weather": "none",
    "fauna": {"body": "#F4F4F6", "second": "#C8A04A", "glow": "#FF2E5A"},
    "grade": {"bloom": 0.45, "saturation": 1.06, "contrast": 1.10, "shadowTint": [0.98, 1.00, 1.04], "highlightTint": [1.00, 1.00, 1.00], "vignette": 0.18, "grain": 0.006, "aberrationPx": 0.4},
    "reverb": {"seconds": 1.6, "lowpassHz": 9000, "send": 0.22}, "casingSurface": "marble"}

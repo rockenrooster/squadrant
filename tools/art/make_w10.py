@@ -58,8 +58,8 @@ def ground():
     slab = ((xx // 128).astype(np.int32) * 7 + (yy // 128).astype(np.int32) * 13) % 5
     warp = fbm(N, 1.6, 1064, lo=2)
     vein = sat(1.0 - np.abs(np.sin((xx * (0.6 + 0.1 * slab) + yy * 0.8) / N * 2 * np.pi * 3 + warp * 7.0)) * 14) * sat((mid - 0.35) * 3)
-    alb = lerp3(hexc('#E6E3DC'), hexc('#F4F2EC'), sat(0.4 + 0.3 * big + 0.06 * slab))
-    alb = mix(mix(alb, '#9A968E', vein * 0.55), '#B8B2A6', seam * 0.8)
+    alb = lerp3(hexc('#CFCBC3'), hexc('#E2DED6'), sat(0.4 + 0.3 * big + 0.06 * slab))
+    alb = mix(mix(alb, '#8A867E', vein * 0.6), '#A8A296', seam * 0.85)
     mats.append(alb)
     save_material(10, 0, alb, sat(0.5 - 0.4 * seam + 0.05 * fine), sat(0.08 + 0.05 * fine + 0.3 * seam), 0.006)
     # 1 carpet: the client's navy, a woven grain and a small gold diamond in a 0.5 m repeat
@@ -170,8 +170,9 @@ class Tower(Arena):
             x, y, w, tang, ox, oy, a = self.chord(th0 + k * (th1 - th0) / n, th0 + (k + 1) * (th1 - th0) / n)
             self.box(x, y, w + 0.1, 0.5, tang)
             self.slab(x, y, w, tang, ox, oy, 0.25)
-            self.prop('w10_window', x, y, tang, 1.0)
-            self.prop('w10_mullion', a[0], a[1], tang, 1.0)
+            s = w / 3.7                                    # one pane to the run (a broken one hides its prop), as tall as it is wide
+            self.prop('w10_window', x, y, tang, s)
+            self.prop('w10_mullion', a[0], a[1], tang, s)
             h = dict(kind='breakable-wall', x=round(x, 2), y=round(y, 2), radius=round(w / 2, 2), health=health, damage=12, lastsSeconds=vent, mesh='w10_window',
                      vents=dict(pull=pull, reach=reach),
                      note='the tower\'s glass: shot to nothing (or shot out by the Chairman\'s craft) it goes, and the room vents through the hole for '
@@ -181,16 +182,19 @@ class Tower(Arena):
                 h['stage'] = stage
             self.hazards.append(h)
         b = self.ell(th1, 1.07)
-        self.prop('w10_mullion', b[0], b[1], tang, 1.0)
+        self.prop('w10_mullion', b[0], b[1], tang, s)
 
     def walls(self, th0, th1, n, low=False):
         """n office walls (or, on the camera's side, low partitions: feet stop, shots fly over) along the wall line."""
         for k in range(n):
             x, y, w, yaw, ox, oy, a = self.chord(th0 + k * (th1 - th0) / n, th0 + (k + 1) * (th1 - th0) / n)
             self.slab(x, y, w, yaw, ox, oy, -0.25, low=low)
-            self.prop('w10_wall_low' if low else 'w10_wall', x, y, yaw, 1.0)
+            m = max(1, int(math.ceil(w / 4.0)))            # 4 m panels end to end along the run, scaled to fill it
+            for j in range(m):
+                t = ((j + 0.5) / m - 0.5) * w
+                self.prop('w10_wall_low' if low else 'w10_wall', x + math.cos(yaw) * t, y + math.sin(yaw) * t, yaw, w / (4.0 * m))
 
-    def rim10(self, glass=(0.55, 2.59), panes=6, stage=0, health=60):
+    def rim10(self, glass=(0.55, 2.59), panes=8, stage=0, health=60):
         """The usual floor, closed all round: the glass across the far side, office walls down the ends, the camera's side
         low; security comes in by the doors (doors())."""
         g0, g1 = glass
@@ -365,7 +369,7 @@ def server_floor():
     lamps = [[-10.0, 2.0], [0.0, 4.0], [10.0, 2.0], [10.0, -3.5], [0.0, -4.5], [-10.0, -3.5]]
     for lx, ly in lamps:
         A.lamp(lx, ly)
-    A.rim10(panes=5)
+    A.rim10(panes=7)
     for x, y in ((-18, 0), (18, 0), (0, 0)):
         A.light(x, y)
     A.earthlight(4)
@@ -395,7 +399,7 @@ def atrium():
         A.turret(sx * 17.0, -6.0)
         A.laser(sx * 19.5, -2.0, 0.3, 3.6, every=7.0, on=3.0, phase=(sx > 0) * 3.5)
         A.round_('w10_plant', sx * 17.5, 9.5, 0.45)
-    A.rim10(glass=(0.4, 2.74), panes=8)
+    A.rim10(glass=(0.4, 2.74), panes=10)
     for x, y in ((-12, 0), (12, 0), (0, 12), (0, -12), (-18, 9), (18, 9)):
         A.light(x, y)
     A.light(0, 0, EARTHL, 0.5, 2.6, 10.0)                                                           # the drop under the glass, lit by the earth
@@ -457,7 +461,7 @@ def boardroom():
     A.laser(0.0, 9.0, 12.0, 0.3, every=6.0, on=3.0, phase=0.0, stage=1)                             # the craft's grids: across the room, in turn
     A.laser(0.0, -9.5, 12.0, 0.3, every=6.0, on=3.0, phase=3.0, stage=1)
     A.lowgrav(0.0, 0.0, 34.0, traction=0.35, stage=3)                                               # the tower's gravity, gone
-    A.windows(0.45, 2.69, 8, stage=2)                                                               # glass all round the far side: the craft shoots it out
+    A.windows(0.45, 2.69, 10, stage=2)                                                               # glass all round the far side: the craft shoots it out
     A.walls(2.69, math.pi + 0.35, 2)
     A.walls(math.pi + 0.35, 2 * math.pi - 0.35, 5, low=True)
     A.walls(-0.35, 0.45, 2)

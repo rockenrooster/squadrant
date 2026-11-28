@@ -230,7 +230,7 @@ contract(3, 'rush', 'w10_server_floor', 'Fast Track', 172, K=0.24, ends='everyon
     W('The run', [B('siege', 30, 90, dict(corp)), B('siege', 30, 110, dict(full)), B('siege', 30, 130, dict(full), elites={LG: 1}, eliteAffixes=['armoured']),
                   B('siege', 30, 140, dict(full), elites={AU: 1}, eliteAffixes=['swift']), B('peak', 25, 130, dict(full))], 'heavy_ammo')])
 
-contract(4, 'salvage', 'w10_executive_suite', 'Asset Recovery', 185, K=0.24, ends='quota-in', salvage=dict(quota=5, crates=5, carrySpeedTimes=0.8, throwMetres=5),
+contract(4, 'salvage', 'w10_executive_suite', 'Asset Recovery', 140, K=0.24, ends='quota-in', salvage=dict(quota=5, crates=5, carrySpeedTimes=0.8, throwMetres=5),
          hints=["AN HR MECH HOLDS WHOEVER IT CATCHES. EVERYONE SHOOTS IT TO FREE THEM.", "GLASS BREAKS. A BROKEN WINDOW PULLS EVERYTHING OUT."], waves=[
     W('Wave 1', [B('trickle', 10, 16, {IN: 1}), B('build', 24, 75, dict(full)), B('peak', 12, 60, dict(full))]),
     W('Wave 2', [B('ambush', 6, 35, {IN: 1}, **{'from': ['right']}), B('build', 26, 100, dict(full)), B('peak', 14, 85, dict(full), exactly={HR: 1})], 'heavy_ammo'),
