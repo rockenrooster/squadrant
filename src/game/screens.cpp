@@ -419,14 +419,19 @@ void Game::drawBoard() {
         st.cap = L.px(18);
         st.top = st.bottom = hexLinear(sel ? kAccent : kWhite) * (open ? 1.0f : 0.4f);
         font.draw(hudLines_, r.x + L.px(10), r.y + L.px(28), st, k.id);
-        uiIcon(missionIcon(k), r.x + r.w - L.px(26), r.y + r.h - L.px(26), L.px(34), open ? (sel ? kAccent : kWhite) : 0x5A5E68);
         st.cap = minv(L.px(10), (r.w - L.px(16)) / maxv(1.0f, VectorFont::width(contractWord(k), 1.0f)));
         font.draw(hudLines_, r.x + L.px(10), r.y + L.px(48), st, contractWord(k));
+        // the three rating dots bottom left, the mission's icon bottom right in the room they leave (on a narrow tile
+        // the icon sat on the third dot: the owner's UI pass, 2026-11-27)
         const u8 got = save_.stars[boardRank_][k.index - 1];
+        const float dotR = L.px(5), dotStep = L.px(16), dotX = r.x + L.px(14);
         for (int b = 0; b < 3; ++b) {
-            const V2 p{r.x + L.px(18) + float(b) * L.px(20), r.y + r.h - L.px(20)};
-            hudLines_.disc(p, L.px(6), ((got >> b) & 1) ? hexLinear(kAccent) * 1.4f : V3{0.12f, 0.12f, 0.14f});
+            const V2 p{dotX + float(b) * dotStep, r.y + r.h - L.px(20)};
+            hudLines_.disc(p, dotR, ((got >> b) & 1) ? hexLinear(kAccent) * 1.4f : V3{0.12f, 0.12f, 0.14f});
         }
+        const float iconRight = r.x + r.w - L.px(8), iconLeft = dotX + 2 * dotStep + dotR + L.px(6);
+        const float isz = clampv(iconRight - iconLeft, L.px(18), L.px(34));
+        uiIcon(missionIcon(k), iconRight - isz * 0.5f, r.y + r.h - L.px(9) - isz * 0.5f, isz, open ? (sel ? kAccent : kWhite) : 0x5A5E68);
     }
     // the work order
     const int ci = contractAt(boardWorld_, boardNumber_);
@@ -578,14 +583,19 @@ void Game::drawLocker() {
         upper(textf("weapons.%d.name", w), nu, sizeof nu);
         std::snprintf(fam, sizeof fam, "fam_%ss", textf("weapons.%d.family", w) ? textf("weapons.%d.family", w) : "");
         const bool icon = uiIcon(fam, r.x + L.px(26), r.cy(), L.px(30), kRarityHex[save_.weaponRarity[slot]]);
-        st.cap = L.px(14);
-        st.top = st.bottom = hexLinear(kRarityHex[save_.weaponRarity[slot]]);
-        font.draw(hudLines_, r.x + L.px(icon ? 50 : 14), r.y + L.px(33), st, nu);
+        // LV at the right, the held gun's dot just before it, the name shrunk to the room left of them (a long name ran
+        // into LV and under the dot: the owner's UI pass, 2026-11-27)
         char lv[16];
         std::snprintf(lv, sizeof lv, "LV %d", save_.weaponLevel[slot]);
+        const float lvW = VectorFont::width(lv, L.px(14)), nameX = r.x + L.px(icon ? 50 : 14);
+        const float dotX = r.x + r.w - L.px(14) - lvW - L.px(16);
+        st.cap = minv(L.px(14), (dotX - L.px(12) - nameX) / maxv(1.0f, VectorFont::width(nu, 1.0f)));
+        st.top = st.bottom = hexLinear(kRarityHex[save_.weaponRarity[slot]]);
+        font.draw(hudLines_, nameX, r.y + L.px(26) + st.cap * 0.5f, st, nu);
+        st.cap = L.px(14);
         st.top = st.bottom = hexLinear(kWhite);
         font.draw(hudLines_, r.x + r.w - L.px(14), r.y + L.px(33), st, lv, TextAlign::Right);
-        if (!std::strcmp(held, g_content.weapons[w].id)) hudLines_.disc({r.x + r.w - L.px(80), r.cy()}, L.px(5), seat_[localSeat_] * 2.0f);
+        if (!std::strcmp(held, g_content.weapons[w].id)) hudLines_.disc({dotX, r.cy()}, L.px(5), seat_[localSeat_] * 2.0f);
     }
     // the selected one: its numbers against the held one's, level up, equip
     const int w = lockerSel_;
@@ -740,7 +750,7 @@ void Game::drawSettings() {
     // the look's tier (TECH_SPEC 5.9; the first launch's probe chose it on a phone), in the header beside BACK
     static const char* kTiers[3] = {"LOW", "MEDIUM", "HIGH"};
     const float tw = L.px(120), tx = float(L.w) - L.safe.right - L.px(130) - L.px(8) - 3 * tw - 2 * L.px(10), ty = L.top() + L.px(16);
-    ui_.text("LOOK", tx - L.px(10), ty + L.px(24), 13, kMuted, Align::Right);
+    ui_.text("LOOK", tx - L.px(18), ty + L.px(24), 13, kMuted, Align::Right);
     for (int k = 0; k < 3; ++k)
         if (ui_.button(kTiers[k], {tx + float(k) * (tw + L.px(10)), ty, tw, L.px(48)}, k == tier_ ? Ui::kPrimary : Ui::kSecondary, 0.6f) &&
             k != tier_) {

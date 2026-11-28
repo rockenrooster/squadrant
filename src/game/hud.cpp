@@ -86,13 +86,15 @@ void Game::drawHud() {
     const Player& me = g_world.player(localSeat_);
     const VectorFont& font = renderer_.font();
     TextStyle st;
-    // ---- top left: the squad's plates, yours first and larger
-    float px = L.safe.left + L.px(12);
+    // ---- top left: the squad's plates, yours first and larger, the others stacked under it (in a row, the third and
+    // fourth ran under the Sweep ring and the boss bar: the owner's UI pass, 2026-11-27)
+    const float px = L.safe.left + L.px(12);
+    float py = L.top() + L.px(8);
     for (int k = 0; k < players_; ++k) {
         const int s = k == 0 ? localSeat_ : (k <= localSeat_ ? k - 1 : k);
         const Player& p = g_world.player(s);
         const bool mine = s == localSeat_;
-        const float w = L.px(mine ? 190 : 140), h = L.px(mine ? 48 : 38), y = L.top() + L.px(8);
+        const float w = L.px(mine ? 190 : 140), h = L.px(mine ? 48 : 38), y = py;
         const V3 sc = seat_[s];
         const u32 seatHex = (u32(clampv(std::pow(sc.x, 1 / 2.2f), 0.0f, 1.0f) * 255) << 16) |
                             (u32(clampv(std::pow(sc.y, 1 / 2.2f), 0.0f, 1.0f) * 255) << 8) | u32(clampv(std::pow(sc.z, 1 / 2.2f), 0.0f, 1.0f) * 255);
@@ -120,7 +122,7 @@ void Game::drawHud() {
         uiBatch_.rect(tx + bw * 0.5f, hy + bh + L.px(3), bw, bh * 0.7f, bh * 0.35f, rgba(0x2A2D36, 255));
         if (sf > 0) uiBatch_.rect(tx + bw * sf * 0.5f, hy + bh + L.px(3), bw * sf, bh * 0.7f, bh * 0.35f, rgba(0x78D2FF, 255));
         ui_.note({px, y, w, h}, mine ? "#plate" : "#plate2");
-        px += w + L.px(8);
+        py += h + L.px(6);
     }
     // ---- top centre: the Sweep ring round the wave count; the boss bar under it
     const V2 rc{float(L.w) * 0.5f, L.top() + L.px(44)};
