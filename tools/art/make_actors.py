@@ -654,18 +654,34 @@ def props():
         m.blob('root', 'rock', 1.0, (0, 0, 0.15), scale=(1.0, 0.8, 0.6), rough=0.33, freq=1.1, sub=3, seed=v * 3.3)
         m.blob('root', 'moss', 0.72, (0.1, 0.05, 0.42), scale=(0.95, 0.75, 0.3), rough=0.3, freq=1.6, sub=2, seed=v * 5.1)
         out(m, bevel=0.0)
+    for k in range(6):  # (the trunk's old draws, now trunks()' own: every prop after it keeps its shape)
+        random.uniform(-0.2, 0.2)
+
+
+def trunks():
+    # The trunk and the log (the UX pass, 2026-11-28): their bark was #4A3626, which read as black shapes over the fight
+    # once in the canopy's shadow; now a mid brown with moss climbing the trunk, so a tree reads as a tree. Their own random
+    # generator: `--only trunks` remakes them alone.
+    rnd = random.Random(657)
     m = Model('w01_trunk')
     m.bone('root')
-    m.mat('bark', lin('#4A3626'), rough=0.9)
+    m.mat('bark', lin('#806046'), rough=0.9, glow=0.35)  # (lit from behind by world 1's sun: a little light of its own)
+    m.mat('moss', lin('#4F8E36'), rough=0.95, glow=0.3)
     m.cyl('root', 'bark', 1.6, 1.15, (0, 0, -0.3), (0, 0, 2.2), seg=14)
     m.cyl('root', 'bark', 1.15, 1.0, (0, 0, 2.2), (0.3, 0.2, 9.0), seg=14)
     for k in range(6):
-        a = k * 1.05 + random.uniform(-0.2, 0.2)
+        a = k * 1.05 + rnd.uniform(-0.2, 0.2)
         m.cyl('root', 'bark', 0.55, 0.08, (math.cos(a) * 0.9, math.sin(a) * 0.9, 1.0), (math.cos(a) * 3.3, math.sin(a) * 3.3, -0.1), seg=8)
+    for k in range(7):  # moss up the trunk, round its south side most (the side the camera sees)
+        z = 1.2 + 1.05 * k
+        a = -math.pi * 0.5 + rnd.uniform(-1.3, 1.3)
+        r = 1.15 - 0.15 * min(1.0, z / 9.0)
+        m.blob('root', 'moss', 0.55 + 0.1 * (k % 3), (0.3 * z / 9.0 + math.cos(a) * r, 0.2 * z / 9.0 + math.sin(a) * r, z),
+               scale=(0.7, 0.7, 1.3), rough=0.35, freq=1.6, sub=2, seed=k * 2.7 + 1.0)
     out(m, bevel=0.0)
     m = Model('w01_log')
     m.bone('root')
-    m.mat('bark', lin('#4A3626'), rough=0.9)
+    m.mat('bark', lin('#806046'), rough=0.9, glow=0.35)
     m.mat('wood', lin('#B89A6A'), rough=0.7)
     m.mat('moss', lin('#3E7A2E'), rough=0.95)
     m.cyl('root', 'bark', 0.45, 0.40, (-1.6, 0, 0.42), (1.6, 0, 0.38), seg=12)
@@ -1027,7 +1043,7 @@ def w01_more():
 
 if __name__ == '__main__':          # (make_actors_w02.py imports this file for its helpers)
     for name, fn in (('hero', hero), ('weapons', weapons), ('skitter', skitter), ('spitter', spitter), ('burster', burster),
-                     ('hopper', hopper), ('maul', maul), ('props', props), ('pickups', pickups),
+                     ('hopper', hopper), ('maul', maul), ('props', props), ('trunks', trunks), ('pickups', pickups),
                      ('mauler_prime', lambda: maul('mauler_prime')), ('goremaw', goremaw), ('w01_more', w01_more)):
         if want(name):
             fn()
