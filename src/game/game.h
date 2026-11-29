@@ -123,6 +123,15 @@ private:
     void syncActors(float alpha, float dt);
     void drawZones();
     void hazardsFrame();  // the arena's hazards between their events, the storms, the cave's lamps (view.cpp)
+    // Feedback (the owner, 2026-11-29: "make sure everything has an effect or visual feedback"): a pickup taken; what changed
+    // since the last tick that no event tells; the states that last, on an enemy and on a hero
+    void pickupTaken(const sim::Event& e);
+    void viewChanges();
+    void enemyLooks(const sim::Enemy& e, V3 at, bool moving);
+    void heroLooks(const sim::Player& p, int seat, V3 at);
+    void label(V3 pos, V3 color, const char* text, int kind = 0);
+    void note(const char* text, u32 hex, float seconds);  // a line across the middle (WAVE CLEAR, a boss's name)
+    void drawFeedback();  // hud.cpp: the labels, the elites' bars, the arrows at the screen's edge, the low-health pulse
     float storm_ = 0;     // a storm's or blizzard's strength now, 0..1
     float cloud_ = 0;     // the local hero inside a Sporeling's cloud, 0..1
     float inkTime_ = 0, inkShare_ = 0;  // an Inker's ink on the local hero's screen: seconds left, the screen's share, its side
@@ -320,6 +329,39 @@ private:
         float life, total;
     } mounds_[64];
     int moundCount_ = 0;
+    // what viewChanges saw at the last tick
+    struct Seen {
+        bool set = false;
+        u32 tick = 0;
+        i32 health[4] = {}, ammo[4] = {}, scrap[4] = {}, bubble[4] = {}, gadgetCd[4] = {};
+        int active[4] = {}, dash[4] = {}, state[4] = {};
+        int mult = 0, phase = 0, gate = -1;
+        bool gateOpen = false;
+        u32 lamps = 0;
+        int eKind[sim::kMaxEnemies] = {};
+        i32 eHealth[sim::kMaxEnemies] = {}, eBubble[sim::kMaxEnemies] = {};
+    } seen_;
+    // the HUD's pulses (1 at the change, down to 0), per seat where a plate shows it
+    struct Pops {
+        float heal[4] = {}, shield[4] = {}, shieldBack[4] = {}, shown[4] = {1, 1, 1, 1};  // shown: the health bar's white trail
+        float ammo = 0, empty = 0, scrap = 0, mult = 0, multDrop = 0, gadget = 0, swap = 0;
+        float dash[4] = {}, lit[4] = {};
+        float multSince = 0;  // seconds since the pay multiplier changed (its bar)
+    } pops_;
+    float healCd_[4] = {};
+    struct Label {  // a word over whoever took a pickup (kind 1: scrap, which adds up)
+        V3 pos, color;
+        char text[24];
+        float age;
+        int kind, value;
+    };
+    static constexpr int kMaxLabels = 16;
+    Label labels_[kMaxLabels];
+    int labelCount_ = 0;
+    char note_[32] = {};
+    u32 noteHex_ = 0;
+    float noteTime_ = 0;
+    float pickupLight_[3] = {0.9f, 1.0f, 3.5f};  // look.json effectLights.pickupPillar: strength, at, range
     int ev_[96];  // the sound events the view posts, by name once at start
     float boomCd_ = 0, boltCd_ = 0;  // the picture's script
 

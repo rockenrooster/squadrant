@@ -13,7 +13,9 @@ namespace sq::net {
 constexpr u16 kGamePort = 47788;    // TECH_SPEC 8.3
 // The session's protocol (P3 writes the messages): the handshake and the beacon carry it; peers of another version
 // are refused with a plain word (TECH_SPEC 8.3). 'S' 'Q', then a number raised with every change.
-constexpr u32 kProtocolVersion = 0x53510002u;  // 2: the music (the beat in the wave byte), world 10 and the missions
+// 2: the music (the beat in the wave byte), world 10 and the missions; 3: the feedback (an enemy's burning, shocked and bubble
+// bits in its state byte, a hero's acid, a pickup's time left and power-up)
+constexpr u32 kProtocolVersion = 0x53510003u;
 constexpr u16 kBeaconPort = 47777;  // TECH_SPEC 8.3 (discovery: stage B)
 enum Channel : u8 { kChReliable = 0, kChUnreliable = 1, kChControl = 2, kChannels = 3 };
 constexpr u32 kMaxLinkPeers = 4;

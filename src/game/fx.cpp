@@ -211,7 +211,7 @@ void Fx::splash(V3 pos, V3 color, float size) {
     glow(pos, size * 0.8f, color * 0.6f, 0.12f);
 }
 
-void Fx::bolt(V3 a, V3 b, V3 color) {
+void Fx::bolt(V3 a, V3 b, V3 color, bool lit) {
     if (Particle* p = spawn()) {
         p->pos = b;
         p->dir = a - b;  // the streak runs from the head back along this
@@ -224,12 +224,30 @@ void Fx::bolt(V3 a, V3 b, V3 color) {
         p->additive = true;
         p->color = color * look_.boltGain;
     }
-    light(b + V3{0, 0, 0.3f}, look_.bolt, 1.0f, look_.boltRange, color, 0.034f);
+    if (lit) light(b + V3{0, 0, 0.3f}, look_.bolt, 1.0f, look_.boltRange, color, 0.034f);
 }
 
-void Fx::glow(V3 pos, float size, V3 color, float life) {
+void Fx::flame(V3 pos, float size) {
     if (Particle* p = spawn()) {
         p->pos = pos;
+        p->vel = {rng_.range(-0.3f, 0.3f), rng_.range(-0.3f, 0.3f), rng_.range(1.2f, 2.2f)};
+        p->life = rng_.range(0.3f, 0.5f);
+        p->size = size;
+        p->grow = -size;  // (it narrows as it climbs: half its size at the end at most)
+        p->rot = rng_.range(0, 6.28f);
+        p->spin = rng_.range(-2.0f, 2.0f);
+        p->sprite = u8(sFire_);
+        p->kind = u8(FxKind::Billboard);
+        p->additive = true;
+        p->color = V3{1, 0.85f, 0.7f} * (look_.addGain * 0.8f);
+    }
+}
+
+void Fx::glow(V3 pos, float size, V3 color, float life, V3 vel) {
+    if (Particle* p = spawn()) {
+        p->pos = pos;
+        p->vel = vel;
+        p->drag = vel.x != 0 || vel.y != 0 || vel.z != 0 ? 1.0f : 0.0f;
         p->life = life;
         p->size = size;
         p->sprite = u8(sGlow_);
@@ -370,6 +388,12 @@ void Fx::standing(const char* name, V3 pos, float width, float height, V3 color,
     const int si = sprite(name);
     if (si < 0 || decalAddCount_ >= kMaxDecals) return;
     emit(decalsAdd_[decalAddCount_++], si, 0, pos, width, color * look_.addGain, alpha, FxKind::Standing, {0, 0, height}, 0, false);
+}
+
+void Fx::spot(const char* name, V3 pos, float size, V3 color, float alpha) {
+    const int si = sprite(name);
+    if (si < 0 || decalAddCount_ >= kMaxDecals) return;
+    emit(decalsAdd_[decalAddCount_++], si, 0, pos, size, color * look_.addGain, alpha, FxKind::Billboard, {}, 0, false);
 }
 
 void Fx::build(const LightIn* fixedLights, int fixedCount) {

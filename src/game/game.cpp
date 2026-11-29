@@ -126,6 +126,9 @@ void Game::readLook(int world) {
     lookAheadSeconds_ = tun("camera.lookAheadSeconds");
     targetZ_ = tun("look.camera.targetHeight");
     followSeconds_ = tun("camera.followSeconds");
+    pickupLight_[0] = tunf(0.9f, "look.effectLights.pickupPillar.strength");
+    pickupLight_[1] = tunf(1.0f, "look.effectLights.pickupPillar.atMetres");
+    pickupLight_[2] = tunf(3.5f, "look.effectLights.pickupPillar.range");
     sunTo_ = normalize(tunVec("look.sun.travelsToward")) * -1.0f;
     sunColor_ = tunColor(W("sun.color"));
     sunStrength_ = tun(W("sun.strength"));

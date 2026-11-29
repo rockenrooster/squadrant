@@ -2,6 +2,7 @@
 // stamps, damage numbers, the camera, shake, haptics and sounds. It owns nothing the rules read.
 #include <cmath>
 #include <cstdio>
+#include <cstdlib>
 #include <cstring>
 #include <initializer_list>
 
@@ -67,6 +68,41 @@ float angleRad(u16 a) { return float(a) * (2.0f * kPi / 65536.0f); }
 constexpr float kSweepRing = 0.2f, kSweepRingReduced = 0.12f;
 V3 tele() { return {1.0f, 0.12f, 0.06f}; }
 
+// The feedback's colours, one language (ART_DIRECTION 6; look.json ui health, shield, scrap; powerups.json's family pillars):
+// health green, shield and the Bubble blue, scrap and the company's places gold, guns (heavy ammunition, DOUBLE TIME) orange
+constexpr V3 kGreen{0.35f, 1.0f, 0.45f}, kBlue{0.47f, 0.82f, 1.0f}, kGold{1.0f, 0.8f, 0.25f}, kOrange{1.0f, 0.54f, 0.12f},
+    kRed{1.0f, 0.2f, 0.15f}, kDaze{1.0f, 0.9f, 0.4f};
+// an affix's mark by its bit (design/affixes.json order; PLACEHOLDER: a pip in a colour until pack A3's affix marks exist)
+constexpr V3 kAffix[12] = {{0.8f, 0.85f, 0.9f}, {1.0f, 0.45f, 0.1f}, {0.4f, 1.0f, 1.0f},  {0.35f, 1.0f, 0.45f},
+                           {0.85f, 1.0f, 0.4f}, {0.47f, 0.82f, 1.0f}, {0.6f, 0.5f, 1.0f}, {1.0f, 0.2f, 0.2f},
+                           {0.75f, 0.05f, 0.2f}, {1.0f, 1.0f, 1.0f},  {1.0f, 0.5f, 0.75f}, {1.0f, 0.8f, 0.25f}};
+V3 g_puColor[kMaxPowerups];  // each power-up's pillar (powerups.json), read once in resetView
+
+V3 hexColor(const char* s, V3 fallback) {
+    if (!s || s[0] != '#') return fallback;
+    const u32 v = u32(std::strtoul(s + 1, nullptr, 16));
+    return {float((v >> 16) & 255) / 255.0f, float((v >> 8) & 255) / 255.0f, float(v & 255) / 255.0f};
+}
+
+V3 pickupColor(PickKind k, int powerup, CrateKind crate) {
+    switch (k) {
+        case PickKind::Health: return kGreen;
+        case PickKind::Ammo: return kOrange;
+        case PickKind::Powerup: return powerup >= 0 && powerup < kMaxPowerups ? g_puColor[powerup] : V3{1, 1, 1};
+        case PickKind::Crate:
+            return crate == CrateKind::Health ? kGreen : crate == CrateKind::HeavyAmmo ? kOrange : crate == CrateKind::Scrap ? kGold : V3{1, 1, 1};
+        default: return kGold;  // scrap, SALVAGE's crate
+    }
+}
+
+void upperCopy(char* out, int n, const char* s) {
+    int c = 0;
+    for (; s && s[c] && c < n - 1; ++c) out[c] = char(s[c] >= 'a' && s[c] <= 'z' ? s[c] - 32 : s[c]);
+    out[c] = 0;
+}
+
+float height(const Enemy& e) { return clampv(float(e.radius) / kOne * 1.7f, 0.7f, 5.0f); }  // about where its head is
+
 }  // namespace
 
 V3 Game::simPos(i32 x, i32 y, float z) const { return {float(x) / float(kOne), float(y) / float(kOne), z}; }
@@ -117,6 +153,11 @@ void Game::resetView() {
     shakeAmt_ = 0;
     for (auto& s : shock_) s[0] = s[1] = s[2] = s[3] = 0;
     for (auto& h : streamHandle_) h[0] = h[1] = 0;
+    seen_.set = false;
+    pops_ = Pops{};
+    labelCount_ = 0;
+    noteTime_ = 0;
+    for (int i = 0; i < g_content.powerupCount && i < kMaxPowerups; ++i) g_puColor[i] = hexColor(textf("powerups.%d.pillar", i), {1, 1, 1});
     // the per-kind view data, once: meshes and sound events by name
     for (int i = 0; i < g_content.weaponCount; ++i) {
         WeaponView& v = g_wv[i];
@@ -224,17 +265,45 @@ void Game::viewEvents() {
                 }
                 fx_.muzzle(mp, md, v.flash, tint, v.heavyLight);
                 const float range = float(w.range) / kOne;
+                // a shot into a wall or the arena's rim with no enemy in its way first (its Hit shows that one): the tracer
+                // ends on the wall and sparks fly off it (ART_DIRECTION 6: "a spark fan on metal and rock"); the shot's length
+                auto wall = [&](V3 from, V3 d, float len, bool& hit) {
+                    hit = false;
+                    for (float t = 0.6f; t < len; t += 0.4f) {
+                        const V3 q = from + d * t;
+                        if (!g_world.shotBlocked(i32(q.x * kOne), i32(q.y * kOne))) continue;
+                        for (int i = 0; i < kMaxEnemies; ++i) {
+                            const Enemy& en = g_world.enemy(i);
+                            if (en.state == EState::Dead || en.state == EState::Arriving) continue;
+                            const V3 c = simPos(en.x, en.y, from.z) - from;
+                            const float along = clampv(c.x * d.x + c.y * d.y, 0.0f, t), rr = float(en.hitRadius) / kOne + 0.15f;
+                            const float ox = c.x - d.x * along, oy = c.y - d.y * along;
+                            if (ox * ox + oy * oy < rr * rr) return t;
+                        }
+                        hit = true;
+                        return t;
+                    }
+                    return len;
+                };
+                const V3 col = lerp(V3{1, 0.72f, 0.3f}, tint, 0.3f);
                 if (w.pattern == Pattern::Fan) {
                     for (int p = 0; p < w.count; ++p) {
                         const float off = w.count > 1 ? (-0.5f + float(p) / float(w.count - 1)) * angleRad(w.cone) : 0;
                         const float ang = angleRad(e.angle) + off + rng_.range(-0.03f, 0.03f);
                         const V3 d{std::cos(ang), std::sin(ang), 0};
-                        fx_.tracer(mp + d * 0.5f, mp + d * range * rng_.range(0.7f, 1.0f), lerp(V3{1, 0.72f, 0.3f}, tint, 0.3f), 55.0f);
+                        bool hit;
+                        const float len = wall(mp, d, range * rng_.range(0.7f, 1.0f), hit);
+                        if (len > 0.8f) fx_.tracer(mp + d * 0.5f, mp + d * len, col, 55.0f);
+                        if (hit && rng_.f01() < 0.35f) fx_.sparks(mp + d * (len - 0.15f), 2, {1.0f, 0.85f, 0.6f}, 4.0f);
                     }
                 } else if (w.proj == Proj::Rocket) {
                     // the rocket is drawn as a projectile; its trail by the frame
                 } else {
-                    fx_.tracer(mp + md * 0.6f, mp + md * range, lerp(V3{1, 0.72f, 0.3f}, tint, 0.3f), float(w.speed) * 60.0f / kOne);
+                    const float ang = angleRad(e.angle);
+                    bool hit;
+                    const float len = wall(mp, V3{std::cos(ang), std::sin(ang), 0}, range, hit);
+                    if (len > 0.8f) fx_.tracer(mp + md * 0.6f, mp + md * len, col, float(w.speed) * 60.0f / kOne);
+                    if (hit && rng_.f01() < 0.75f) fx_.sparks(mp + md * (len - 0.15f), 3, {1.0f, 0.85f, 0.6f}, 4.0f);
                 }
                 if (v.casing && a >= 0 && rng_.f01() < 0.7f) {
                     V3 ep, ed;
@@ -276,6 +345,7 @@ void Game::viewEvents() {
             case Ev::Hit: {
                 const EnemyView& v = g_evw[e.kind];
                 const V3 hp = simPos(e.x, e.y, 0.7f);
+                if (e.id < kMaxEnemies && g_world.enemy(e.id).parry > 0 && rng_.f01() < 0.5f) fx_.sparks(hp + V3{0, 0, 0.3f}, 5, {1, 1, 1}, 8);  // blades up: a clang
                 if (e.id < kMaxEnemies && (g_world.enemy(e.id).affixes & kShielded)) {
                     fx_.sparks(hp, 3, {0.5f, 0.85f, 1}, 6);
                     sound(ev_[sHitShield], hp, 0.7f);
@@ -321,6 +391,12 @@ void Game::viewEvents() {
                     fx_.sparks(at, 14, {1, 0.8f, 0.2f}, 9);
                     haptic(0.5f);
                 }
+                if (e.id < kMaxEnemies && g_world.enemy(e.id).mark == 1) {  // HUNT's mark or a nest down: gold, as its ring was
+                    fx_.ring(simPos(e.x, e.y, 0.1f), 6.0f, kGold * 0.6f, 0.5f);
+                    fx_.sparks(at, 20, kGold, 8.0f);
+                    for (int n = 0; n < 8; ++n)
+                        fx_.glow(at + V3{rng_.range(-0.6f, 0.6f), rng_.range(-0.6f, 0.6f), 0}, 0.5f, kGold, 0.9f, V3{0, 0, rng_.range(3.0f, 6.0f)});
+                }
                 break;
             }
             case Ev::Spawn:
@@ -365,6 +441,21 @@ void Game::viewEvents() {
                 if (verb == Atk::Slam || e.flags == 1) {
                     fx_.ring(simPos(e.x, e.y, 0.1f), float(e.value) / kOne, {1, 0.7f, 0.5f}, 0.35f);
                     shake(0.15f, at);
+                } else if (verb == Atk::Push || verb == Atk::Pull) {  // a gust out (or a pull in): a pale ring, dust on the wind
+                    const float rr = maxv(2.0f, float(e.value) / kOne);
+                    fx_.ring(simPos(e.x, e.y, 0.1f), rr, V3{0.85f, 0.9f, 1.0f} * 0.6f, 0.35f);
+                    for (int n = 0; n < 6; ++n) {
+                        const V3 d{std::cos(float(n) * 1.047f), std::sin(float(n) * 1.047f), 0};
+                        fx_.smoke(simPos(e.x, e.y, 0.3f) + d * (verb == Atk::Push ? 1.0f : rr), 0.5f, 0.5f, d * (verb == Atk::Push ? 6.0f : -6.0f));
+                    }
+                } else if (verb == Atk::Spawn || verb == Atk::Hatch) {  // a brood, the dead raised, an egg hatching
+                    fx_.splash(simPos(e.x, e.y, 0.4f), faction_ * 0.8f, 1.2f);
+                    fx_.ring(simPos(e.x, e.y, 0.08f), maxv(1.5f, float(e.value) / kOne), faction_, 0.35f);
+                } else if (verb == Atk::Reflect || verb == Atk::Clone) {  // a mirror turned; a Mirage's copies
+                    fx_.glow(simPos(e.x, e.y, 1.0f), 1.2f, {0.85f, 0.9f, 1.0f}, 0.15f);
+                    fx_.sparks(simPos(e.x, e.y, 1.0f), 6, {0.85f, 0.9f, 1.0f}, 4.0f);
+                } else if (verb == Atk::Charge) {
+                    fx_.smoke(simPos(e.x, e.y, 0.2f), 0.8f, 0.6f, {0, 0, 0.4f});
                 }
                 break;
             }
@@ -398,6 +489,7 @@ void Game::viewEvents() {
                 hitStop_ = maxv(hitStop_, squared ? 0.16f : 0.10f);
                 sweepFlash_ = 1;
                 haptic(0.9f);
+                pops_.mult = 1, pops_.multSince = 0;  // (the multiplier's clock starts again, at its top step too)
                 for (auto& s : shock_)
                     if (s[3] <= 0) {
                         V2 sp;
@@ -411,9 +503,14 @@ void Game::viewEvents() {
                 }
                 break;
             }
-            case Ev::Lit:
+            case Ev::Lit: {  // a quadrant lit: a ring where, in the seat's colour; its arc on the HUD's ring flares
                 sound(ev_[sQuad1 + clampv(int(e.kind), 0, 3)], camTarget_, 0.8f, -1, mixer_.band().keyRatioFromE());
+                const V3 col = e.seat < 4 ? seat_[e.seat] : V3{1, 1, 1};
+                fx_.ring(simPos(e.x, e.y, 0.1f), 3.0f, col * 0.6f, 0.35f);
+                fx_.sparks(simPos(e.x, e.y, 0.8f), 6, col, 4.0f);
+                pops_.lit[e.kind & 3] = 1;
                 break;
+            }
             case Ev::Pickup: {
                 const PickKind k = PickKind(e.kind);
                 if (e.seat != localSeat_ && k == PickKind::Scrap) break;
@@ -424,13 +521,15 @@ void Game::viewEvents() {
                     sound(ev_[e.flags == 1 ? sUiCash : sCrate], at, 1);
                     if (e.flags == 1) fx_.ring(simPos(e.x, e.y, 0.1f), 4.0f, {0.35f, 1.0f, 0.5f}, 0.4f);
                 } else sound(ev_[sUiConfirm], at, 0.8f);
+                pickupTaken(e);
                 break;
             }
             case Ev::Powerup: {
                 const char* fam = textf("powerups.%d.family", e.kind);
                 const int s = fam && !std::strcmp(fam, "guns") ? sPuGuns : (fam && !std::strcmp(fam, "body") ? sPuBody : sPuSquad);
                 sound(ev_[s], at, 1, -1, mixer_.band().keyRatioFromE());
-                fx_.ring(simPos(e.x, e.y, 0.1f), 5.0f, {1, 1, 1}, 0.4f);
+                fx_.ring(simPos(e.x, e.y, 0.1f), 5.0f, e.kind < kMaxPowerups ? g_puColor[e.kind] * 0.7f : V3{1, 1, 1}, 0.4f);
+                pickupTaken(e);
                 break;
             }
             case Ev::Nuke:
@@ -446,8 +545,12 @@ void Game::viewEvents() {
                 }
                 if (heroActor_[e.seat] >= 0) scene_.actor(heroActor_[e.seat]).flash = 1;
                 break;
-            case Ev::ShieldBreak:
+            case Ev::ShieldBreak:  // the shield gone: blue shards off the hero, its plate's shield bar flashes
                 if (e.seat == localSeat_) sound(ev_[sShieldBreak], at, 1);
+                fx_.sparks(simPos(e.x, e.y, 1.0f), 18, kBlue, 6.0f);
+                fx_.ring(simPos(e.x, e.y, 0.1f), 2.4f, kBlue, 0.3f);
+                fx_.glow(simPos(e.x, e.y, 1.0f), 1.6f, kBlue, 0.15f);
+                if (e.seat < 4) pops_.shield[e.seat] = 1;
                 break;
             case Ev::Frost:  // a stack (ice chips and a creak), frozen (a burst and the ice closing), thawed (steam)
                 if (e.flags & 2) fx_.smoke(simPos(e.x, e.y, 0.8f), 1.2f, 0.8f, V3{0, 0, 1.5f});
@@ -458,10 +561,15 @@ void Game::viewEvents() {
                     else sound(ev_[sHzIceCrack], at, 0.5f);
                 }
                 break;
-            case Ev::ShieldBack:
+            case Ev::ShieldBack:  // the shield full again: a blue ring up the hero
                 if (e.seat == localSeat_) sound(ev_[sShieldBack], at, 0.7f);
+                fx_.ring(simPos(e.x, e.y, 0.1f), 1.8f, kBlue, 0.35f);
+                for (int n = 0; n < 6; ++n)
+                    fx_.glow(simPos(e.x, e.y, rng_.range(0.3f, 1.4f)) + V3{rng_.range(-0.4f, 0.4f), rng_.range(-0.4f, 0.4f), 0}, 0.3f, kBlue, 0.45f, V3{0, 0, 1.4f});
+                if (e.seat < 4) pops_.shieldBack[e.seat] = 1;
                 break;
             case Ev::Ink:  // an Inker's glob on the local hero: ink over a share of the screen, from the side it came
+                fx_.splash(simPos(e.x, e.y, 1.2f), {0.04f, 0.04f, 0.06f}, 1.1f);  // (on any hero: a black splash)
                 if (e.seat == localSeat_) {
                     inkTime_ = float(e.value) / kTicksPerSecond;
                     inkShare_ = float(e.kind) * 2.0f / 256.0f;
@@ -594,6 +702,24 @@ void Game::viewEvents() {
                 break;
             }
             case Ev::Mark:  // world 10: an Auditor's line found a hero (flags 2): a red flash on them; HAUL: the hauler stops (3)
+                if (e.flags == 0) {  // HUNT: a mark comes in: a gold ring and sparks going up where it stands
+                    fx_.ring(simPos(e.x, e.y, 0.1f), 4.0f, kGold * 0.7f, 0.5f);
+                    for (int n = 0; n < 8; ++n)
+                        fx_.glow(simPos(e.x, e.y, 0.3f) + V3{rng_.range(-0.6f, 0.6f), rng_.range(-0.6f, 0.6f), 0}, 0.45f, kGold, 0.9f, V3{0, 0, rng_.range(3.0f, 6.0f)});
+                }
+                if (e.flags == 1) {  // a boss comes (or its next stage): a red ring and light where it stands, its name across the middle
+                    fx_.ring(simPos(e.x, e.y, 0.1f), 10.0f, kRed * 0.35f, 0.7f);
+                    fx_.light(simPos(e.x, e.y, 3.0f), 4.0f, 3.0f, 16.0f, {1.0f, 0.3f, 0.2f}, 0.5f);
+                    shake(0.35f, at);
+                    char up[32];
+                    upperCopy(up, sizeof up, textf("enemies.%d.name", e.kind));
+                    if (up[0]) note(up, kDangerHex, 2.6f);
+                }
+                if (e.flags == 4) {  // RUSH: a gate passed: green, up
+                    fx_.ring(simPos(e.x, e.y, 0.1f), 6.0f, kGreen * 0.6f, 0.5f);
+                    for (int n = 0; n < 10; ++n)
+                        fx_.glow(simPos(e.x, e.y, 0.3f) + V3{rng_.range(-1.5f, 1.5f), rng_.range(-1.5f, 1.5f), 0}, 0.5f, kGreen, 0.9f, V3{0, 0, rng_.range(3.0f, 7.0f)});
+                }
                 if (e.flags == 3) {
                     fx_.ring(simPos(e.x, e.y, 0.1f), 6.0f, {1.0f, 0.82f, 0.25f}, 0.5f);
                     sound(ev_[sTeleCharge], at, 0.9f);
@@ -625,25 +751,44 @@ void Game::viewEvents() {
                 fx_.glow(b, 0.9f, {0.9f, 0.95f, 1.0f}, 0.2f);
                 break;
             }
-            case Ev::HeroDown:
+            case Ev::HeroDown:  // down: a red ring and sparks off the hero, smoke
                 sound(ev_[sDown], at, 1);
-                if (e.seat == localSeat_) haptic(1.0f);
+                fx_.ring(simPos(e.x, e.y, 0.1f), 3.5f, kRed, 0.5f);
+                fx_.sparks(simPos(e.x, e.y, 1.0f), 16, kRed, 5.0f);
+                fx_.smoke(simPos(e.x, e.y, 0.5f), 0.9f, 1.0f, {0, 0, 0.6f});
+                if (e.seat == localSeat_) haptic(1.0f), shake(0.3f, at);
                 break;
             case Ev::Revive:
             case Ev::Insurance:
                 sound(ev_[sRevive], at, 1, -1, mixer_.band().keyRatioFromE());
                 fx_.ring(simPos(e.x, e.y, 0.1f), 4.0f, seat_[e.seat], 0.5f);
                 break;
-            case Ev::Dash:
+            case Ev::Dash:  // (its trail: heroLooks)
                 sound(ev_[sDash], at, 0.8f);
                 fx_.smoke(simPos(e.x, e.y, 0.2f), 0.5f, 0.5f, {0, 0, 0.3f});
+                if (e.seat < 4) fx_.ring(simPos(e.x, e.y, 0.08f), 1.6f, seat_[e.seat], 0.25f);
                 break;
             case Ev::Gadget:
                 sound(ev_[sDash], at, 0.5f);
+                if (e.flags == 2) {  // SALVAGE: the crate thrown: dust where it lands
+                    fx_.smoke(simPos(e.x2, e.y2, 0.3f), 0.7f, 0.6f, {0, 0, 0.5f});
+                    break;
+                }
+                if (e.seat < 4) {  // a throw: a flash in the seat's colour at the hand
+                    const float a = angleRad(e.angle);
+                    fx_.glow(simPos(e.x, e.y, 1.3f) + V3{std::cos(a), std::sin(a), 0} * 0.5f, 0.8f, seat_[e.seat], 0.15f);
+                    fx_.ring(simPos(e.x, e.y, 0.08f), 1.2f, seat_[e.seat], 0.2f);
+                }
                 break;
             case Ev::Overtime:
-                if (e.flags & 1) {
-                    if (e.seat == localSeat_) sound(ev_[sOvertimeReady], at, 1);
+                if (e.flags & 1) {  // ready: the hazard yellow round the hero (and the button pulses)
+                    if (e.seat == localSeat_) {
+                        sound(ev_[sOvertimeReady], at, 1);
+                        fx_.ring(simPos(e.x, e.y, 0.1f), 3.0f, V3{1.0f, 0.82f, 0.12f} * 0.8f, 0.45f);
+                        for (int n = 0; n < 8; ++n)
+                            fx_.glow(simPos(e.x, e.y, 0.3f) + V3{rng_.range(-0.5f, 0.5f), rng_.range(-0.5f, 0.5f), 0}, 0.4f, {1.0f, 0.82f, 0.12f}, 0.8f,
+                                     V3{0, 0, rng_.range(2.5f, 5.0f)});
+                    }
                 } else {
                     fx_.ring(simPos(e.x, e.y, 0.1f), 9.0f, seat_[e.seat] * (args_.reduceFlashing ? kSweepRingReduced : kSweepRing), 0.5f);
                     sound(ev_[sSweep], at, 0.7f);
@@ -663,6 +808,7 @@ void Game::viewEvents() {
             case Ev::Wave:
                 waveBanner_ = 2.2f;
                 bannerWave_ = e.kind;
+                if (!std::strcmp(note_, "WAVE CLEAR")) noteTime_ = 0;  // (the next wave's banner takes its place)
                 break;
             case Ev::Crate:
                 fx_.smoke(simPos(e.x, e.y, 0.5f), 1.0f, 1.0f, {0, 0, 1.0f});
@@ -679,10 +825,326 @@ void Game::viewEvents() {
                 shake(0.5f, at);
                 haptic(0.7f);
                 break;
+            case Ev::Swap: {  // the other gun out: a flash in the seat's colour at the hands; the HUD's weapon panel pops
+                if (e.seat >= 4) break;
+                const Player& p = g_world.player(e.seat);
+                const float a = angleRad(p.aim);
+                const V3 hand = simPos(p.x, p.y, 1.15f) + V3{std::cos(a), std::sin(a), 0} * 0.45f;
+                fx_.glow(hand, 0.9f, seat_[e.seat], 0.18f);
+                fx_.sparks(hand, 6, seat_[e.seat], 3.0f);
+                if (e.seat == localSeat_) pops_.swap = 1;
+                break;
+            }
+            case Ev::PodWarn:  // LAST CALL, RUSH: the pod is coming: its site rings gold
+                fx_.ring(simPos(e.x, e.y, 0.1f), 9.0f, kGold * 0.5f, 0.6f);
+                fx_.light(simPos(e.x, e.y, 3.0f), 3.0f, 3.0f, 14.0f, {1.0f, 0.82f, 0.3f}, 0.4f);
+                break;
+            case Ev::PodLand:  // ... and it lands (its blast hurts what stands there): the squad's pod's own landing
+                sound(ev_[sPodSlam], at, 1);
+                fx_.explosion(simPos(e.x, e.y, 0.3f), 1.4f);
+                fx_.stampScorch(simPos(e.x, e.y), 5.0f);
+                fx_.ring(simPos(e.x, e.y, 0.1f), 8.0f, kGreen * 0.5f, 0.5f);
+                shake(0.5f, at);
+                if (length(at - camTarget_) < 16) haptic(0.7f);
+                break;
             default: break;
         }
     }
     if (deaths > 3) sound(ev_[sDeathCrowd], camTarget_, 1);
+    viewChanges();
+}
+
+// ---------------------------------------------------------------------------------------------------------------- feedback
+
+// A pickup taken (Ev::Pickup, Ev::Powerup): a burst in its colour where it lay, a word over whoever took it, a pop on its
+// plate or your HUD (the owner, 2026-11-29: "We are missing a lot of visual effects for various things like ammo pickups")
+void Game::pickupTaken(const Event& e) {
+    const int s = e.seat < players_ ? int(e.seat) : -1;
+    const Player* p = s >= 0 ? &g_world.player(s) : nullptr;
+    const V3 where = simPos(e.x, e.y, 0.1f);
+    const V3 head = p ? simPos(p->x, p->y, 1.7f) : simPos(e.x, e.y, 1.7f);
+    const bool mine = s == localSeat_;
+    char t[24] = {};
+    V3 col = kGold;
+    if (e.type == Ev::Powerup) {
+        col = e.kind < kMaxPowerups ? g_puColor[e.kind] : V3{1, 1, 1};
+        upperCopy(t, sizeof t, textf("powerups.%d.name", e.kind));
+    } else {
+        switch (PickKind(e.kind)) {
+            case PickKind::Scrap: {  // (many: a glint into the hero, the counter's pop and one word that adds up)
+                if (p) fx_.sparks(simPos(p->x, p->y, 1.0f), 2, kGold, 2.5f);
+                if (!mine) return;
+                for (int i = 0; i < labelCount_; ++i) {
+                    Label& l = labels_[i];
+                    if (l.kind != 1 || l.age > 0.45f) continue;
+                    l.value += int(e.value);
+                    l.age = 0;
+                    l.pos = head;
+                    std::snprintf(l.text, sizeof l.text, "+%d", l.value);
+                    return;
+                }
+                std::snprintf(t, sizeof t, "+%d", int(e.value));
+                label(head, kGold, t, 1);
+                labels_[labelCount_ - 1].value = int(e.value);
+                return;
+            }
+            case PickKind::Health: {
+                col = kGreen;
+                const i32 got = p ? p->health - seen_.health[s] : 0;
+                if (got >= kHp / 2) std::snprintf(t, sizeof t, "+%d HP", int((got + kHp / 2) / kHp));
+                else std::snprintf(t, sizeof t, "HP FULL");
+                if (s >= 0) pops_.heal[s] = 1;
+                break;
+            }
+            case PickKind::Ammo: {
+                col = kOrange;
+                const bool heavy = p && p->slots[1].def >= 0;
+                const i32 got = heavy ? p->slots[1].ammo - seen_.ammo[s] : 0;
+                if (got > 0) std::snprintf(t, sizeof t, "+%d AMMO", int(got));
+                else std::snprintf(t, sizeof t, heavy ? "AMMO FULL" : "AMMO");
+                if (mine) pops_.ammo = 1;
+                break;
+            }
+            case PickKind::Crate: {  // opened: what was in it (its pickups drop beside it)
+                const CrateKind ck = CrateKind(e.value);
+                col = pickupColor(PickKind::Crate, -1, ck);
+                std::snprintf(t, sizeof t, "%s", ck == CrateKind::HeavyAmmo ? "HEAVY AMMO" : ck == CrateKind::Health ? "HEALTH" : ck == CrateKind::Powerup ? "POWER-UP" : "SCRAP");
+                fx_.smoke(where + V3{0, 0, 0.4f}, 1.0f, 0.8f, {0, 0, 0.8f});
+                break;
+            }
+            case PickKind::Salvage:  // picked up, or handed in at the pod
+                if (e.flags == 1) col = kGreen;
+                std::snprintf(t, sizeof t, "%s", e.flags == 1 ? "DELIVERED" : "CRATE");
+                break;
+            default: return;
+        }
+    }
+    fx_.ring(where, 1.8f, col, 0.3f);
+    fx_.sparks(where + V3{0, 0, 0.5f}, 10, col, 4.5f);
+    fx_.glow(where + V3{0, 0, 0.5f}, 1.4f, col, 0.18f);
+    for (int n = 0; n < 6; ++n)
+        fx_.glow(where + V3{rng_.range(-0.3f, 0.3f), rng_.range(-0.3f, 0.3f), rng_.range(0.2f, 1.0f)}, 0.45f, col, 0.6f, V3{0, 0, rng_.range(3.0f, 6.0f)});
+    if (t[0]) label(head, col, t);
+}
+
+void Game::label(V3 pos, V3 color, const char* text, int kind) {
+    if (labelCount_ >= kMaxLabels) {  // full: the oldest goes
+        int oldest = 0;
+        for (int i = 1; i < labelCount_; ++i)
+            if (labels_[i].age > labels_[oldest].age) oldest = i;
+        labels_[oldest] = labels_[--labelCount_];
+    }
+    Label& l = labels_[labelCount_++];
+    // (the HUD draws in linear light: the effects' colours made linear so the words keep their hue)
+    l.pos = pos, l.color = {std::pow(color.x, 2.2f), std::pow(color.y, 2.2f), std::pow(color.z, 2.2f)}, l.age = 0, l.kind = kind, l.value = 0;
+    std::snprintf(l.text, sizeof l.text, "%s", text);
+}
+
+void Game::note(const char* text, u32 hex, float seconds) {
+    std::snprintf(note_, sizeof note_, "%s", text);
+    noteHex_ = hex;
+    noteTime_ = seconds;
+}
+
+// What changed since the last tick that no event tells: a heal, the heavy run dry, a refill, a dash charge or the gadget back,
+// the Bubble spent, a hero bled out or extracted, the pay multiplier, a wave cleared, a RUSH gate open, a lamp lit; an enemy
+// healing, its bubble gone or back
+void Game::viewChanges() {
+    Seen& s = seen_;
+    const bool first = !s.set;
+    s.set = true;
+    for (int q = 0; q < players_; ++q) {
+        const Player& p = g_world.player(q);
+        const V3 at = simPos(p.x, p.y);
+        if (!first) {
+            if (p.health > s.health[q] && p.state == PState::Standing && s.state[q] == int(PState::Standing)) {
+                pops_.heal[q] = 1;
+                if (healCd_[q] <= 0) {  // (Triage and a heal pool heal every tick: a few motes a second)
+                    healCd_[q] = 0.15f;
+                    for (int n = 0; n < 2; ++n)
+                        fx_.glow(at + V3{rng_.range(-0.4f, 0.4f), rng_.range(-0.4f, 0.4f), rng_.range(0.5f, 1.4f)}, 0.35f, kGreen, 0.7f, V3{0, 0, 1.6f});
+                }
+            }
+            if (s.active[q] == 1 && p.active == 0 && p.slots[1].ammo <= 0) {  // the heavy ran dry: back to the primary by itself
+                fx_.smoke(at + V3{0, 0, 1.1f}, 0.4f, 0.6f, {0, 0, 0.6f});
+                fx_.sparks(at + V3{0, 0, 1.1f}, 4, {0.7f, 0.7f, 0.7f}, 2.0f);
+                if (q == localSeat_) pops_.empty = 1.4f;
+            }
+            if (q == localSeat_) {
+                if (p.slots[1].ammo > s.ammo[q]) pops_.ammo = 1;
+                if (p.scrap > s.scrap[q]) pops_.scrap = 1;
+                for (int k = s.dash[q]; k < p.dashCharges && k < 4; ++k) pops_.dash[k] = 1;
+                if (s.gadgetCd[q] > 0 && p.gadgetCd == 0) pops_.gadget = 1;
+            }
+            if (s.bubble[q] > 0 && p.bubble == 0) {  // the Bubble's shell spent (or run out)
+                fx_.sparks(at + V3{0, 0, 0.9f}, 14, kBlue, 5.0f);
+                fx_.ring(at + V3{0, 0, 0.1f}, 2.2f, kBlue, 0.3f);
+            }
+            if (PState(s.state[q]) != p.state && p.state == PState::BledOut) {  // bled out: grey smoke where it lay
+                fx_.smoke(at + V3{0, 0, 0.5f}, 1.2f, 1.6f, {0, 0, 0.7f});
+                fx_.ring(at + V3{0, 0, 0.08f}, 3.0f, {0.35f, 0.35f, 0.35f}, 0.6f);
+            }
+            if (PState(s.state[q]) != p.state && p.state == PState::Extracted) {  // into the pod: green, up
+                fx_.ring(at + V3{0, 0, 0.08f}, 3.0f, kGreen * 0.7f, 0.5f);
+                for (int n = 0; n < 10; ++n)
+                    fx_.glow(at + V3{rng_.range(-0.5f, 0.5f), rng_.range(-0.5f, 0.5f), rng_.range(0.2f, 2.0f)}, 0.5f, kGreen, 0.8f, V3{0, 0, rng_.range(3.0f, 6.0f)});
+            }
+        }
+        s.health[q] = p.health, s.ammo[q] = p.slots[1].ammo, s.scrap[q] = p.scrap, s.bubble[q] = p.bubble;
+        s.active[q] = p.active, s.dash[q] = p.dashCharges, s.gadgetCd[q] = p.gadgetCd, s.state[q] = int(p.state);
+    }
+    // the pay multiplier: its pop and its bar's clock (the simulation's: a step lost each multiplierDecaySeconds without a Sweep)
+    const int m = g_world.multiplierStep();
+    if (!first && m != s.mult) {
+        pops_.mult = 1;
+        if (m < s.mult) pops_.multDrop = 1;
+        pops_.multSince = 0;
+    } else if (!first && g_world.tickCount() > s.tick) {
+        pops_.multSince += float(g_world.tickCount() - s.tick) / float(kTicksPerSecond);
+    }
+    s.mult = m;
+    s.tick = g_world.tickCount();
+    const int ph = int(g_world.phase());
+    if (!first && ph == int(Phase::Breather) && s.phase == int(Phase::Fight)) note("WAVE CLEAR", kAccent, 2.0f);
+    s.phase = ph;
+    {  // RUSH: the gate open once its kills are in
+        i32 gx, gy, need;
+        int gi;
+        if (g_world.rushGate(gx, gy, gi, need)) {
+            int kills = 0;
+            for (int q = 0; q < players_; ++q) kills += g_world.player(q).kills;
+            const bool open = kills >= need;
+            if (!first && gi == s.gate && open && !s.gateOpen) {
+                fx_.ring(simPos(gx, gy, 0.1f), 8.0f, kGreen * 0.6f, 0.5f);
+                for (int n = 0; n < 10; ++n)
+                    fx_.glow(simPos(gx, gy, 0.3f) + V3{rng_.range(-1.5f, 1.5f), rng_.range(-1.5f, 1.5f), 0}, 0.5f, kGreen, 0.9f, V3{0, 0, rng_.range(3.0f, 7.0f)});
+                note("GATE OPEN", 0x5BE36A, 1.6f);
+            }
+            s.gate = gi, s.gateOpen = open;
+        } else {
+            s.gate = -1, s.gateOpen = false;
+        }
+    }
+    if (g_world.contract().type == Mission::Blackout) {  // BLACKOUT: a lamp lit flares
+        const ArenaDef& ar = g_world.arena();
+        u32 lamps = 0;
+        for (int l = 0; l < ar.lampCount && l < 8; ++l) lamps |= u32(g_world.lampLit(l)) << l;
+        for (int l = 0; l < ar.lampCount && l < 8 && !first; ++l)
+            if (((lamps & ~s.lamps) >> l) & 1) {
+                const V3 c = simPos(ar.lampX[l], ar.lampY[l], 0.1f);
+                fx_.ring(c, 5.0f, lampColor_ * 0.6f, 0.5f);
+                fx_.light(c + V3{0, 0, 2.5f}, 3.0f, 2.5f, 10.0f, lampColor_, 0.4f);
+                for (int n = 0; n < 8; ++n)
+                    fx_.glow(c + V3{rng_.range(-0.6f, 0.6f), rng_.range(-0.6f, 0.6f), 0.2f}, 0.45f, lampColor_, 0.8f, V3{0, 0, rng_.range(2.0f, 4.0f)});
+            }
+        s.lamps = lamps;
+    }
+    for (int i = 0; i < kMaxEnemies; ++i) {
+        const Enemy& e = g_world.enemy(i);
+        if (e.state == EState::Dead || e.state == EState::Arriving) {
+            s.eKind[i] = -1;
+            continue;
+        }
+        if (!first && s.eKind[i] == e.kind) {
+            const V3 c = simPos(e.x, e.y);
+            const float r = float(e.radius) / kOne, h = height(e);
+            if (e.health > s.eHealth[i] && rng_.f01() < 0.35f)  // healing (Regenerating, Vampiric, a Fixer's beam, a heal pool)
+                fx_.glow(c + V3{rng_.range(-r, r), rng_.range(-r, r), rng_.range(0.3f, h)}, 0.4f, kGreen, 0.6f, V3{0, 0, 1.5f});
+            if (s.eBubble[i] > 0 && e.bubble <= 0) {  // Shielded: its bubble burst
+                fx_.sparks(c + V3{0, 0, h * 0.5f}, 16, kBlue, 6.0f);
+                fx_.ring(c + V3{0, 0, 0.1f}, r * 2.8f + 0.7f, kBlue, 0.3f);
+            } else if (s.eBubble[i] <= 0 && e.bubble > 0) {  // ... and back
+                fx_.ring(c + V3{0, 0, 0.1f}, r * 2.8f + 0.7f, kBlue * 0.8f, 0.4f);
+            }
+        }
+        s.eKind[i] = e.kind, s.eHealth[i] = e.health, s.eBubble[i] = e.bubble;
+    }
+}
+
+// An enemy's states that last, each frame (ART_DIRECTION 6: "Burn: flames on it. Shock: arcs"); an elite's gold ring (its bar:
+// hud.cpp drawFeedback) and its affixes' marks
+void Game::enemyLooks(const Enemy& e, V3 at, bool moving) {
+    const EnemyDef& d = g_content.enemies[e.kind];
+    const Tuning& tn = g_content.t;
+    const float t = time_, r = maxv(0.3f, float(e.radius) / kOne), h = height(e);
+    if (e.burnTicks > 0) {
+        if (rng_.f01() < 0.5f)
+            fx_.flame(at + V3{rng_.range(-r, r) * 0.6f, rng_.range(-r, r) * 0.6f, rng_.range(0.15f, h * 0.6f)}, rng_.range(0.55f, 0.85f) * minv(2.5f, 0.6f + r));
+        if (rng_.f01() < 0.05f) fx_.smoke(at + V3{0, 0, h}, 0.3f + r * 0.4f, 1.0f, {0, 0, 1.0f});
+    }
+    if (e.shockTicks > 0 && rng_.f01() < 0.4f) {
+        const V3 a = at + V3{rng_.range(-r, r) * 0.8f, rng_.range(-r, r) * 0.8f, rng_.range(0.2f, h)};
+        const float s = minv(1.5f, 0.4f + r * 0.5f);
+        fx_.bolt(a, a + V3{rng_.range(-s, s), rng_.range(-s, s), rng_.range(-s, s) * 0.6f}, {0.45f, 0.8f, 1.0f}, false);
+    }
+    if (e.bubble > 0) {  // Shielded: its bubble (Shock strips it)
+        const float br = r * 1.4f + 0.35f;
+        fx_.decal("ring", 0, at + V3{0, 0, 0.05f}, br * 2.0f, t * 1.5f, kBlue * 1.8f, 0.5f, true);
+        fx_.spot("glow", at + V3{0, 0, h * 0.5f}, br * 2.0f, kBlue * 0.12f, 0.35f);
+        if (rng_.f01() < 0.3f) {
+            const float a = rng_.range(0.0f, 6.283f), up = rng_.range(0.1f, 1.3f);
+            fx_.glow(at + V3{std::cos(a) * br * std::cos(up), std::sin(a) * br * std::cos(up), h * 0.15f + br * std::sin(up)}, 0.3f, kBlue, 0.2f);
+        }
+    }
+    if (e.affixes & kVolatile)  // it goes up when it dies: its core glows and beats
+        fx_.spot("glow", at + V3{0, 0, h * 0.5f}, r * 1.8f + 0.4f, kAffix[1] * (0.18f + 0.12f * std::sin(t * 9.0f)), 0.7f);
+    if ((e.affixes & kFrenzied) && i64(e.health) * 256 < i64(e.maxHealth) * tn.frenziedBelowQ8 && rng_.f01() < 0.3f)
+        fx_.glow(at + V3{rng_.range(-r, r) * 0.7f, rng_.range(-r, r) * 0.7f, rng_.range(0.3f, h)}, 0.3f, kAffix[7], 0.5f, V3{0, 0, 2.2f});
+    if (e.affixes & kCommanding)  // its aura: the ring the others are quickened in
+        fx_.decal("ring", 0, at + V3{0, 0, 0.04f}, float(tn.commandRange) / kOne * 2.0f, t * 0.3f, kAffix[11] * 0.7f, 0.2f, true);
+    if (e.affixes & kMagnetic)  // the ring it bends shots in
+        fx_.decal("ring", 0, at + V3{0, 0, 0.04f}, float(tn.magneticRange) / kOne * 2.0f, -t * 0.8f, kAffix[6] * 0.9f, 0.22f, true);
+    if ((e.affixes & kSwift) && moving && rng_.f01() < 0.15f) fx_.smoke(at + V3{0, 0, 0.15f}, 0.3f + r * 0.3f, 0.5f, {0, 0, 0.3f});
+    if ((e.affixes & kVampiric) && rng_.f01() < 0.08f)
+        fx_.glow(at + V3{rng_.range(-r, r) * 0.6f, rng_.range(-r, r) * 0.6f, rng_.range(0.3f, h)}, 0.3f, kAffix[8], 0.6f, V3{0, 0, 0.8f});
+    if (e.elite && e.mark == 0 && !d.healthBar)  // an elite (not a boss, not a mark: they have their own)
+        fx_.decal("ring", 0, at + V3{0, 0, 0.05f}, r * 2.0f + 1.0f, -t * 1.2f, kGold * 2.2f, 0.65f, true);
+    const u16 marks = u16(e.affixes & 0x0FFF);
+    if (marks) {  // a pip an affix, circling over it
+        int n = 0, count = 0;
+        for (int b = 0; b < 12; ++b) count += (marks >> b) & 1;
+        for (int b = 0; b < 12; ++b) {
+            if (!((marks >> b) & 1)) continue;
+            const float a = t * 1.8f + float(n++) * 6.283f / float(count);
+            fx_.spot("glow", at + V3{std::cos(a) * (r * 0.5f + 0.3f), std::sin(a) * (r * 0.5f + 0.3f), h + 0.4f}, 0.34f, kAffix[b], 0.95f);
+        }
+    }
+    const bool open = e.open > 0 && d.openTimesQ8 > 256;
+    if (e.state == EState::Stunned)  // dazed: three sparks circling over it
+        for (int k = 0; k < 3; ++k) {
+            const float a = t * 5.0f + float(k) * 2.094f;
+            fx_.spot("glow", at + V3{std::cos(a) * (r * 0.5f + 0.25f), std::sin(a) * (r * 0.5f + 0.25f), h + 0.2f}, 0.3f, kDaze, 0.9f);
+        }
+    if ((e.state == EState::Stunned && d.weakQ8 > 256) || open) {  // its weak point open: gold, shoot it now
+        fx_.decal("ring", 0, at + V3{0, 0, 0.06f}, r * 2.6f, t * 3.0f, kGold * (2.0f + std::sin(t * 10.0f)), 0.7f, true);
+        fx_.light(at + V3{0, 0, h}, 1.5f, 1.0f, 4.0f + r, {1.0f, 0.82f, 0.35f}, 0);
+    }
+}
+
+// A hero's states that last, each frame: a dash's trail, dazed (a baton), acid eating at it, DOUBLE TIME, DEAD AIR
+void Game::heroLooks(const Player& p, int s, V3 at) {
+    if (p.state != PState::Standing) return;
+    const float t = time_;
+    if (p.dashTicks > 0)
+        for (int k = 0; k < 2; ++k)
+            fx_.glow(at + V3{rng_.range(-0.25f, 0.25f), rng_.range(-0.25f, 0.25f), rng_.range(0.4f, 1.5f)}, 0.55f, seat_[s] * 0.8f, 0.22f);
+    if (p.stagger > 0)
+        for (int k = 0; k < 3; ++k) {
+            const float a = t * 6.0f + float(k) * 2.094f;
+            fx_.spot("glow", at + V3{std::cos(a) * 0.45f, std::sin(a) * 0.45f, 2.15f}, 0.3f, kDaze, 0.9f);
+        }
+    if (p.corrode > 0 && rng_.f01() < 0.25f)  // green drops
+        fx_.glow(at + V3{rng_.range(-0.35f, 0.35f), rng_.range(-0.35f, 0.35f), rng_.range(0.8f, 1.6f)}, 0.22f, {0.62f, 1.0f, 0.18f}, 0.5f, V3{0, 0, -2.0f});
+    if (p.powerTicks[0] > 0) {  // DOUBLE TIME: its orange at the feet, sparks coming off
+        fx_.decal("ring", 0, at + V3{0, 0, 0.03f}, 1.9f + 0.15f * std::sin(t * 12.0f), t * 4.0f, kOrange * 2.2f, 0.6f, true);
+        if (rng_.f01() < 0.2f)
+            fx_.glow(at + V3{rng_.range(-0.4f, 0.4f), rng_.range(-0.4f, 0.4f), rng_.range(0.3f, 1.4f)}, 0.3f, kOrange, 0.4f, V3{0, 0, 1.5f});
+    }
+    if (p.otTicks > 0 && g_content.heroes[p.hero].overtime == OvertimeKind::DeadAir) {  // unseen: a pale shimmer where it is
+        fx_.decal("glow", 0, at + V3{0, 0, 0.04f}, 2.4f, 0, V3{0.75f, 0.85f, 1.0f} * 0.6f, 0.3f, true);
+        if (rng_.f01() < 0.35f)
+            fx_.glow(at + V3{rng_.range(-0.5f, 0.5f), rng_.range(-0.5f, 0.5f), rng_.range(0.3f, 1.9f)}, 0.4f, {0.8f, 0.9f, 1.0f}, 0.3f);
+    }
 }
 
 // ---------------------------------------------------------------------------------------------------------------- the frame
@@ -696,7 +1158,13 @@ void Game::syncActors(float alpha, float dt) {
         const Actor& a = scene_.actor(i);
         if (a.tag < 0 || a.tag / 1024 != kTagPickup) continue;
         const Pickup& p = g_world.pickup(a.tag % 1024);
-        if (p.kind == PickKind::None || p.kind == PickKind::Scrap || int(p.gen) != a.lastState) scene_.remove(i);
+        if (p.kind == PickKind::None || p.kind == PickKind::Scrap || int(p.gen) != a.lastState) {
+            if (a.life < 0.6f) {  // it ran out (one taken leaves with its burst: pickupTaken)
+                fx_.smoke(a.pos + V3{0, 0, 0.4f}, 0.7f, 0.7f, {0, 0, 0.8f});
+                fx_.sparks(a.pos + V3{0, 0, 0.4f}, 6, {0.8f, 0.8f, 0.8f}, 2.5f);
+            }
+            scene_.remove(i);
+        }
     }
     int enemyActor[kMaxEnemies];
     int pickupActor[kMaxPickups];
@@ -828,30 +1296,50 @@ void Game::syncActors(float alpha, float dt) {
             if (e.parry > 0 && m.clipSpecial >= 0) a.act = m.clipSpecial, a.actTime = 0;  // blades (claws) up
             a.lastState = look;
         }
+        if (a.scale > 0.01f) enemyLooks(e, a.pos + V3{0, 0, a.z}, moving);  // (not a Stalker out of sight)
     }
     // the dead whose death came with no event (a restart): gone without parts
     for (int i = scene_.count() - 1; i >= 0; --i) {
         Actor& a = scene_.actor(i);
         if (a.tag >= 0 && a.tag / 1024 == kTagEnemy && g_world.enemy(a.tag % 1024).state == EState::Dead) scene_.kill(a, {0, 0, 1});
     }
-    // pickups with a mesh (scrap is a glint, drawn by drawZones)
+    // pickups with a mesh (scrap is a glint, drawn by drawZones). ART_DIRECTION 6: each a light pillar in its colour, seen
+    // from across the arena, a ring turning under it and (near the camera) its light, look.json effectLights.pickupPillar;
+    // in its last 4 s it blinks, faster in the last 1.5; a new one pops up in its colour
+    int lit = 0;
     for (int i = 0; i < kMaxPickups; ++i) {
         const Pickup& p = g_world.pickup(i);
         if (p.kind == PickKind::None || p.kind == PickKind::Scrap) continue;
         const char* mesh = p.kind == PickKind::Health ? "health_pack" : p.kind == PickKind::Ammo ? "heavy_ammo"
                          : p.kind == PickKind::Crate || p.kind == PickKind::Salvage ? "crate" : "powerup";  // (SALVAGE's crate: a crate)
+        const V3 col = pickupColor(p.kind, p.powerup, p.crate);
         if (pickupActor[i] < 0) {
             Actor* a = scene_.add(mesh, simPos(p.x, p.y), 0);
             if (!a) continue;
             a->tag = tagOf(kTagPickup, i);
             a->lastState = p.gen;
             pickupActor[i] = scene_.count() - 1;
+            if (g_world.contractTicks() > kTicksPerSecond) {
+                fx_.ring(simPos(p.x, p.y, 0.08f), 1.6f, col, 0.3f);
+                fx_.sparks(simPos(p.x, p.y, 0.5f), 6, col, 3.0f);
+            }
         }
         Actor& a = scene_.actor(pickupActor[i]);
         const bool spin = p.kind != PickKind::Crate && p.kind != PickKind::Salvage;
         a.pos = simPos(p.x, p.y);
         a.z = spin ? 0.25f + 0.12f * std::sin(time_ * 3.0f + float(i)) : 0;
         if (spin) a.yaw = a.aim = time_ * 1.8f + float(i);
+        const float left = float(p.ticks) / float(kTicksPerSecond);
+        const bool on = p.kind == PickKind::Salvage || left > 4.0f || std::sin(time_ * (left > 1.5f ? 12.0f : 24.0f)) > -0.3f;
+        a.life = left;
+        a.scale = on ? 1.0f : 0.001f;
+        const V3 g = simPos(p.x, p.y, 0.04f);
+        const float k = on ? 1.0f : 0.3f, tall = p.kind == PickKind::Health || p.kind == PickKind::Ammo ? 3.0f : 4.5f;
+        fx_.standing("pillar", g, 0.6f, tall, col * (0.6f * k), 0.4f);
+        fx_.decal("ring", 0, g, 1.4f, time_ * 1.5f + float(i), col * (2.2f * k), 0.6f, true);
+        fx_.decal("glow", 0, g, 1.8f, 0, col * (0.7f * k), 0.35f, true);
+        if (lit < 6 && length(g - camTarget_) < 20.0f)
+            fx_.light(g + V3{0, 0, 1.0f}, pickupLight_[0] * k, pickupLight_[1], pickupLight_[2], col, 0), ++lit;
     }
 }
 
@@ -1380,6 +1868,7 @@ void Game::drawZones() {
         }
         if (p.otTicks > 0 && h.overtime == OvertimeKind::Triage) fx_.decal("glow", 0, at, float(h.otRadius) / kOne * 2, 0, seat_[s], 0.3f, true);
         if (p.bubble > 0) fx_.decal("ring", 0, at + V3{0, 0, 0.9f}, 2.0f, t, V3{0.47f, 0.82f, 1.0f} * 2.0f, 0.6f, true);
+        heroLooks(p, s, at);
     }
     // (the quadrant guide lines on the ground, an X from the squad, are gone: the owner, 2026-11-27, "pretty distracting";
     // the HUD's Sweep ring and the first contracts' hint still teach the rule)
@@ -1496,6 +1985,30 @@ void Game::viewFrame(float dt, float alpha) {
         n.pos.z += dt * 1.2f;
         if (n.age > 0.8f) {
             numbers_[i] = numbers_[--numberCount_];
+            continue;
+        }
+        ++i;
+    }
+    // the feedback's pulses fall back; a pickup's word rises 1.2 s; the health bars' white trail drains after a hit
+    auto fall = [&](float& v, float rate) { v = maxv(0.0f, v - dt * rate); };
+    for (int s = 0; s < 4; ++s) {
+        fall(pops_.heal[s], 2.5f), fall(pops_.shield[s], 2.5f), fall(pops_.shieldBack[s], 2.0f), fall(healCd_[s], 1.0f);
+        fall(pops_.dash[s], 3.0f), fall(pops_.lit[s], 2.5f);
+    }
+    fall(pops_.ammo, 3.0f), fall(pops_.empty, 1.0f), fall(pops_.scrap, 4.0f), fall(pops_.mult, 2.0f), fall(pops_.multDrop, 1.5f);
+    fall(pops_.gadget, 2.5f), fall(pops_.swap, 4.0f), fall(noteTime_, 1.0f);
+    if (worldActive_)
+        for (int s = 0; s < players_; ++s) {
+            const Player& p = g_world.player(s);
+            const float hf = clampv(float(p.health) / float(maxv(1, p.maxHealth)), 0.0f, 1.0f);
+            pops_.shown[s] = hf >= pops_.shown[s] ? hf : maxv(hf, pops_.shown[s] - dt * 0.5f);
+        }
+    for (int i = 0; i < labelCount_;) {
+        Label& l = labels_[i];
+        l.age += dt;
+        l.pos.z += dt * 0.5f;
+        if (l.age > 1.0f) {
+            labels_[i] = labels_[--labelCount_];
             continue;
         }
         ++i;

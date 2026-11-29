@@ -38,8 +38,9 @@ public:
     void explosion(V3 pos, float radius);
     void sparks(V3 pos, int n, V3 color, float speed);
     void splash(V3 pos, V3 color, float size);
-    void bolt(V3 a, V3 b, V3 color);
-    void glow(V3 pos, float size, V3 color, float life);
+    void bolt(V3 a, V3 b, V3 color, bool lit = true);  // (an arc on a shocked enemy: no light of its own)
+    void glow(V3 pos, float size, V3 color, float life, V3 vel = {});  // (a mote: drifting at vel)
+    void flame(V3 pos, float size);  // a lick of fire going up (a burning enemy)
     void smoke(V3 pos, float size, float life, V3 vel);
     void casing(V3 pos, V3 dir);
     void ring(V3 pos, float radius, V3 color, float life);
@@ -51,6 +52,7 @@ public:
     // Each frame's decals (drawn once, not kept): flat on the ground, blended under the particles.
     void decal(const char* sprite, int frame, V3 pos, float size, float rot, V3 color, float alpha, bool additive);
     void standing(const char* sprite, V3 pos, float width, float height, V3 color, float alpha);  // a pillar or a sun shaft
+    void spot(const char* sprite, V3 pos, float size, V3 color, float alpha);  // facing the camera (a status pip)
     // A flat decal stretched to `length` along its rotation's +v (a telegraph's line); pos is its centre pivot.
     void decalRect(const char* sprite, V3 pos, float width, float length, float rot, V3 color, float alpha, bool additive);
 

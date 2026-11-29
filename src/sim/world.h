@@ -341,6 +341,8 @@ public:
     int traceBeam(i32 x, i32 y, u16 ang, i32 range, int bounces, int self, bool crystals, BeamSeg* out, int cap, bool* selfHit) const;
     // a blocker taken out (a broken shard cover or crystal): bit b of the arena's blockers
     bool blockerGone(int b) const { return (blockerOff_ >> b) & 1; }
+    // a shot at (x, y) would stop on a wall or the arena's rim (the view ends a tracer there and sparks fly off it)
+    bool shotBlocked(i32 x, i32 y) const { return blocked(x, y, 0, true); }
     // world 10: 0 while a boss with a second stage (the Board) stands, then 1 + that stage's phase (Executive Decision);
     // read from the enemies, so a co-op client gets the same. The arena's hazards with a `stage` wait for it.
     int bossStage() const;

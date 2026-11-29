@@ -304,6 +304,7 @@ int CoopSession::encodeSnapshot(const World& wc, int clientSeat, u8* out, int ca
         o.u8v(u8(minv(p.frost, 255))), o.u8v(u8(minv(p.frozen, 255)));
         o.u8v(u8(minv(p.held, 255))), o.u8v(u8(p.heldBy + 1)), o.u8v(u8(minv(p.stagger, 255)));  // world 8's vine and baton
         o.u8v(u8(minv(p.marked / 4, 255))), o.u8v(p.gripped), o.u8v(p.carrying);  // world 10: a mark, a claw; SALVAGE's crate
+        o.u8v(u8(minv(p.corrode / 4, 255)));                                        // world 9: acid on it (the view's drops)
         for (const WeaponState& ws : p.slots) o.u8v(u8(ws.def + 1)), o.u16v(u16(ws.ammo)), o.u16v(u16(ws.heat >> 1)), o.u8v(u8(ws.firing)), o.u16v(u16(ws.spin));
         o.u16v(u16(p.gadgetCd)), o.i32v(p.overtime), o.u16v(u16(p.otTicks)), o.u16v(p.otAim), o.i16v(pos(p.otX)), o.i16v(pos(p.otY));
         o.i32v(p.bubble), o.i32v(p.scrap), o.u16v(u16(p.kills)), o.u8v(u8(p.claims)), o.u16v(u16(p.claimTimer)), o.u16v(u16(p.reviveProgress));
@@ -323,7 +324,9 @@ int CoopSession::encodeSnapshot(const World& wc, int clientSeat, u8* out, int ca
         const bool egg = e.hatchTotal > 0;  // world 9: an Egg Cluster's clock; a parry's guard up
         u8 flags = u8((info ? 1 : 0) | (high ? 2 : 0) | (arriving ? 4 : 0) | (e.arrival ? 8 : 0) | (e.flash > 0 ? 16 : 0) | (e.swelled ? 32 : 0) |
                       (e.parry > 0 ? 64 : 0) | (egg ? 128 : 0));
-        o.u8v(u8(i)), o.u8v(u8(e.kind)), o.u8v(u8(e.state)), o.u8v(flags);
+        // (the state's byte carries what the view shows on it: burning 16, shocked 32, a Shielded bubble 64)
+        const u8 looks = u8((e.burnTicks > 0 ? 16 : 0) | (e.shockTicks > 0 ? 32 : 0) | (e.bubble > 0 ? 64 : 0));
+        o.u8v(u8(i)), o.u8v(u8(e.kind)), o.u8v(u8(u8(e.state) | looks)), o.u8v(flags);
         o.i16v(pos(e.x)), o.i16v(pos(e.y)), o.u8v(u8(e.yaw >> 8)), o.u8v(u8(minv(e.scaleQ8 / 2, 255)));
         if (arriving) o.u8v(u8(minv(e.timer, 255)));
         if (high) o.i16v(pos(e.z));
@@ -374,7 +377,11 @@ int CoopSession::encodeSnapshot(const World& wc, int clientSeat, u8* out, int ca
         for (int i = 0; i < kMaxPickups && k < kc; ++i) {
             const Pickup& p = pk[i];
             if (!sendIt(p) || (pass == 0) == (p.kind == PickKind::Scrap)) continue;
-            o.u8v(u8(i)), o.u8v(u8(p.gen)), o.u8v(u8(p.kind)), o.u8v(u8(p.crate)), o.i16v(pos(p.x)), o.i16v(pos(p.y)), o.u8v(p.seat);
+            // (the kind's byte carries the time it has left for the view's blink: under 4 s 128, 1.5 s 64, 0.5 s 32; a
+            // power-up's byte is which one, a crate's its kind)
+            const u8 left = u8((p.ticks < 4 * kTicksPerSecond ? 128 : 0) | (p.ticks < 3 * kTicksPerSecond / 2 ? 64 : 0) | (p.ticks < kTicksPerSecond / 2 ? 32 : 0));
+            o.u8v(u8(i)), o.u8v(u8(p.gen)), o.u8v(u8(u8(p.kind) | left)), o.u8v(u8(p.kind == PickKind::Powerup ? p.powerup + 1 : int(p.crate)));
+            o.i16v(pos(p.x)), o.i16v(pos(p.y)), o.u8v(p.seat);
             ++k;
         }
     // the events since the last snapshot
@@ -455,6 +462,7 @@ bool CoopSession::applySnapshot(const u8* d, u32 n, World& w) {
         p.frost = i32(r.u8v()), p.frozen = i32(r.u8v());
         p.held = i32(r.u8v()), p.heldBy = int(r.u8v()) - 1, p.stagger = i32(r.u8v());
         p.marked = i32(r.u8v()) * 4, p.gripped = r.u8v() ? 1 : 0, p.carrying = r.u8v() ? 1 : 0;
+        p.corrode = i32(r.u8v()) * 4;
         for (WeaponState& ws : p.slots) {
             const int def = int(r.u8v()) - 1;
             ws.def = def < w.content().weaponCount ? def : -1;
@@ -471,12 +479,13 @@ bool CoopSession::applySnapshot(const u8* d, u32 n, World& w) {
     const u32 ne = r.u16v();
     if (ne > u32(kMaxEnemies)) return false;
     for (u32 k = 0; k < ne; ++k) {
-        const u32 i = r.u8v(), kind = r.u8v(), state = r.u8v(), flags = r.u8v();
+        const u32 i = r.u8v(), kind = r.u8v(), sl = r.u8v(), flags = r.u8v(), state = sl & 15;
         if (i >= u32(kMaxEnemies) || kind >= u32(w.content().enemyCount) || state > u32(EState::Swelling) || state == 0) return false;
         Enemy& e = es[i];
         const bool fresh = e.state == EState::Dead || e.kind != int(kind);
         e.kind = int(kind);
         e.state = EState(state);
+        e.burnTicks = (sl & 16) ? 1 : 0, e.shockTicks = (sl & 32) ? 1 : 0, e.bubble = (sl & 64) ? 1 : 0;  // (for the view)
         const i32 x = unpos(r.i16v()), y = unpos(r.i16v());
         e.px = fresh ? x : e.x, e.py = fresh ? y : e.y;
         e.x = x, e.y = y;
@@ -547,8 +556,11 @@ bool CoopSession::applySnapshot(const u8* d, u32 n, World& w) {
         if (i >= u32(kMaxPickups)) return false;
         Pickup& p = pk[i];
         p.gen = u16(r.u8v());
-        p.kind = PickKind(minv<u32>(r.u8v(), u32(PickKind::Crate)));
-        p.crate = CrateKind(minv<u32>(r.u8v(), u32(CrateKind::Scrap)));
+        const u32 kl = r.u8v(), cb = r.u8v();
+        p.kind = PickKind(minv<u32>(kl & 31, u32(PickKind::Salvage)));  // (it stopped at Crate: SALVAGE's crate came over as one)
+        p.ticks = (kl & 32) ? kTicksPerSecond / 4 : (kl & 64) ? kTicksPerSecond : (kl & 128) ? 3 * kTicksPerSecond : 0x3FFFFFFF;
+        p.powerup = p.kind == PickKind::Powerup && cb > 0 && cb <= u32(w.content().powerupCount) ? int(cb) - 1 : -1;
+        p.crate = p.kind == PickKind::Crate ? CrateKind(minv<u32>(cb, u32(CrateKind::Scrap))) : CrateKind::None;
         p.x = unpos(r.i16v()), p.y = unpos(r.i16v());
         p.seat = u8(r.u8v());
     }
