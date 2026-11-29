@@ -14,6 +14,7 @@ import bpy
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
+from mathutils import Euler, Quaternion  # noqa: E402
 from sq_art import FACTION_GLOW, SEAT, SEAT_GLOW, TWO_SIDED, Model, V, cos01, lin, sin01  # noqa: E402
 
 ROOT = os.path.dirname(os.path.dirname(HERE))
@@ -57,6 +58,8 @@ def hero():
         elbows[s] = (sh + hands[s]) * 0.5 + V((-0.08, sy * 0.20, -0.14))
         m.bone('arm_' + s, 'torso', sh, upper=True)
         m.bone('fore_' + s, 'arm_' + s, elbows[s], upper=True)
+    for s, sy in (('l', 1), ('r', -1)):    # the ankles (last, so the older bones keep their places)
+        m.bone('foot_' + s, 'shin_' + s, (0, sy * 0.21, 0.18))
     m.mat('dark', lin('#3F434D'), rough=0.42, metal=0.6)
     m.mat('steel', lin('#8B9099'), rough=0.40, metal=0.5)
     m.mat('seat', (0.80, 0.80, 0.80), rough=0.32, coat=0.5, flags=SEAT)
@@ -67,7 +70,7 @@ def hero():
         m.cyl('thigh_' + s, 'dark', 0.17, 0.155, (0, sy * 0.19, 1.0), (0, y, 0.62))
         m.sph('shin_' + s, 'seat', 0.15, (0.05, y, 0.62))
         m.cyl('shin_' + s, 'steel', 0.135, 0.125, (0, y, 0.62), (0, y, 0.18))
-        m.box('shin_' + s, 'dark', (0.40, 0.25, 0.20), (0.06, y, 0.10))
+        m.box('foot_' + s, 'dark', (0.40, 0.25, 0.20), (0.06, y, 0.10))
         sh = V((0.0, sy * 0.50, 1.62))
         m.cyl('arm_' + s, 'dark', 0.12, 0.11, sh, elbows[s])
         m.cyl('fore_' + s, 'seat', 0.12, 0.14, elbows[s], hands[s])
@@ -95,36 +98,127 @@ def hero():
     m.attach_pt('pack', 'torso', (-0.58, 0, 1.52), (-1, 0, 0))
     out(m)
 
+    # The legs on the ground (the owner, 2026-11-29: "need to fix the legs again"). The run, the backpedal and the side
+    # steps place each ankle by two-bone IK: a standing foot lies flat and stays put while the body passes over it, at
+    # exactly the stride the game plays the clip at (src/game/view.cpp: run 2.2 m, back 1.7 m, step 1.6 m a cycle in the
+    # world; the model is HERO_SCALE smaller). The run's heel lifts off its toe at the end; the swinging foot is picked
+    # up, carried in an arc and set down, hanging from its shin in mid-air. The other clips leave the ankles at rest.
+    hip = {'l': V((0, 0.19, 1.0)), 'r': V((0, -0.19, 1.0))}
+    knee = {'l': V((0, 0.21, 0.62)), 'r': V((0, -0.21, 0.62))}
+    ankle = {'l': V((0, 0.21, 0.18)), 'r': V((0, -0.21, 0.18))}
+    sole_mid, toe_tip, heel_back = V((0.06, 0, -0.18)), V((0.26, 0, -0.18)), V((-0.14, 0, -0.18))   # from the ankle
+    pelvis_at = V((0, 0, 1.06))
+
+    def rot_y(v, a):
+        return V((v.x * math.cos(a) + v.z * math.sin(a), v.y, -v.x * math.sin(a) + v.z * math.cos(a)))
+
+    def leg_ik(s, target, prot, pd):
+        """The thigh's (rx, ry) and the knee's bend that put the ankle at `target` (model space), the pelvis turned by the
+        Euler `prot` and moved by `pd`. The knee bends one way; a target out of reach gets the leg pointed at it."""
+        f = Euler(prot, 'XYZ').to_matrix().transposed() @ (V(target) - pelvis_at - V(pd)) + pelvis_at - hip[s]
+        k0, s0 = knee[s] - hip[s], ankle[s] - knee[s]
+        p = k0.x * s0.x + k0.z * s0.z
+        q = k0.x * s0.z - k0.z * s0.x
+        a, phi = math.hypot(p, q), math.atan2(q, p)
+        c = (f.length_squared - k0.length_squared - s0.length_squared - 2 * k0.y * s0.y) / 2
+        bend = phi + math.acos(max(-1.0, min(1.0, c / a)))
+        leg = k0 + rot_y(s0, bend)
+        rho, gam = math.hypot(leg.y, leg.z), math.atan2(leg.z, leg.y)
+        turn = math.acos(max(-1.0, min(1.0, f.y / rho)))
+        wrap = lambda r: (r + pi) % (2 * pi) - pi  # noqa: E731
+        rx = min((wrap(-turn - gam), wrap(turn - gam)), key=abs)  # the thigh's nearer turn: never the leg flipped over
+        mz = leg.y * math.sin(rx) + leg.z * math.cos(rx)
+        ry = wrap(math.atan2(f.x, f.z) - math.atan2(leg.x, mz))
+        return rx, ry, bend
+
+    def legs_on(feet, prot, pd):
+        """feet {side: (ankle target, foot pitch, hold)}: the thigh, shin and foot of each. The foot is pitched `pitch` in
+        the model (toe down +) as far as `hold` says (1 on the ground), else it hangs from its shin."""
+        out = {}
+        mp = Euler(prot, 'XYZ').to_matrix()
+        for s, (target, pitch, hold) in feet.items():
+            rx, ry, bend = leg_ik(s, target, prot, pd)
+            thigh, shin = Euler((rx, ry, 0), 'XYZ').to_matrix(), Euler((0, bend, 0), 'XYZ').to_matrix()
+            got = pelvis_at + V(pd) + mp @ (hip[s] - pelvis_at + thigh @ (knee[s] - hip[s] + shin @ (ankle[s] - knee[s])))
+            assert (got - target).length < 0.002, ('hero leg out of reach', s, tuple(target), tuple(got))
+            flat = ((mp @ thigh @ shin).transposed() @ Euler((0, pitch, 0), 'XYZ').to_matrix()).to_quaternion()
+            e = Quaternion().slerp(flat, hold).to_euler('XYZ')
+            out.update({'thigh_' + s: R(x=rx, y=ry), 'shin_' + s: R(y=bend), 'foot_' + s: R(x=e.x, y=e.y, z=e.z)})
+        return out
+
+    def planted(ground, pitch):
+        """The ankle of a foot whose sole's middle lay flat at `ground`, pitched `pitch` (toe down +) about its toe, or
+        (toe up) about its heel: that end stays where it was."""
+        tip = toe_tip if pitch >= 0 else heel_back
+        return ground + (tip - sole_mid) - rot_y(tip, pitch)
+
+    def ease(w, k):
+        return 0.5 - 0.5 * math.cos(pi * w ** k)
+
+    def foot(u, duty, down_at, up_at, lift, toe_off=0.0, heel_on=0.0, early=0.7, late=1.5):
+        """One foot over the cycle (u in 0..1) as (ankle, foot pitch, hold). On the ground while u < duty, its sole's middle
+        from `down_at` to `up_at` at a steady pace; it lands pitched `heel_on` (rolling flat over the first 15%) and its
+        heel lifts to `toe_off` over the last 40%. Then in the air: an arc `lift` high, peaking early (`early` < 1),
+        carried late (`late` > 1), back to `down_at`."""
+        if u < duty:
+            k = u / duty
+            pitch = toe_off * max(0.0, (k - 0.6) / 0.4) ** 2 + heel_on * max(0.0, 1 - k / 0.15) ** 2
+            return planted(down_at.lerp(up_at, k), pitch), pitch, 1.0
+        w = (u - duty) / (1 - duty)
+        at = planted(up_at, toe_off).lerp(planted(down_at, heel_on), ease(w, late)) + V((0, 0, lift * math.sin(pi * w ** early)))
+        return at, toe_off + (heel_on - toe_off) * ease(w, 1.0), 1.0 - math.sin(pi * w)
+
+    s_run, s_back, s_step = 2.2 / HERO_SCALE, 1.7 / HERO_SCALE, 1.6 / HERO_SCALE
+    deg = math.radians
+
     def run(t):
-        s, c = sin01(t), cos01(t)
-        return {'pelvis': R(z=0.05 * s, d=(0, 0, 0.03 * cos01(2 * t))),
-                'thigh_l': R(y=-0.62 * s), 'shin_l': R(y=0.12 + 0.95 * max(0.0, c)),
-                'thigh_r': R(y=0.62 * s), 'shin_r': R(y=0.12 + 0.95 * max(0.0, -c)),
-                'torso': R(y=0.13, z=-0.05 * s), 'head': R(y=-0.09),
-                'arm_l': R(y=0.03 * sin01(2 * t)), 'arm_r': R(y=0.03 * sin01(2 * t))}
+        """Each foot on the ground 36% of the cycle, the left from t 0, the right from 0.5: it lands toes up a little ahead
+        of the hip, the knee giving to 38 degrees, and leaves well behind off its toe; the hips lowest at mid-stance."""
+        duty, ahead = 0.36, -0.08
+        reach = duty * s_run / 2
+        prot, pd = (0, 0, -0.06 * cos01(t)), (0, 0, -0.03 - 0.02 * math.cos(4 * pi * (t - duty / 2)))
+        feet = {s: foot((t - ph) % 1.0, duty, V((ahead + reach, sy * 0.21, 0)), V((ahead - reach, sy * 0.21, 0)), 0.26,
+                        toe_off=deg(30), heel_on=deg(-10))
+                for s, sy, ph in (('l', 1, 0.0), ('r', -1, 0.5))}
+        q = legs_on(feet, prot, pd)
+        q.update({'pelvis': (prot, pd), 'torso': R(y=0.13, z=-prot[2]), 'head': R(y=-0.09),
+                  'arm_l': R(y=0.03 * sin01(2 * t)), 'arm_r': R(y=0.03 * sin01(2 * t))})
+        return q
 
     def back(t):
-        """A backpedal (the owner, 2026-11-27: "legs do not backpedal or strafe"): the run's swing turned round and shorter,
-        each knee lifting as its leg reaches back; the chest upright, a little back, as if still facing the fight."""
-        s, c = sin01(t), cos01(t)
-        return {'pelvis': R(z=0.04 * s, d=(0, 0, 0.025 * cos01(2 * t))),
-                'thigh_l': R(y=0.46 * s), 'shin_l': R(y=0.14 + 0.80 * max(0.0, c)),
-                'thigh_r': R(y=-0.46 * s), 'shin_r': R(y=0.14 + 0.80 * max(0.0, -c)),
-                'torso': R(y=-0.05, z=-0.04 * s), 'head': R(y=0.03),
-                'arm_l': R(y=0.02 * sin01(2 * t)), 'arm_r': R(y=0.02 * sin01(2 * t))}
+        """A backpedal (the owner, 2026-11-27: "legs do not backpedal or strafe"): each foot lands behind on its toes and
+        is passed under the body to the front, 40% of the cycle, then is picked up and reached back; the chest upright, a
+        little back, still facing the fight."""
+        duty, ahead = 0.40, 0.02
+        reach = duty * s_back / 2
+        prot, pd = (0, 0, 0.04 * cos01(t)), (0, 0, -0.05 - 0.015 * math.cos(4 * pi * (t - duty / 2)))
+        feet = {s: foot((t - ph) % 1.0, duty, V((ahead - reach, sy * 0.21, 0)), V((ahead + reach, sy * 0.21, 0)), 0.18,
+                        toe_off=deg(-5), heel_on=deg(8), early=1.0, late=0.8)
+                for s, sy, ph in (('l', 1, 0.0), ('r', -1, 0.5))}
+        q = legs_on(feet, prot, pd)
+        q.update({'pelvis': (prot, pd), 'torso': R(y=-0.05, z=-prot[2]), 'head': R(y=0.03),
+                  'arm_l': R(y=0.02 * sin01(2 * t)), 'arm_r': R(y=0.02 * sin01(2 * t))})
+        return q
 
     def strafe(sgn):
-        """A side shuffle toward +y (the hero's left) when sgn is 1, -y when -1: both feet swing out toward the travel a
-        quarter cycle apart (they never cross), each knee lifting the foot clear as it reaches; the hips sway, the chest
-        leans a little into the move."""
+        """Side steps toward +y (the hero's left) when sgn is 1, -y when -1, facing the aim, low and wide: the lead foot
+        lands out wide, the trail foot a fifth of the cycle later beside it, both pushing across together, then a hop with
+        both feet up. The feet stay 0.28 m apart and never cross; the chest leans a little into the move."""
+        lead, trail = ('l', 'r') if sgn > 0 else ('r', 'l')
+        duty, lag = 0.32, 0.2
+        wide = ((duty + lag) * s_step + 0.28) / 2
+        first = 0.0 if sgn > 0 else 0.5               # the left foot lands at t 0 and the right at 0.5, as in the run
+
         def fn(t):
-            sl, cl = sin01(t), cos01(t)
-            sr, cr = sin01(t - 0.25), cos01(t - 0.25)
-            return {'pelvis': R(x=0.04 * sgn * sin01(2 * t), d=(0, 0, 0.02 * cos01(2 * t))),
-                    'thigh_l': R(x=sgn * 0.27 * sl, y=-0.16 * max(0.0, cl)), 'shin_l': R(y=0.12 + 0.70 * max(0.0, cl)),
-                    'thigh_r': R(x=sgn * 0.27 * sr, y=-0.16 * max(0.0, cr)), 'shin_r': R(y=0.12 + 0.70 * max(0.0, cr)),
-                    'torso': R(x=-0.05 * sgn, y=0.07), 'head': R(x=0.03 * sgn, y=-0.05),
-                    'arm_l': R(y=0.02 * sin01(2 * t)), 'arm_r': R(y=0.02 * sin01(2 * t))}
+            prot, pd = (0, 0, 0), (0, 0, -0.09 - 0.02 * math.cos(2 * pi * (t - first - 0.33)))
+            feet = {lead: foot((t - first) % 1.0, duty, V((0.05, sgn * wide, 0)), V((0.05, sgn * (wide - duty * s_step), 0)),
+                               0.12, early=1.0, late=1.0),
+                    trail: foot((t - first - lag) % 1.0, duty, V((-0.03, sgn * (duty * s_step - wide), 0)), V((-0.03, -sgn * wide, 0)),
+                                0.12, early=1.0, late=1.0)}
+            q = legs_on(feet, prot, pd)
+            q.update({'pelvis': (prot, pd), 'torso': R(x=-0.05 * sgn, y=0.07), 'head': R(x=0.03 * sgn, y=-0.05),
+                      'arm_l': R(y=0.02 * sin01(2 * t)), 'arm_r': R(y=0.02 * sin01(2 * t))})
+            return q
         return fn
 
     def idle(t):
@@ -178,10 +272,10 @@ def hero():
                   'head': R(y=-0.30, z=0.30)},
         'lucky': {'pelvis': R(x=-0.08), 'thigh_r': R(x=-0.10, y=-0.26), 'shin_r': R(y=0.40), 'torso': R(y=-0.18, z=0.15), 'head': R(x=-0.15, y=-0.25)},
     }
-    m.export_clips(os.path.join(ANIM, 'hero.sqa'), [('idle', 30, 30, True, idle), ('run', 20, 30, True, run),
+    m.export_clips(os.path.join(ANIM, 'hero.sqa'), [('idle', 30, 30, True, idle), ('run', 24, 30, True, run),
                                                     ('dash', 8, 30, False, dash), ('down', 24, 30, True, down), ('hit', 6, 30, False, hit)]
                    + [('pose_' + k, 30, 30, True, pose(v)) for k, v in poses.items()]
-                   + [('back', 20, 30, True, back), ('strafe_l', 18, 30, True, strafe(1)), ('strafe_r', 18, 30, True, strafe(-1))])
+                   + [('back', 24, 30, True, back), ('strafe_l', 24, 30, True, strafe(1)), ('strafe_r', 24, 30, True, strafe(-1))])
 
 
 # ------------------------------------------------------------------ weapons (origin at the grip, +x down the barrel)
@@ -872,7 +966,7 @@ def goremaw():
         p['head'] = R(z=0.22 * k)
         return p
 
-    m.export_clips(os.path.join(ANIM, 'goremaw.sqa'), [('idle', 48, 30, True, idle), ('run', 20, 30, True, run), ('windup', 24, 30, False, windup),
+    m.export_clips(os.path.join(ANIM, 'goremaw.sqa'), [('idle', 48, 30, True, idle), ('run', 24, 30, True, run), ('windup', 24, 30, False, windup),
                                                        ('attack', 16, 30, False, attack), ('special', 30, 30, True, special), ('hit', 6, 30, False, hit)])
 
 

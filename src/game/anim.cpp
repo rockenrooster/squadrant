@@ -45,6 +45,11 @@ float clipSeconds(const ClipSet& c, int clip) {
     return float(k.frames) / float(k.fps);
 }
 
+float phaseSeconds(const ClipSet& c, int clip, float phase) {
+    float whole = 0;
+    return std::modf(phase, &whole) * clipSeconds(c, clip);
+}
+
 namespace {
 void readFrame(const ClipSet& c, u32 frame, int b, V3& pos, Quat& q) {
     const u8* p = c.frames + (u64(frame) * u64(c.bones) + u64(b)) * 20;

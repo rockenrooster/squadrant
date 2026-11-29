@@ -720,7 +720,7 @@ void Game::syncActors(float alpha, float dt) {
             if (!a) continue;
             a->tag = tagOf(kTagHero, s);
             a->seat = s;
-            a->stride = 2.2f;
+            a->stride = kStrideRun;
             heroActor_[s] = scene_.count() - 1;
         }
         Actor& a = scene_.actor(heroActor_[s]);
@@ -751,9 +751,9 @@ void Game::syncActors(float alpha, float dt) {
             else if (sec == 1 && ar < back - hy) sec = ar <= fwd ? 0 : 2;
             else if (sec == 2 && (ar < fwd - hy || ar > back + hy)) sec = ar < fwd - hy ? 0 : 1;
             a.sector = sec;
-            if (sec == 0) want = move, clip = hm.clipRun, a.stride = 2.2f;
-            else if (sec == 1) want = move + kPi, clip = hm.clipBack, a.stride = 1.7f;
-            else want = move - (rel > 0 ? 0.5f : -0.5f) * kPi, clip = rel > 0 ? hm.clipStrafeL : hm.clipStrafeR, a.stride = 1.6f;
+            if (sec == 0) want = move, clip = hm.clipRun, a.stride = kStrideRun;
+            else if (sec == 1) want = move + kPi, clip = hm.clipBack, a.stride = kStrideBack;
+            else want = move - (rel > 0 ? 0.5f : -0.5f) * kPi, clip = rel > 0 ? hm.clipStrafeL : hm.clipStrafeR, a.stride = kStrideStep;
         } else if (legs) {
             a.sector = 0;
             const float tw = wrap(a.aim - a.legYaw);

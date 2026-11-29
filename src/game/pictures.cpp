@@ -68,7 +68,7 @@ void Game::setupConcept() {
         if (!a) continue;
         a->seat = s;
         a->weapon = scene_.meshIndex(h.weapon);
-        a->stride = 2.2f;
+        a->stride = kStrideRun;
     }
     // look_scene.py's crowd: 46 Skitters in a sector to the right, six more behind, five Spitters, the Maul
     int placed = 0;

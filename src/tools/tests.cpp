@@ -136,6 +136,43 @@ static void testPack(const char* path) {
                 SQ_CHECK(length(a.pos[i] - b.pos[i]) < 1e-6f && a.q[i].w == b.q[i].w);
             }
         SQ_CHECK(lower > 0 && lower < m.bones);
+        // The legs (the owner, 2026-11-29: "need to fix the legs again"): the cycle's phase reaches into the clip (from
+        // 2026-11-27 it sampled frame 0 only, the legs frozen), and each legs clip's standing foot keeps still on the
+        // ground while the body covers the stride the view plays it at.
+        SQ_CHECK(std::fabs(phaseSeconds(c, run, 3.25f) - 0.25f * len) < 1e-4f);
+        const struct {
+            const char* name;
+            float stride;
+            V3 dir;
+        } legs[] = {{"run", kStrideRun, {1, 0, 0}}, {"back", kStrideBack, {-1, 0, 0}}, {"strafe_l", kStrideStep, {0, 1, 0}},
+                    {"strafe_r", kStrideStep, {0, -1, 0}}};
+        int feet[2] = {-1, -1};
+        for (int i = 0; i < m.bones; ++i)
+            for (int k = 0; k < 2; ++k)
+                if (!std::strncmp(m.bone[i].name, k ? "foot_r" : "foot_l", 16)) feet[k] = i;
+        SQ_CHECK(feet[0] >= 0 && feet[1] >= 0);
+        for (const auto& l : legs) {
+            const int k = c.find(l.name);
+            SQ_CHECK(k >= 0);
+            if (k < 0 || feet[0] < 0 || feet[1] < 0) continue;
+            const int frames = c.readClip(k).frames;
+            V3 was[2];
+            int planted = 0;
+            float worst = 0;
+            for (int f = 0; f <= frames; ++f) {  // the sole under each ankle, the body moving at the stride
+                sampleClip(c, k, phaseSeconds(c, k, float(f % frames) / float(frames)), a);
+                poseToWorld(m, a, l.dir * (l.stride * float(f) / float(frames)), 0, 1, xf);
+                for (int s = 0; s < 2; ++s) {
+                    const SqmBone& bn = m.bone[feet[s]];
+                    const V3 at = xf[feet[s]].t + qrot(xf[feet[s]].q, V3{bn.pivot[0], bn.pivot[1], 0});
+                    if (f > 0 && at.z < 0.005f && was[s].z < 0.005f) ++planted, worst = maxv(worst, length(at - was[s]));
+                    was[s] = at;
+                }
+            }
+            SQ_CHECK(planted >= 4 && worst < 0.01f);
+            std::printf("  legs %s: %d planted steps, the standing foot moves at most %.1f mm a frame\n", l.name, planted,
+                        double(worst) * 1000.0);
+        }
     }
     // Every texture decodes to the pixels Pillow read (the pack's CRC-32), the arena reads, the atlas's sprites read.
     test::g_test = "textures";

@@ -78,12 +78,10 @@ void Scene::pose(const Actor& a, Pose& p) const {
     // The base: a hero's legs clip (the view picks run, back, strafe or idle, faded over 0.15 s, both at the same point of
     // the cycle), else idle and run by speed, the run's pace set by the stride.
     if (a.loco >= 0) {
-        float whole = 0;
-        const float frac = a.phase - std::modf(a.phase, &whole);
-        sampleClip(s.clips, a.loco, frac * clipSeconds(s.clips, a.loco), p);
+        sampleClip(s.clips, a.loco, phaseSeconds(s.clips, a.loco, a.phase), p);
         if (a.locoPrev >= 0 && a.locoFade < 1) {
             Pose from;
-            sampleClip(s.clips, a.locoPrev, frac * clipSeconds(s.clips, a.locoPrev), from);
+            sampleClip(s.clips, a.locoPrev, phaseSeconds(s.clips, a.locoPrev, a.phase), from);
             blendPose(from, p, smoothstep(0.0f, 1.0f, a.locoFade), p);
         }
     } else {

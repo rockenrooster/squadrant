@@ -32,6 +32,10 @@ void restPose(const MeshView& m, Pose& out);
 // `clip` from the set at `seconds` (looping clips wrap, the others hold their last frame), frames lerped.
 void sampleClip(const ClipSet& c, int clip, float seconds, Pose& out);
 float clipSeconds(const ClipSet& c, int clip);
+// A hero's legs clip `phase` cycles in: the clip's time at that point of its cycle.
+float phaseSeconds(const ClipSet& c, int clip, float phase);
+// The ground a hero's legs clips cover in a cycle, in metres: tools/art/make_actors.py hero() plants the feet for these.
+inline constexpr float kStrideRun = 2.2f, kStrideBack = 1.7f, kStrideStep = 1.6f;
 void blendPose(const Pose& a, const Pose& b, float t, Pose& out);
 // Turns the upper-body bones (flag 1) about the vertical axis through `pivotBone` by `angle` (the aim against the run).
 void aimTurn(const MeshView& m, Pose& p, int pivotBone, float angle);
