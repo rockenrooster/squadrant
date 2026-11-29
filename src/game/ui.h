@@ -23,6 +23,8 @@ public:
     bool pointerDown(i64 id, float x, float y);
     void pointerMove(i64 id, float x, float y);
     bool pointerUp(i64 id, float x, float y);
+    // A mouse over the UI (desktop, browser): the control under it shows its hover; a touch (id >= 0) clears it.
+    void hover(float x, float y) { hx_ = x, hy_ = y, hoverOn_ = true; }
 
     enum Style { kPrimary, kSecondary, kRound };
     bool button(const char* label, const Rect& r, Style style = kSecondary, float textScale = 1.0f);
@@ -64,6 +66,9 @@ private:
     bool activeDown_ = false;
     char activeLabel_[32] = "";
     float px_ = 0, py_ = 0;
+    float hx_ = -1, hy_ = -1;
+    bool hoverOn_ = false;
+    bool hovered(const Rect& r) const { return hoverOn_ && !activeDown_ && opacity > 0.6f && r.contains(hx_, hy_); }
     bool released_ = false;
     char releasedLabel_[32] = "";
     float holdTime_ = 0;

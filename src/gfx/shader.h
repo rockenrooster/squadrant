@@ -12,7 +12,8 @@ const char* shaderSource(const char* name);
 
 // Builds and links; returns 0 (and logs the compiler's message) on failure. A non-empty log on success is a
 // warning. Sampler uniforms named in `samplers` are bound to texture units 0, 1, 2 ... in order.
-GLuint buildProgram(const char* vertName, const char* fragName, const char* const* samplers = nullptr, int samplerCount = 0);
+GLuint buildProgram(const char* vertName, const char* fragName, const char* const* samplers = nullptr, int samplerCount = 0,
+                    const char* fragDefines = nullptr);  // fragDefines: lines of "#define X 1" after the version line
 
 constexpr GLuint kFrameBinding = 0;
 constexpr GLuint kLightsBinding = 1;  // the "Lights" block of shaders/lit.glsl

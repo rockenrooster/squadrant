@@ -45,6 +45,7 @@ const UiControl* Ui::find(const char* label) const {
 }
 
 bool Ui::pointerDown(i64 id, float x, float y) {
+    if (id >= 0) hoverOn_ = false;  // a finger: no hover (the mouse's pointer is id -1)
     if (activeDown_) return false;
     for (int i = 0; i < prevCount_; ++i) {
         if (prev_[i].interactive && prev_[i].r.contains(x, y)) {
@@ -111,10 +112,14 @@ bool Ui::button(const char* label, const Rect& r, Style style, float textScale) 
         fill = style == kPrimary ? kAccentDeep : kWhite;
         textc = style == kPrimary ? kWhite : kInk;
     }
+    // A mouse over it: a lighter fill and a solid 2.5 dp edge, gold on ink, white on gold (the UX pass, 2026-11-28)
+    const bool over = !pressed && hovered(r);
+    if (over) fill = style == kPrimary ? 0xFFE366 : 0x262C3E;
     const float radius = style == kRound ? minv(r.w, r.h) * 0.5f : L.px(16);
-    const u8 fa = style == kSecondary && !pressed ? u8(225 * opacity) : u8(255 * opacity);
-    batch->rect(r.cx(), r.cy(), r.w * s, r.h * s, radius * s, rgba(fill, fa), rgba(style == kPrimary ? 0xF6D8FF : kWhite, u8(70 * opacity)),
-                L.px(1.5f), pressed ? 0.0f : L.px(4));
+    const u8 fa = style == kSecondary && !pressed && !over ? u8(225 * opacity) : u8(255 * opacity);
+    const u32 edge = over ? (style == kPrimary ? kWhite : kAccent) : (style == kPrimary ? 0xF6D8FF : kWhite);
+    batch->rect(r.cx(), r.cy(), r.w * s, r.h * s, radius * s, rgba(fill, fa), rgba(edge, u8((over ? 255 : 70) * opacity)),
+                L.px(over ? 2.5f : 1.5f), pressed ? 0.0f : L.px(4));
     const float size = L.px(style == kPrimary ? 24 : 19) * textScale * s;
     float tw = 0;
     if (label[0] != '#') {  // labels starting with '#' are names for icon buttons
@@ -135,9 +140,10 @@ bool Ui::area(const char* label, const Rect& r) {
 
 bool Ui::toggle(const char* label, const Rect& r, bool& value) {
     const bool pressed = hot(r, label);
-    const u32 fill = pressed ? kWhite : kInk;
+    const bool over = !pressed && hovered(r);
+    const u32 fill = pressed ? kWhite : (over ? 0x262C3E : kInk);
     batch->rect(r.cx(), r.cy(), r.w * (pressed ? 0.97f : 1.0f), r.h * (pressed ? 0.94f : 1.0f), L.px(16), rgba(fill, u8(225 * opacity)),
-                rgba(kWhite, u8(60 * opacity)), L.px(1));
+                rgba(over ? kAccent : kWhite, u8((over ? 255 : 60) * opacity)), L.px(over ? 2.5f : 1.0f));
     const float size = L.px(19);
     const float tw = batch->text(label, r.x + L.px(18), r.cy(), size, rgba(pressed ? kInk : kWhite, u8(255 * opacity)), rgba(kInk, 0), 0,
                                  Align::Left);

@@ -94,7 +94,9 @@ bool Renderer::init(int w, int h, const char* fontText, u32 fontSize, int tier) 
     if (!post_.init(w, h, fmt) || !lines_.init() || !font_.init(fontText, fontSize)) return false;
 
     pGround_ = buildProgram("ground.vert", "ground.frag", kGroundSamplers, 7);
-    pStatic_ = buildProgram("mesh_static.vert", "mesh.frag", kMeshSamplers, 4);
+    // the props see through near the line from the camera to the local hero (mesh.frag SQ_SEE_THROUGH; only this program
+    // carries its discard)
+    pStatic_ = buildProgram("mesh_static.vert", "mesh.frag", kMeshSamplers, 4, "#define SQ_SEE_THROUGH 1\n");
     pSkinned_ = buildProgram("mesh_skinned.vert", "mesh.frag", kMeshSamplers, 4);
     pShadowStatic_ = buildProgram("shadow_static.vert", "shadow.frag");
     pShadowSkinned_ = buildProgram("shadow_skinned.vert", "shadow.frag", kShadowSamplers, 1);

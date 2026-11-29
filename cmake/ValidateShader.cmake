@@ -1,4 +1,5 @@
-# Validates one shader exactly as the runtime assembles it, as GLSL ES 3.00 (TECH_SPEC 5.1).
+# Validates one shader exactly as the runtime assembles it, as GLSL ES 3.00 (TECH_SPEC 5.1); and once more for each
+# "#ifdef SQ_..." it holds, with that name defined after the version line (a program built with it: shader.cpp's defines).
 get_filename_component(name ${IN} NAME)
 if(name MATCHES "\\.vert$")
   set(stage vert)
@@ -20,4 +21,15 @@ execute_process(COMMAND ${GLSLANG} -S ${stage} ${OUT} RESULT_VARIABLE rc OUTPUT_
 if(NOT rc EQUAL 0)
   message(FATAL_ERROR "shader ${name} is not valid GLSL ES 3.00:\n${log}${err}")
 endif()
+string(REGEX MATCHALL "#ifdef SQ_[A-Z_]+" variants "${body}")
+list(REMOVE_DUPLICATES variants)
+foreach(v IN LISTS variants)
+  string(REPLACE "#ifdef " "" macro "${v}")
+  set(vout "${OUT}.${macro}.${stage}")
+  file(WRITE ${vout} "#version 300 es\n#define ${macro} 1\n${pstage}${pcommon}${plit}${body}")
+  execute_process(COMMAND ${GLSLANG} -S ${stage} ${vout} RESULT_VARIABLE rc OUTPUT_VARIABLE log ERROR_VARIABLE err)
+  if(NOT rc EQUAL 0)
+    message(FATAL_ERROR "shader ${name} with ${macro} is not valid GLSL ES 3.00:\n${log}${err}")
+  endif()
+endforeach()
 file(WRITE ${STAMP} "ok\n")

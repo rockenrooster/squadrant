@@ -3,9 +3,9 @@
 layout(std140) uniform Frame {
     highp mat4 uViewProj;
     highp mat4 uShadowMat;   // world -> shadow map (xy uv, z depth), already in [0, 1]
-    highp vec4 uCamPos;      // xyz eye (metres), w unused
-    highp vec4 uCamRight;    // xyz the camera's right in the world; w unused
-    highp vec4 uCamUp;       // xyz the camera's up in the world
+    highp vec4 uCamPos;      // xyz eye (metres), w the see-through's focus x (the local hero's chest; mesh.frag)
+    highp vec4 uCamRight;    // xyz the camera's right in the world; w the focus y
+    highp vec4 uCamUp;       // xyz the camera's up in the world; w the focus z (below -50: no see-through)
     highp vec4 uTime;        // x seconds (wrapped to 1000), y tick interpolation alpha, zw unused
     highp vec4 uScreen;      // w, h, 1/w, 1/h of the target drawn into
     highp vec4 uHdr;         // x scene output scale (1, or 1/8 on an 8-bit target), y tier (0 low, 1 medium, 2 high), z reduce flashing, w the ground's added wetness (a contract's rain)

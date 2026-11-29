@@ -19,18 +19,20 @@ const Source kSources[] = {
 
 const char* g_version = "#version 300 es\n";
 
-GLuint compile(GLenum stage, const char* name) {
+GLuint compile(GLenum stage, const char* name, const char* defines) {
     const char* body = shaderSource(name);
     if (!body) {
         SQ_ERR("shader: %s is not embedded", name);
         return 0;
     }
     // A body with the line "#pragma sq_lit" gets shaders/lit.glsl after the preludes (the lighting of TECH_SPEC 5.5).
+    // `defines` (lines of #define) follow the version line: one body, a variant a program (cmake/ValidateShader.cmake
+    // validates each #ifdef SQ_... of a body with it defined).
     const bool lit = std::strstr(body, "#pragma sq_lit") != nullptr;
-    const char* parts[5] = {g_version, shaderSource(stage == GL_VERTEX_SHADER ? "prelude_vert.glsl" : "prelude_frag.glsl"),
+    const char* parts[6] = {g_version, defines ? defines : "", shaderSource(stage == GL_VERTEX_SHADER ? "prelude_vert.glsl" : "prelude_frag.glsl"),
                             shaderSource("prelude.glsl"), lit ? shaderSource("lit.glsl") : "", body};
     const GLuint s = glCreateShader(stage);
-    glShaderSource(s, 5, parts, nullptr);
+    glShaderSource(s, 6, parts, nullptr);
     glCompileShader(s);
     GLint ok = 0, len = 0;
     glGetShaderiv(s, GL_COMPILE_STATUS, &ok);
@@ -56,9 +58,9 @@ const char* shaderSource(const char* name) {
     return nullptr;
 }
 
-GLuint buildProgram(const char* vertName, const char* fragName, const char* const* samplers, int samplerCount) {
-    const GLuint vs = compile(GL_VERTEX_SHADER, vertName);
-    const GLuint fs = compile(GL_FRAGMENT_SHADER, fragName);
+GLuint buildProgram(const char* vertName, const char* fragName, const char* const* samplers, int samplerCount, const char* fragDefines) {
+    const GLuint vs = compile(GL_VERTEX_SHADER, vertName, nullptr);
+    const GLuint fs = compile(GL_FRAGMENT_SHADER, fragName, fragDefines);
     if (!vs || !fs) {
         if (vs) glDeleteShader(vs);
         if (fs) glDeleteShader(fs);

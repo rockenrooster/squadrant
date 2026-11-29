@@ -202,10 +202,20 @@ void Game::readLook(int world) {
     deadZone_ = tun("hero.stickDeadZone");
 }
 
+namespace {
+// The UI's dp: the display's, shrunk on a screen shorter or narrower than the layouts were made for (410 x 880 dp: a phone
+// held sideways at 1080 px and dp 2.625, where every screen fits). A 360 dp tall phone (dp 3) ran rows off its bottom
+// and overlapped panels; there the whole UI scales down a little instead (its 48 dp buttons are about 42 dp).
+float uiDp(const GameEnv& env) {
+    const float d = maxv(0.5f, env.dpScale);
+    return d * minv(1.0f, minv(float(env.frameH) / d / 410.0f, float(env.frameW) / d / 880.0f));
+}
+}  // namespace
+
 bool Game::init(const Args& args, const GameEnv& env) {
     args_ = args;
     env_ = env;
-    layout_ = {env.frameW, env.frameH, env.dpScale, env.safe};
+    layout_ = {env.frameW, env.frameH, uiDp(env), env.safe};
     if (!loadPack()) return false;
     mode_ = !std::strcmp(args_.picture, "concept") ? Mode::Concept : Mode::Play;
     readLook(0);
@@ -446,7 +456,7 @@ void Game::destroyGraphics() {
 
 void Game::resize(const GameEnv& env) {
     env_ = env;
-    layout_ = {env.frameW, env.frameH, env.dpScale, env.safe};
+    layout_ = {env.frameW, env.frameH, uiDp(env), env.safe};
 }
 
 // ---------------------------------------------------------------------------------------------------------------- the flow
@@ -683,6 +693,7 @@ void Game::pointer(const PointerEvent& e) {
 
 void Game::mouseMove(float x, float y) {
     mouse_ = {x, y};
+    ui_.hover(x, y);
     if (screen_ == Screen::Fight && platform::hasKeyboard() && !aim_.on) mouseAim_ = true;
 }
 
@@ -804,9 +815,15 @@ void Game::render(unsigned fbo, int w, int h) {
     const M4 sm = translation({0.5f, 0.5f, 0.5f}) * scaling({0.5f, 0.5f, 0.5f}) * d.lightVP;
     std::memcpy(d.fu.shadowMat, sm.m, sizeof sm.m);
     const V3 f = normalize(target - eye), r = normalize(cross(f, {0, 0, 1})), u = cross(r, f);
-    d.fu.camPos = V4(eye, 0);
-    d.fu.camRight = V4(r, 0);
-    d.fu.camUp = V4(u, 0);
+    // the props' see-through (mesh.frag SQ_SEE_THROUGH): the local hero's chest in the three spare w's, z -100 for none
+    V3 focus{0, 0, -100};
+    if (worldActive_ && mode_ == Mode::Play) {
+        const sim::Player& me = g_world.player(localSeat_);
+        if (me.state == sim::PState::Standing || me.state == sim::PState::Down) focus = simPos(me.x, me.y, 1.2f);
+    }
+    d.fu.camPos = V4(eye, focus.x);
+    d.fu.camRight = V4(r, focus.y);
+    d.fu.camUp = V4(u, focus.z);
     d.fu.time = V4(std::fmod(time_, 1000.0f), 1, 0, 0);
     d.fu.hdr = V4(1, float(tier_), args_.reduceFlashing ? 1.0f : 0.0f, wetnessAdd_);
     // world 9's heart: a double beat on the fight's clock (the sphincters shut on its first), half as deep with REDUCE FLASHING

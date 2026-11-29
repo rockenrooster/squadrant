@@ -332,14 +332,15 @@ void Game::drawTitle() {
         if (i == 3) settingsFrom_ = Screen::Title, toScreen(Screen::Settings);
     }
     // rank and scrap, top left; the version, bottom right; a safety notice
-    char line[64], money[24];
+    char line[64], money[24], scrap[40];
     formatThousands(save_.scrap, money, sizeof money);
+    std::snprintf(scrap, sizeof scrap, "SCRAP %s", money);  // (it read as a bare number)
     std::snprintf(line, sizeof line, "RANK %d", rank());
     st.cap = L.px(16);
     st.top = st.bottom = hexLinear(kWhite);
     font.draw(hudLines_, L.safe.left + L.px(20), L.top() + L.px(36), st, line);
     st.top = st.bottom = hexLinear(kGoldHex);
-    font.draw(hudLines_, L.safe.left + L.px(20), L.top() + L.px(62), st, money);
+    font.draw(hudLines_, L.safe.left + L.px(20), L.top() + L.px(62), st, scrap);
     ui_.text(kNotices[(frame_ / 600) % countOf(kNotices)], cx, L.bottom() - L.px(20), 13, kMuted);
     // The updater (RAVEFORM's and LIGHTWELL's, docs/RELEASE_PIPELINE.md): a GitHub build asks once a launch; while the latest
     // release is newer, a gold pill downloads it in the game, checks it and opens Android's installer.
@@ -394,7 +395,8 @@ void Game::drawBoard() {
     }
     // world tabs (10 dp under the header's DAILY and OVERTIME)
     const float x0 = L.safe.left + L.px(20), y0 = L.top() + L.px(74);
-    const float panelW = L.px(300);
+    // the work order's panel gives up to 40 dp on a narrow screen so ten tabs stay 48 dp wide and 8 dp apart
+    const float panelW = clampv(float(L.w) - L.safe.right - L.px(36) - x0 - (10 * L.px(48) + 9 * L.px(8)), L.px(260), L.px(300));
     const float areaW = float(L.w) - L.safe.right - L.px(20) - panelW - L.px(16) - x0;
     const float tw = (areaW - 9 * L.px(8)) / 10.0f;
     for (int w = 1; w <= 10; ++w) {
@@ -462,13 +464,14 @@ void Game::drawBoard() {
     const float pay = tun("economy.basePay") * (1.0f + tun("economy.payPerContract") * float(k.index)) *
                       (boardRank_ == 1 ? tun("economy.hazardPay") : (boardRank_ == 2 ? tun("economy.hellpayPay") : 1.0f));
     const int par = k.parTicks / kTicksPerSecond;
-    const char* labels[4] = {"PAY", "PAR", "FAUNA", "MUTATORS"};
-    char vals[4][32];
+    // (no MUTATORS row: the game has none; it ran under the rank buttons on a phone)
+    const char* labels[3] = {"PAY", "PAR", "FAUNA"};
+    char vals[3][32];
     std::snprintf(vals[0], 32, "%d", int(pay));
     std::snprintf(vals[1], 32, "%d:%02d", par / 60, par % 60);
-    std::snprintf(vals[2], 32, "SKITTERKIND");
-    std::snprintf(vals[3], 32, "NONE");
-    for (int i = 0; i < 4; ++i) {
+    const char* fauna = textf("look.worlds.%d.fauna.name", boardWorld_ - 1);  // the world's fauna (CONTENT 1)
+    upper(fauna ? fauna : "", vals[2], sizeof vals[2]);
+    for (int i = 0; i < 3; ++i) {
         const float ly = P.y + L.px(84) + float(i) * L.px(22);
         ui_.text(labels[i], P.x + L.px(16), ly, 13, kMuted, Align::Left);
         st.cap = L.px(13);
@@ -481,7 +484,7 @@ void Game::drawBoard() {
         const bool open = contractOpen(boardWorld_, boardNumber_, r);
         ui_.opacity = open ? 1.0f : 0.35f;
         if (ui_.button(kRankWord[r], {P.x + L.px(16) + float(r) * (rbw + L.px(8)), P.y + P.h - L.px(124), rbw, L.px(48)},
-                       r == boardRank_ ? Ui::kPrimary : Ui::kSecondary, 0.55f) &&
+                       r == boardRank_ ? Ui::kPrimary : Ui::kSecondary, rbw < L.px(84) ? 0.47f : 0.55f) &&  // (a narrow panel)
             open)
             boardRank_ = r;
         ui_.opacity = 1;
@@ -568,7 +571,7 @@ void Game::drawLocker() {
     const Layout& L = layout_;
     const VectorFont& font = renderer_.font();
     screenHeader("LOCKER", true);
-    const float x0 = L.safe.left + L.px(20), y0 = L.top() + L.px(72);
+    const float x0 = L.safe.left + L.px(20), y0 = L.top() + L.px(66);
     if (ui_.button("PRIMARY", {x0, y0, L.px(150), L.px(48)}, lockerSlot_ == 0 ? Ui::kPrimary : Ui::kSecondary)) lockerSlot_ = 0;
     if (ui_.button("HEAVY", {x0 + L.px(160), y0, L.px(150), L.px(48)}, lockerSlot_ == 1 ? Ui::kPrimary : Ui::kSecondary)) lockerSlot_ = 1;
     // the slot's weapons
@@ -583,10 +586,13 @@ void Game::drawLocker() {
     for (int i = 0; i < n; ++i) found |= list[i] == lockerSel_;
     if (!found && n) lockerSel_ = list[0];
     TextStyle st;
+    // the list's rows share the height under the tabs, 8 dp apart (44 to 52 dp: the fourth ran off a phone held sideways)
+    const float listTop = y0 + L.px(56);
+    const float rowH = n > 0 ? clampv((L.bottom() - listTop - L.px(4) - float(n - 1) * L.px(8)) / float(n), L.px(44), L.px(52)) : L.px(52);
     for (int i = 0; i < n; ++i) {
         const int w = list[i];
         const int slot = saveWeapon(save_, g_content.weapons[w].id, true);
-        const Rect r{x0, y0 + L.px(60) + float(i) * L.px(60), L.px(330), L.px(52)};
+        const Rect r{x0, listTop + float(i) * (rowH + L.px(8)), L.px(330), rowH};
         char lab[32];
         std::snprintf(lab, sizeof lab, "#w%d", w);
         if (ui_.button(lab, r)) lockerSel_ = w, mixer_.post(mixer_.eventIndex("ui_press"));
@@ -634,11 +640,13 @@ void Game::drawLocker() {
     };
     const int hw = weaponIndex(g_content, held);
     const int hs = hw >= 0 ? saveWeapon(save_, held, true) : -1;
+    // (the stats from the top, the two buttons from the bottom: a phone held sideways leaves the panel about 250 dp tall,
+    // where they met at the old spacing)
     std::snprintf(line, sizeof line, "DAMAGE A SECOND  %.0f", double(dps(w, save_.weaponLevel[slot], save_.weaponRarity[slot])));
-    ui_.text(line, P.x + L.px(16), P.y + L.px(96), 15, kWhite, Align::Left);
+    ui_.text(line, P.x + L.px(16), P.y + L.px(86), 15, kWhite, Align::Left);
     if (hw >= 0 && hw != w) {
         std::snprintf(line, sizeof line, "HELD  %.0f", double(dps(hw, save_.weaponLevel[hs], save_.weaponRarity[hs])));
-        ui_.text(line, P.x + L.px(16), P.y + L.px(122), 13, kMuted, Align::Left);
+        ui_.text(line, P.x + L.px(16), P.y + L.px(108), 13, kMuted, Align::Left);
     }
     const int lv = save_.weaponLevel[slot];
     if (lv < 10) {
@@ -650,7 +658,7 @@ void Game::drawLocker() {
         const bool can = save_.scrap >= cost && save_.parts >= partCost;
         ui_.opacity = can ? 1.0f : 0.4f;
         float prog = 0;
-        if (ui_.holdButton(line, {P.x + L.px(16), P.y + P.h - L.px(132), P.w - L.px(32), L.px(52)}, partCost ? 0.8f : 0.35f, 1.0f / 60.0f, prog) && can) {  // (a Part: a longer hold, P9)
+        if (ui_.holdButton(line, {P.x + L.px(16), P.y + P.h - L.px(120), P.w - L.px(32), L.px(48)}, partCost ? 0.8f : 0.35f, 1.0f / 60.0f, prog) && can) {  // (a Part: a longer hold, P9)
             save_.scrap -= cost;
             save_.parts -= partCost;
             ++save_.weaponLevel[slot];
@@ -660,7 +668,7 @@ void Game::drawLocker() {
         ui_.opacity = 1;
     }
     const bool equipped = !std::strcmp(held, g_content.weapons[w].id);
-    if (ui_.button(equipped ? "EQUIPPED" : "EQUIP", {P.x + L.px(16), P.y + P.h - L.px(68), P.w - L.px(32), L.px(56)},
+    if (ui_.button(equipped ? "EQUIPPED" : "EQUIP", {P.x + L.px(16), P.y + P.h - L.px(64), P.w - L.px(32), L.px(52)},
                    equipped ? Ui::kSecondary : Ui::kPrimary) &&
         !equipped) {
         std::snprintf(lockerSlot_ == 0 ? save_.primary : save_.heavy, 24, "%s", g_content.weapons[w].id);
@@ -669,7 +677,7 @@ void Game::drawLocker() {
     }
     char money[24];
     formatThousands(save_.scrap, money, sizeof money);
-    std::snprintf(line, sizeof line, "%s   PARTS %d", money, save_.parts);
+    std::snprintf(line, sizeof line, "SCRAP %s   PARTS %d", money, save_.parts);
     st.cap = L.px(14);
     st.top = st.bottom = hexLinear(kGoldHex);
     font.draw(hudLines_, float(L.w) - L.safe.right - L.px(150), L.top() + L.px(40), st, line, TextAlign::Right);
@@ -733,8 +741,10 @@ void Game::drawCrew() {
 void Game::drawSettings() {
     const Layout& L = layout_;
     screenHeader("SETTINGS", true);
-    const float x0 = L.safe.left + L.px(20), y0 = L.top() + L.px(74);
-    const float cw = (float(L.w) - L.safe.right - L.px(20) - x0 - L.px(16)) * 0.5f, rh = L.px(50), gap = L.px(8);
+    // five rows a column in the height there is, 8 dp apart and under BACK (48 to 50 dp: the last ran off a short phone)
+    const float x0 = L.safe.left + L.px(20), y0 = L.top() + L.px(72), gap = L.px(8);
+    const float cw = (float(L.w) - L.safe.right - L.px(20) - x0 - L.px(16)) * 0.5f;
+    const float rh = clampv((L.bottom() - y0 - L.px(4) - 4 * gap) / 5.0f, L.px(44), L.px(50));
     char t[48];
     bool changed = false;
     auto slider = [&](const char* label, int col, int row, int& pct, int lo, int hi) {
@@ -843,8 +853,11 @@ void Game::drawPayStub() {
         uiBatch_.rect(cx, py + L.px(226), pw - L.px(56), L.px(10), L.px(5), rgba(0xC8C2B0));
         uiBatch_.rect(lx + (pw - L.px(56)) * f * 0.5f, py + L.px(226), (pw - L.px(56)) * f, L.px(10), L.px(5), rgba(kInk));
     }
-    if (stub_.t > 1.8f &&
-        ui_.button(stub_.won ? "REQUISITION" : "CONTINUE", {cx - L.px(130), py + ph - L.px(70), L.px(260), L.px(56)}, Ui::kPrimary)) {
+    // under the card; beside it where the card's figures fill a short screen (a phone held sideways: it sat on the stars)
+    const float side = cx + pw * 0.5f + L.px(20);
+    const Rect go = ph < L.px(320) ? Rect{side, py + ph - L.px(56), minv(L.px(220), float(L.w) - L.safe.right - L.px(20) - side), L.px(56)}
+                                   : Rect{cx - L.px(130), py + ph - L.px(70), L.px(260), L.px(56)};
+    if (stub_.t > 1.8f && ui_.button(stub_.won ? "REQUISITION" : "CONTINUE", go, Ui::kPrimary)) {
         mixer_.post(mixer_.eventIndex("ui_stamp"));
         toScreen(stub_.won ? Screen::Requisition : (coop_.role() != CoopSession::Role::None ? Screen::Lobby : Screen::Board));
     }

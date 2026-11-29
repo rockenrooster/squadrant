@@ -77,6 +77,7 @@ RAVEFORM's in-app updater (`ApkUpdater.java`, `ApkInstallReceiver.java`).
 - `REQUEST_INSTALL_PACKAGES` and the receiver live in `android/app/src/github/AndroidManifest.xml`, merged only into a
   release built with a build number.
 - `--picture screen_title_update` shows the pill as if GitHub had build 999.
+- Tested end to end on the emulator (`Squadrant_API35`, 2026-11-28): a build 59 signed with the release key (built here with `SQ_BUILD_NUMBER=59` and the key's environment, as the workflow does) showed `UPDATE: BUILD 60`; the tap opened "Install unknown apps" once, then `DOWNLOADING 100%`, the checks passed and Android's installer updated it to versionCode 60; GitHub's build-60 then updated itself to build-61 the same way. Builds up to 59 were signed with a key of their own run: the same-key check refuses them an update to 60 or later, so such a copy is uninstalled once.
 
 ## Version
 
