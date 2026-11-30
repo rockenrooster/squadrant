@@ -40,13 +40,16 @@ struct EnemyView {
 WeaponView g_wv[kMaxWeapons];
 EnemyView g_evw[kMaxEnemyKinds];
 
-// (from sHzCrusher on: the hazards' own, packs S4 to S13)
+// (from sHzCrusher on: the hazards' own, packs S4 to S13; from sSwap on: the feedback's own, pack S14)
 enum SoundId {
     sHitFlesh, sHitShell, sHitArmour, sHitShield, sDeathSmall, sDeathMedium, sDeathLarge, sDeathCrowd, sExplSmall, sExplMedium,
     sExplLarge, sSweep, sQuad1, sQuad2, sQuad3, sQuad4, sScrap, sHeavyAmmo, sCrate, sPuGuns, sPuBody, sPuSquad, sHurt, sDown, sRevive,
     sDash, sShieldBreak, sShieldBack, sOvertimeReady, sPodFall, sPodSlam, sPodHatch, sTeleGround, sTeleCharge, sTeleRing, sCasing,
     sUiPress, sUiConfirm, sUiCash, sStep, sHitMetal, sHzCrusher, sHzVent, sHzCrash, sHzIceCrack, sHzIceBreak, sHzThunder, sHzSplash, sHzGlint, sHzShatter, sHzSparks, sHzLaserWarn,
-    sHzLaserHit, sHzTurret, sHzTurretOurs, sHzTurretTheirs, sHzAir, sHzSeal, sHzTear, sHzGust, sHzThump, sHzEgg, sCount
+    sHzLaserHit, sHzTurret, sHzTurretOurs, sHzTurretTheirs, sHzAir, sHzSeal, sHzTear, sHzGust, sHzThump, sHzEgg,
+    sSwap, sGadgetReady, sDashReady, sHeavyEmpty, sGateOpen, sGatePass, sLampOn, sWaveClear, sBossArrive, sMarkArrive, sMarkDown, sPodWarn,
+    sPickupDrop, sHealthPack, sHeroOut, sHeroExtract, sBubblePop, sInkSplat, sGunVent, sEliteArrive, sWeakOpen, sMultDown, sHeartbeat,
+    sHitWall, sGadgetThrow, sGrenadeClink, sCount
 };
 const char* kSoundNames[sCount] = {"hit_flesh", "hit_shell", "hit_armour", "hit_shield", "death_small", "death_medium", "death_large",
                                    "death_crowd", "explosion_small", "explosion_medium", "explosion_large", "sweep_stab", "quadrant_1",
@@ -57,7 +60,11 @@ const char* kSoundNames[sCount] = {"hit_flesh", "hit_shell", "hit_armour", "hit_
                                    "ui_cash", "step_earth", "hit_metal", "hz_crusher", "hz_vent", "hz_crash", "hz_ice_crack",
                                    "hz_ice_break", "hz_thunder", "hz_splash", "hz_glint", "hz_shatter", "hz_sparks", "hz_laser_warn",
                                    "hz_laser_hit", "hz_turret", "hz_turret_ours", "hz_turret_theirs", "hz_air", "hz_seal", "hz_tear",
-                                   "hz_gust", "hz_thump", "hz_egg"};
+                                   "hz_gust", "hz_thump", "hz_egg", "weapon_swap", "gadget_ready", "dash_ready", "heavy_empty",
+                                   "gate_open", "gate_pass", "lamp_on", "wave_clear", "boss_arrive", "mark_arrive", "mark_down",
+                                   "pod_warn", "pickup_drop", "health_pack", "hero_out", "hero_extract", "bubble_pop", "ink_splat",
+                                   "gun_vent", "elite_arrive", "weak_open", "mult_down", "heartbeat", "hit_wall", "gadget_throw",
+                                   "grenade_clink"};
 
 float angleRad(u16 a) { return float(a) * (2.0f * kPi / 65536.0f); }
 // The Sweep's rings (its white one and the seats') and the Nuke's, and hud.cpp's white overlay: GAME_DESIGN 14's flash
@@ -157,6 +164,8 @@ void Game::resetView() {
     pops_ = Pops{};
     labelCount_ = 0;
     noteTime_ = 0;
+    podLandTick_ = 0, heartIn_ = 0, heartAt_ = -10;
+    for (u32& g : grenadeDown_) g = 0;
     for (int i = 0; i < g_content.powerupCount && i < kMaxPowerups; ++i) g_puColor[i] = hexColor(textf("powerups.%d.pillar", i), {1, 1, 1});
     // the per-kind view data, once: meshes and sound events by name
     for (int i = 0; i < g_content.weaponCount; ++i) {
@@ -287,6 +296,7 @@ void Game::viewEvents() {
                 };
                 const V3 col = lerp(V3{1, 0.72f, 0.3f}, tint, 0.3f);
                 if (w.pattern == Pattern::Fan) {
+                    bool heard = false;  // (one wall's tick a shot: your own)
                     for (int p = 0; p < w.count; ++p) {
                         const float off = w.count > 1 ? (-0.5f + float(p) / float(w.count - 1)) * angleRad(w.cone) : 0;
                         const float ang = angleRad(e.angle) + off + rng_.range(-0.03f, 0.03f);
@@ -295,6 +305,7 @@ void Game::viewEvents() {
                         const float len = wall(mp, d, range * rng_.range(0.7f, 1.0f), hit);
                         if (len > 0.8f) fx_.tracer(mp + d * 0.5f, mp + d * len, col, 55.0f);
                         if (hit && rng_.f01() < 0.35f) fx_.sparks(mp + d * (len - 0.15f), 2, {1.0f, 0.85f, 0.6f}, 4.0f);
+                        if (hit && !heard && e.seat == localSeat_) sound(ev_[sHitWall], mp + d * len, 0.8f), heard = true;
                     }
                 } else if (w.proj == Proj::Rocket) {
                     // the rocket is drawn as a projectile; its trail by the frame
@@ -304,6 +315,7 @@ void Game::viewEvents() {
                     const float len = wall(mp, V3{std::cos(ang), std::sin(ang), 0}, range, hit);
                     if (len > 0.8f) fx_.tracer(mp + md * 0.6f, mp + md * len, col, float(w.speed) * 60.0f / kOne);
                     if (hit && rng_.f01() < 0.75f) fx_.sparks(mp + md * (len - 0.15f), 3, {1.0f, 0.85f, 0.6f}, 4.0f);
+                    if (hit && e.seat == localSeat_) sound(ev_[sHitWall], mp + md * len, 0.8f);
                 }
                 if (v.casing && a >= 0 && rng_.f01() < 0.7f) {
                     V3 ep, ed;
@@ -392,6 +404,7 @@ void Game::viewEvents() {
                     haptic(0.5f);
                 }
                 if (e.id < kMaxEnemies && g_world.enemy(e.id).mark == 1) {  // HUNT's mark or a nest down: gold, as its ring was
+                    sound(ev_[sMarkDown], at, 1);
                     fx_.ring(simPos(e.x, e.y, 0.1f), 6.0f, kGold * 0.6f, 0.5f);
                     fx_.sparks(at, 20, kGold, 8.0f);
                     for (int n = 0; n < 8; ++n)
@@ -404,6 +417,12 @@ void Game::viewEvents() {
                 break;
             case Ev::Arrive:
                 if (e.id == 0 || true) fx_.smoke(simPos(e.x, e.y, 0.3f), 0.8f, 0.9f, {0, 0, 0.6f});
+                if ((e.flags & 1) && e.id < kMaxEnemies && g_world.enemy(e.id).mark == 0) {  // an elite (a mark or a boss: Ev::Mark)
+                    sound(ev_[sEliteArrive], at, 1);
+                    fx_.ring(simPos(e.x, e.y, 0.1f), 3.0f, kGold * 0.7f, 0.45f);
+                    for (int n = 0; n < 6; ++n)
+                        fx_.glow(simPos(e.x, e.y, 0.3f) + V3{rng_.range(-0.6f, 0.6f), rng_.range(-0.6f, 0.6f), 0}, 0.45f, kGold, 0.8f, V3{0, 0, rng_.range(2.5f, 5.0f)});
+                }
                 break;
             case Ev::TeleStart: {
                 const Atk verb = Atk(e.flags);
@@ -516,6 +535,7 @@ void Game::viewEvents() {
                 if (e.seat != localSeat_ && k == PickKind::Scrap) break;
                 if (k == PickKind::Scrap) mixer_.post(ev_[sScrap], 0, 0.6f, -1, 1.0f + 0.06f * float(g_world.multiplierStep()));
                 else if (k == PickKind::Ammo) sound(ev_[sHeavyAmmo], at, 1);
+                else if (k == PickKind::Health) sound(ev_[sHealthPack], at, 1);
                 else if (k == PickKind::Crate) sound(ev_[sCrate], at, 1);
                 else if (k == PickKind::Salvage) {  // SALVAGE: picked up (flags 0), or handed in at the pod (flags 1: cash, a ring)
                     sound(ev_[e.flags == 1 ? sUiCash : sCrate], at, 1);
@@ -570,6 +590,7 @@ void Game::viewEvents() {
                 break;
             case Ev::Ink:  // an Inker's glob on the local hero: ink over a share of the screen, from the side it came
                 fx_.splash(simPos(e.x, e.y, 1.2f), {0.04f, 0.04f, 0.06f}, 1.1f);  // (on any hero: a black splash)
+                sound(ev_[sInkSplat], at, e.seat == localSeat_ ? 1.0f : 0.6f);
                 if (e.seat == localSeat_) {
                     inkTime_ = float(e.value) / kTicksPerSecond;
                     inkShare_ = float(e.kind) * 2.0f / 256.0f;
@@ -703,11 +724,13 @@ void Game::viewEvents() {
             }
             case Ev::Mark:  // world 10: an Auditor's line found a hero (flags 2): a red flash on them; HAUL: the hauler stops (3)
                 if (e.flags == 0) {  // HUNT: a mark comes in: a gold ring and sparks going up where it stands
+                    sound(ev_[sMarkArrive], at, 1);
                     fx_.ring(simPos(e.x, e.y, 0.1f), 4.0f, kGold * 0.7f, 0.5f);
                     for (int n = 0; n < 8; ++n)
                         fx_.glow(simPos(e.x, e.y, 0.3f) + V3{rng_.range(-0.6f, 0.6f), rng_.range(-0.6f, 0.6f), 0}, 0.45f, kGold, 0.9f, V3{0, 0, rng_.range(3.0f, 6.0f)});
                 }
                 if (e.flags == 1) {  // a boss comes (or its next stage): a red ring and light where it stands, its name across the middle
+                    sound(ev_[sBossArrive], at, 1);
                     fx_.ring(simPos(e.x, e.y, 0.1f), 10.0f, kRed * 0.35f, 0.7f);
                     fx_.light(simPos(e.x, e.y, 3.0f), 4.0f, 3.0f, 16.0f, {1.0f, 0.3f, 0.2f}, 0.5f);
                     shake(0.35f, at);
@@ -716,6 +739,7 @@ void Game::viewEvents() {
                     if (up[0]) note(up, kDangerHex, 2.6f);
                 }
                 if (e.flags == 4) {  // RUSH: a gate passed: green, up
+                    sound(ev_[sGatePass], at, 1);
                     fx_.ring(simPos(e.x, e.y, 0.1f), 6.0f, kGreen * 0.6f, 0.5f);
                     for (int n = 0; n < 10; ++n)
                         fx_.glow(simPos(e.x, e.y, 0.3f) + V3{rng_.range(-1.5f, 1.5f), rng_.range(-1.5f, 1.5f), 0}, 0.5f, kGreen, 0.9f, V3{0, 0, rng_.range(3.0f, 7.0f)});
@@ -769,7 +793,7 @@ void Game::viewEvents() {
                 if (e.seat < 4) fx_.ring(simPos(e.x, e.y, 0.08f), 1.6f, seat_[e.seat], 0.25f);
                 break;
             case Ev::Gadget:
-                sound(ev_[sDash], at, 0.5f);
+                sound(ev_[sGadgetThrow], at, e.seat == localSeat_ ? 1.0f : 0.6f);
                 if (e.flags == 2) {  // SALVAGE: the crate thrown: dust where it lands
                     fx_.smoke(simPos(e.x2, e.y2, 0.3f), 0.7f, 0.6f, {0, 0, 0.5f});
                     break;
@@ -802,9 +826,18 @@ void Game::viewEvents() {
                     if (rng_.f01() < 0.2f) sound(v.chain, simPos(e.x2, e.y2), 0.6f, e.seat);
                 }
                 break;
-            case Ev::Vent:
+            case Ev::Vent: {  // a burner overheated: the valve hisses, steam off the gun
                 fx_.smoke(at + V3{0, 0, 0.6f}, 0.6f, 1.2f, {0, 0, 0.8f});
+                if (e.seat < 4) {
+                    sound(ev_[sGunVent], at, 1, e.seat);
+                    const Player& p = g_world.player(e.seat);
+                    const float a = angleRad(p.aim);
+                    const V3 gun = simPos(p.x, p.y, 1.2f) + V3{std::cos(a), std::sin(a), 0} * 0.5f;
+                    for (int n = 0; n < 4; ++n)
+                        fx_.smoke(gun, 0.25f + 0.1f * float(n), 0.7f, V3{rng_.range(-0.8f, 0.8f), rng_.range(-0.8f, 0.8f), rng_.range(1.5f, 2.5f)});
+                }
                 break;
+            }
             case Ev::Wave:
                 waveBanner_ = 2.2f;
                 bannerWave_ = e.kind;
@@ -814,8 +847,9 @@ void Game::viewEvents() {
                 fx_.smoke(simPos(e.x, e.y, 0.5f), 1.0f, 1.0f, {0, 0, 1.0f});
                 sound(ev_[sPodSlam], at, 0.6f);
                 break;
-            case Ev::Drop:
-                sound(ev_[sPodFall], at, 1);
+            case Ev::Drop:  // the squad's pod comes down (2 s, Landing): its shriek (the squad is in it) and a streak onto its spot
+                mixer_.post(ev_[sPodFall], 0, 1);
+                fx_.comet(simPos(e.x, e.y, 45.0f), simPos(e.x, e.y, 0.6f), 2.0f, {1.0f, 0.75f, 0.4f}, 2.2f);
                 break;
             case Ev::Landing:
                 sound(ev_[sPodSlam], at, 1);
@@ -832,12 +866,16 @@ void Game::viewEvents() {
                 const V3 hand = simPos(p.x, p.y, 1.15f) + V3{std::cos(a), std::sin(a), 0} * 0.45f;
                 fx_.glow(hand, 0.9f, seat_[e.seat], 0.18f);
                 fx_.sparks(hand, 6, seat_[e.seat], 3.0f);
+                sound(ev_[sSwap], hand, e.seat == localSeat_ ? 1.0f : 0.7f, e.seat);
                 if (e.seat == localSeat_) pops_.swap = 1;
                 break;
             }
-            case Ev::PodWarn:  // LAST CALL, RUSH: the pod is coming: its site rings gold
+            case Ev::PodWarn:  // LAST CALL, RUSH: the pod is coming: its site rings gold, the radio; its fall (viewChanges) before it lands
                 fx_.ring(simPos(e.x, e.y, 0.1f), 9.0f, kGold * 0.5f, 0.6f);
                 fx_.light(simPos(e.x, e.y, 3.0f), 3.0f, 3.0f, 14.0f, {1.0f, 0.82f, 0.3f}, 0.4f);
+                sound(ev_[sPodWarn], camTarget_, 1);
+                podLandTick_ = g_world.tickCount() + u32(maxv(1, e.value));
+                podSite_ = simPos(e.x, e.y);
                 break;
             case Ev::PodLand:  // ... and it lands (its blast hurts what stands there): the squad's pod's own landing
                 sound(ev_[sPodSlam], at, 1);
@@ -948,14 +986,19 @@ void Game::note(const char* text, u32 hex, float seconds) {
 
 // What changed since the last tick that no event tells: a heal, the heavy run dry, a refill, a dash charge or the gadget back,
 // the Bubble spent, a hero bled out or extracted, the pay multiplier, a wave cleared, a RUSH gate open, a lamp lit; an enemy
-// healing, its bubble gone or back
+// healing, its bubble gone or back, its weak point open; the pod's fall before it lands; low health's heartbeat. Each with its
+// sound (pack S14) where one makes sense, and its look
 void Game::viewChanges() {
     Seen& s = seen_;
     const bool first = !s.set;
     s.set = true;
+    const u32 now = g_world.tickCount();
+    const i32 ticks = !first && now > s.tick ? i32(now - s.tick) : 0;  // (a co-op client sees a snapshot every few ticks)
+    const bool fight = g_world.phase() == Phase::Fight || g_world.phase() == Phase::Breather;
     for (int q = 0; q < players_; ++q) {
         const Player& p = g_world.player(q);
         const V3 at = simPos(p.x, p.y);
+        const bool mine = q == localSeat_;
         if (!first) {
             if (p.health > s.health[q] && p.state == PState::Standing && s.state[q] == int(PState::Standing)) {
                 pops_.heal[q] = 1;
@@ -968,45 +1011,80 @@ void Game::viewChanges() {
             if (s.active[q] == 1 && p.active == 0 && p.slots[1].ammo <= 0) {  // the heavy ran dry: back to the primary by itself
                 fx_.smoke(at + V3{0, 0, 1.1f}, 0.4f, 0.6f, {0, 0, 0.6f});
                 fx_.sparks(at + V3{0, 0, 1.1f}, 4, {0.7f, 0.7f, 0.7f}, 2.0f);
-                if (q == localSeat_) pops_.empty = 1.4f;
+                sound(ev_[sHeavyEmpty], at, mine ? 1.0f : 0.6f, q);
+                if (mine) pops_.empty = 1.4f;
             }
-            if (q == localSeat_) {
+            if (mine) {
                 if (p.slots[1].ammo > s.ammo[q]) pops_.ammo = 1;
                 if (p.scrap > s.scrap[q]) pops_.scrap = 1;
-                for (int k = s.dash[q]; k < p.dashCharges && k < 4; ++k) pops_.dash[k] = 1;
-                if (s.gadgetCd[q] > 0 && p.gadgetCd == 0) pops_.gadget = 1;
+                if (p.dashCharges > s.dash[q] && p.state == PState::Standing) {  // a dash charge back: a tick and a little ring at the feet
+                    for (int k = s.dash[q]; k < p.dashCharges && k < 4; ++k) pops_.dash[k] = 1;
+                    sound(ev_[sDashReady], at, 1);
+                    fx_.ring(at + V3{0, 0, 0.06f}, 1.1f, seat_[q] * 0.6f, 0.2f);
+                }
+                if (s.gadgetCd[q] > 0 && p.gadgetCd == 0) {  // the gadget back: its latch, a ring round the hero, a glint at the hand
+                    pops_.gadget = 1;
+                    sound(ev_[sGadgetReady], at, 1);
+                    if (p.state == PState::Standing) {
+                        const float a = angleRad(p.aim);
+                        fx_.ring(at + V3{0, 0, 0.08f}, 1.6f, seat_[q] * 0.7f, 0.3f);
+                        fx_.glow(at + V3{std::cos(a) * 0.4f, std::sin(a) * 0.4f, 1.2f}, 0.6f, seat_[q], 0.2f);
+                    }
+                }
             }
             if (s.bubble[q] > 0 && p.bubble == 0) {  // the Bubble's shell spent (or run out)
                 fx_.sparks(at + V3{0, 0, 0.9f}, 14, kBlue, 5.0f);
                 fx_.ring(at + V3{0, 0, 0.1f}, 2.2f, kBlue, 0.3f);
+                sound(ev_[sBubblePop], at, mine ? 1.0f : 0.6f);
             }
-            if (PState(s.state[q]) != p.state && p.state == PState::BledOut) {  // bled out: grey smoke where it lay
+            if (PState(s.state[q]) != p.state && p.state == PState::BledOut) {  // bled out: grey smoke where it lay, a fall into static
                 fx_.smoke(at + V3{0, 0, 0.5f}, 1.2f, 1.6f, {0, 0, 0.7f});
                 fx_.ring(at + V3{0, 0, 0.08f}, 3.0f, {0.35f, 0.35f, 0.35f}, 0.6f);
+                sound(ev_[sHeroOut], at, 1);
             }
             if (PState(s.state[q]) != p.state && p.state == PState::Extracted) {  // into the pod: green, up
                 fx_.ring(at + V3{0, 0, 0.08f}, 3.0f, kGreen * 0.7f, 0.5f);
                 for (int n = 0; n < 10; ++n)
                     fx_.glow(at + V3{rng_.range(-0.5f, 0.5f), rng_.range(-0.5f, 0.5f), rng_.range(0.2f, 2.0f)}, 0.5f, kGreen, 0.8f, V3{0, 0, rng_.range(3.0f, 6.0f)});
+                sound(ev_[sHeroExtract], at, mine ? 1.0f : 0.7f);
             }
+        }
+        // low health (a quarter left, standing, in the fight): a heartbeat about once a second; hud.cpp's red edge beats with it
+        if (mine && fight && p.state == PState::Standing && p.health * 4 < p.maxHealth) {
+            heartIn_ -= ticks;
+            if (heartIn_ <= 0) {
+                sound(ev_[sHeartbeat], at, 1);
+                heartIn_ = kTicksPerSecond * 19 / 20;
+                heartAt_ = time_;
+            }
+        } else if (mine) {
+            heartIn_ = 0;
         }
         s.health[q] = p.health, s.ammo[q] = p.slots[1].ammo, s.scrap[q] = p.scrap, s.bubble[q] = p.bubble;
         s.active[q] = p.active, s.dash[q] = p.dashCharges, s.gadgetCd[q] = p.gadgetCd, s.state[q] = int(p.state);
     }
-    // the pay multiplier: its pop and its bar's clock (the simulation's: a step lost each multiplierDecaySeconds without a Sweep)
+    // the pay multiplier: its pop and its bar's clock (the simulation's: a step lost each multiplierDecaySeconds without a Sweep);
+    // a step lost: two notes down
     const int m = g_world.multiplierStep();
     if (!first && m != s.mult) {
         pops_.mult = 1;
-        if (m < s.mult) pops_.multDrop = 1;
+        if (m < s.mult) pops_.multDrop = 1, sound(ev_[sMultDown], camTarget_, 1);
         pops_.multSince = 0;
-    } else if (!first && g_world.tickCount() > s.tick) {
-        pops_.multSince += float(g_world.tickCount() - s.tick) / float(kTicksPerSecond);
+    } else {
+        pops_.multSince += float(ticks) / float(kTicksPerSecond);
     }
     s.mult = m;
-    s.tick = g_world.tickCount();
+    s.tick = now;
     const int ph = int(g_world.phase());
-    if (!first && ph == int(Phase::Breather) && s.phase == int(Phase::Fight)) note("WAVE CLEAR", kAccent, 2.0f);
+    if (!first && ph == int(Phase::Breather) && s.phase == int(Phase::Fight)) note("WAVE CLEAR", kAccent, 2.0f), sound(ev_[sWaveClear], camTarget_, 1);
     s.phase = ph;
+    // LAST CALL, RUSH: 1.2 s before the pod lands, its fall: the shriek and a streak out of the sky onto its site
+    if (podLandTick_ && now + u32(kTicksPerSecond * 6 / 5) >= podLandTick_) {
+        const float left = maxv(0.2f, float(i32(podLandTick_ - now)) / float(kTicksPerSecond));
+        sound(ev_[sPodFall], podSite_, 1);
+        fx_.comet(podSite_ + V3{0, 0, 45.0f}, podSite_ + V3{0, 0, 0.6f}, left, {1.0f, 0.75f, 0.4f}, 2.2f);
+        podLandTick_ = 0;
+    }
     {  // RUSH: the gate open once its kills are in
         i32 gx, gy, need;
         int gi;
@@ -1019,13 +1097,14 @@ void Game::viewChanges() {
                 for (int n = 0; n < 10; ++n)
                     fx_.glow(simPos(gx, gy, 0.3f) + V3{rng_.range(-1.5f, 1.5f), rng_.range(-1.5f, 1.5f), 0}, 0.5f, kGreen, 0.9f, V3{0, 0, rng_.range(3.0f, 7.0f)});
                 note("GATE OPEN", 0x5BE36A, 1.6f);
+                sound(ev_[sGateOpen], camTarget_, 1);
             }
             s.gate = gi, s.gateOpen = open;
         } else {
             s.gate = -1, s.gateOpen = false;
         }
     }
-    if (g_world.contract().type == Mission::Blackout) {  // BLACKOUT: a lamp lit flares
+    if (g_world.contract().type == Mission::Blackout) {  // BLACKOUT: a lamp lit flares, its breaker and hum
         const ArenaDef& ar = g_world.arena();
         u32 lamps = 0;
         for (int l = 0; l < ar.lampCount && l < 8; ++l) lamps |= u32(g_world.lampLit(l)) << l;
@@ -1036,6 +1115,7 @@ void Game::viewChanges() {
                 fx_.light(c + V3{0, 0, 2.5f}, 3.0f, 2.5f, 10.0f, lampColor_, 0.4f);
                 for (int n = 0; n < 8; ++n)
                     fx_.glow(c + V3{rng_.range(-0.6f, 0.6f), rng_.range(-0.6f, 0.6f), 0.2f}, 0.45f, lampColor_, 0.8f, V3{0, 0, rng_.range(2.0f, 4.0f)});
+                sound(ev_[sLampOn], c, 1);
             }
         s.lamps = lamps;
     }
@@ -1043,8 +1123,11 @@ void Game::viewChanges() {
         const Enemy& e = g_world.enemy(i);
         if (e.state == EState::Dead || e.state == EState::Arriving) {
             s.eKind[i] = -1;
+            s.eWeak[i] = false;
             continue;
         }
+        const EnemyDef& d = g_content.enemies[e.kind];
+        const bool weak = (e.state == EState::Stunned && d.weakQ8 > 256) || (e.open > 0 && d.openTimesQ8 > 256);
         if (!first && s.eKind[i] == e.kind) {
             const V3 c = simPos(e.x, e.y);
             const float r = float(e.radius) / kOne, h = height(e);
@@ -1053,11 +1136,17 @@ void Game::viewChanges() {
             if (s.eBubble[i] > 0 && e.bubble <= 0) {  // Shielded: its bubble burst
                 fx_.sparks(c + V3{0, 0, h * 0.5f}, 16, kBlue, 6.0f);
                 fx_.ring(c + V3{0, 0, 0.1f}, r * 2.8f + 0.7f, kBlue, 0.3f);
+                sound(ev_[sBubblePop], c, 0.7f);
             } else if (s.eBubble[i] <= 0 && e.bubble > 0) {  // ... and back
                 fx_.ring(c + V3{0, 0, 0.1f}, r * 2.8f + 0.7f, kBlue * 0.8f, 0.4f);
             }
+            if (weak && !s.eWeak[i]) {  // its weak point just opened: a gold burst and the bell (the ring stays: enemyLooks)
+                fx_.ring(c + V3{0, 0, 0.1f}, r * 2.0f + 2.0f, kGold * 0.7f, 0.4f);
+                fx_.sparks(c + V3{0, 0, h}, 18, kGold, 6.0f);
+                sound(ev_[sWeakOpen], c, 1);
+            }
         }
-        s.eKind[i] = e.kind, s.eHealth[i] = e.health, s.eBubble[i] = e.bubble;
+        s.eKind[i] = e.kind, s.eHealth[i] = e.health, s.eBubble[i] = e.bubble, s.eWeak[i] = weak;
     }
 }
 
@@ -1322,6 +1411,7 @@ void Game::syncActors(float alpha, float dt) {
             if (g_world.contractTicks() > kTicksPerSecond) {
                 fx_.ring(simPos(p.x, p.y, 0.08f), 1.6f, col, 0.3f);
                 fx_.sparks(simPos(p.x, p.y, 0.5f), 6, col, 3.0f);
+                if (p.kind != PickKind::Crate && p.kind != PickKind::Salvage) sound(ev_[sPickupDrop], simPos(p.x, p.y), 1);  // (a crate: its slam)
             }
         }
         Actor& a = scene_.actor(pickupActor[i]);
@@ -1729,6 +1819,7 @@ void Game::drawZones() {
     // telegraphs, pools, grenades, walls, strikes, fields
     for (int i = 0; i < kMaxZones; ++i) {
         const Zone& z = g_world.zone(i);
+        if (z.kind != ZoneKind::Grenade && i < 128) grenadeDown_[i >> 5] &= ~(1u << (i & 31));  // (a grenade's clink: once a landing)
         if (z.kind == ZoneKind::None) continue;
         const V3 p = simPos(z.x, z.y, 0.05f);
         const float r = float(z.radius) / kOne;
@@ -1762,6 +1853,12 @@ void Game::drawZones() {
                 const V3 g = simPos(z.x, z.y, 0.3f + float(z.z) / kOne);
                 fx_.decal("glow", 0, g, 0.6f, 0, seat_[z.owner] * 6.0f, 1.0f, true);
                 if (z.z == 0 && z.vz == 0) {
+                    if (i < 128 && !((grenadeDown_[i >> 5] >> (i & 31)) & 1)) {  // come to rest: a clink, a little dust
+                        grenadeDown_[i >> 5] |= 1u << (i & 31);
+                        sound(ev_[sGrenadeClink], p, 1);
+                        fx_.smoke(p + V3{0, 0, 0.1f}, 0.3f, 0.5f, {0, 0, 0.4f});
+                        fx_.sparks(p + V3{0, 0, 0.15f}, 3, {1.0f, 0.85f, 0.6f}, 2.5f);
+                    }
                     const float fuse = 1.0f - float(z.health) / maxv(1.0f, float(g_content.gadgets[g_world.player(z.owner).gadget].fuseTicks));
                     fx_.decal("telegraph_disc", 0, p, r * 2 * fuse, 0, seat_[z.owner] * 1.5f, 0.35f, false);
                     fx_.decal("ring", 0, p, r * 2.05f, 0, seat_[z.owner] * 3.0f, 0.6f, true);
@@ -1882,6 +1979,7 @@ void Game::ambientSounds(float dt) {
     if (me.state == PState::Standing && run > 1.0f && stepClock_ > 1.1f / run) {
         stepClock_ = 0;
         sound(ev_[sStep], simPos(me.x, me.y), 0.4f);
+        fx_.smoke(simPos(me.x, me.y, 0.08f) + V3{rng_.range(-0.2f, 0.2f), rng_.range(-0.2f, 0.2f), 0}, 0.18f, 0.45f, {0, 0, 0.25f});  // a puff of dust
     }
     fauna_ += dt;
     if (fauna_ < 0.45f) return;
@@ -1898,7 +1996,13 @@ void Game::ambientSounds(float dt) {
         if (g_evw[en.kind].step >= 0 && (en.x != en.px || en.y != en.py) && d < best) best = d, stepper = i;
         if (g_evw[en.kind].idle >= 0 && rng_.rangei(0, ++seen) == 0) voice = i;
     }
-    if (stepper >= 0) sound(g_evw[g_world.enemy(stepper).kind].step, simPos(g_world.enemy(stepper).x, g_world.enemy(stepper).y), 0.9f);
+    if (stepper >= 0) {  // (a big one's step: dust round its feet)
+        const Enemy& st = g_world.enemy(stepper);
+        sound(g_evw[st.kind].step, simPos(st.x, st.y), 0.9f);
+        const float r = float(st.radius) / kOne;
+        for (int n = 0; n < 2; ++n)
+            fx_.smoke(simPos(st.x, st.y, 0.1f) + V3{rng_.range(-r, r), rng_.range(-r, r), 0}, 0.3f + r * 0.3f, 0.7f, {0, 0, 0.35f});
+    }
     if (voice >= 0 && rng_.f01() < 0.35f) sound(g_evw[g_world.enemy(voice).kind].idle, simPos(g_world.enemy(voice).x, g_world.enemy(voice).y), 0.6f);
 }
 

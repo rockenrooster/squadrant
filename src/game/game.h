@@ -340,7 +340,13 @@ private:
         u32 lamps = 0;
         int eKind[sim::kMaxEnemies] = {};
         i32 eHealth[sim::kMaxEnemies] = {}, eBubble[sim::kMaxEnemies] = {};
+        bool eWeak[sim::kMaxEnemies] = {};  // its weak point open (a boss stuck, a Geode open)
     } seen_;
+    u32 podLandTick_ = 0;  // LAST CALL, RUSH: the tick the pod lands (its fall's sound and streak start before)
+    V3 podSite_;
+    int heartIn_ = 0;      // low health: ticks to the next heartbeat; the HUD's edge beats with it
+    float heartAt_ = -10;
+    u32 grenadeDown_[4] = {};  // a grenade zone at rest (its clink played): bit a zone
     // the HUD's pulses (1 at the change, down to 0), per seat where a plate shows it
     struct Pops {
         float heal[4] = {}, shield[4] = {}, shieldBack[4] = {}, shown[4] = {1, 1, 1, 1};  // shown: the health bar's white trail

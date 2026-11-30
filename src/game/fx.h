@@ -41,6 +41,7 @@ public:
     void bolt(V3 a, V3 b, V3 color, bool lit = true);  // (an arc on a shocked enemy: no light of its own)
     void glow(V3 pos, float size, V3 color, float life, V3 vel = {});  // (a mote: drifting at vel)
     void flame(V3 pos, float size);  // a lick of fire going up (a burning enemy)
+    void comet(V3 from, V3 to, float seconds, V3 color, float size);  // a glow and its streak from `from` to `to` (a pod falling)
     void smoke(V3 pos, float size, float life, V3 vel);
     void casing(V3 pos, V3 dir);
     void ring(V3 pos, float radius, V3 color, float life);

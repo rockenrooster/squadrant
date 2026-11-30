@@ -3503,6 +3503,613 @@
      ]
     }
    ]
+  },
+  "weapon_swap": {
+   "bus": "gun",
+   "priority": 5,
+   "minGapMs": 0,
+   "layers": [
+    {
+     "files": [
+      "weapon_swap_1.wav",
+      "weapon_swap_2.wav"
+     ],
+     "gainDb": -6,
+     "delayMs": 0,
+     "pitch": [
+      0.97,
+      1.03
+     ],
+     "levelDb": [
+      -1,
+      1
+     ]
+    }
+   ],
+   "note": "a holster and a draw: a latch, the slide, the other latch"
+  },
+  "gadget_ready": {
+   "bus": "interface",
+   "priority": 6,
+   "minGapMs": 0,
+   "layers": [
+    {
+     "files": [
+      "gadget_ready.wav"
+     ],
+     "gainDb": -12,
+     "delayMs": 0,
+     "pitch": [
+      0.97,
+      1.03
+     ],
+     "levelDb": [
+      -1,
+      1
+     ]
+    }
+   ],
+   "note": "the gadget back: a latch and two quick notes up, quiet (every few seconds)"
+  },
+  "dash_ready": {
+   "bus": "interface",
+   "priority": 4,
+   "minGapMs": 0,
+   "layers": [
+    {
+     "files": [
+      "dash_ready.wav"
+     ],
+     "gainDb": -16,
+     "delayMs": 0,
+     "pitch": [
+      0.97,
+      1.03
+     ],
+     "levelDb": [
+      -1,
+      1
+     ]
+    }
+   ],
+   "note": "a dash charge back: a servo tick"
+  },
+  "heavy_empty": {
+   "bus": "gun",
+   "priority": 8,
+   "minGapMs": 0,
+   "layers": [
+    {
+     "files": [
+      "heavy_empty.wav"
+     ],
+     "gainDb": -5,
+     "delayMs": 0,
+     "pitch": [
+      0.97,
+      1.03
+     ],
+     "levelDb": [
+      -1,
+      1
+     ]
+    }
+   ],
+   "note": "the heavy run dry: click, clack, a hollow tunk"
+  },
+  "gate_open": {
+   "bus": "big",
+   "priority": 8,
+   "minGapMs": 0,
+   "layers": [
+    {
+     "files": [
+      "gate_open.wav"
+     ],
+     "gainDb": -4,
+     "delayMs": 0,
+     "pitch": [
+      0.97,
+      1.03
+     ],
+     "levelDb": [
+      -1,
+      1
+     ]
+    }
+   ],
+   "note": "RUSH: the gate unlatches, three brass notes up"
+  },
+  "gate_pass": {
+   "bus": "big",
+   "priority": 7,
+   "minGapMs": 0,
+   "layers": [
+    {
+     "files": [
+      "gate_pass.wav"
+     ],
+     "gainDb": -6,
+     "delayMs": 0,
+     "pitch": [
+      0.97,
+      1.03
+     ],
+     "levelDb": [
+      -1,
+      1
+     ]
+    }
+   ],
+   "note": "RUSH: a gate passed"
+  },
+  "lamp_on": {
+   "bus": "impact",
+   "priority": 8,
+   "minGapMs": 0,
+   "layers": [
+    {
+     "files": [
+      "lamp_on.wav"
+     ],
+     "gainDb": -4,
+     "delayMs": 0,
+     "pitch": [
+      0.97,
+      1.03
+     ],
+     "levelDb": [
+      -1,
+      1
+     ]
+    }
+   ],
+   "note": "BLACKOUT: a lamp lit: the breaker, the lamp flickering on, its hum"
+  },
+  "wave_clear": {
+   "bus": "big",
+   "priority": 7,
+   "minGapMs": 0,
+   "layers": [
+    {
+     "files": [
+      "wave_clear.wav"
+     ],
+     "gainDb": -6,
+     "delayMs": 0,
+     "pitch": [
+      0.97,
+      1.03
+     ],
+     "levelDb": [
+      -1,
+      1
+     ]
+    }
+   ],
+   "note": "a wave cleared: the open chord, rung soft"
+  },
+  "boss_arrive": {
+   "bus": "big",
+   "priority": 10,
+   "minGapMs": 0,
+   "layers": [
+    {
+     "files": [
+      "boss_arrive.wav"
+     ],
+     "gainDb": -2,
+     "delayMs": 0,
+     "pitch": [
+      0.97,
+      1.03
+     ],
+     "levelDb": [
+      -1,
+      1
+     ]
+    }
+   ],
+   "note": "a boss comes: low brass on E and B an octave down, the floor rumbling, metal scraping"
+  },
+  "mark_arrive": {
+   "bus": "big",
+   "priority": 7,
+   "minGapMs": 0,
+   "layers": [
+    {
+     "files": [
+      "mark_arrive.wav"
+     ],
+     "gainDb": -6,
+     "delayMs": 0,
+     "pitch": [
+      0.97,
+      1.03
+     ],
+     "levelDb": [
+      -1,
+      1
+     ]
+    }
+   ],
+   "note": "HUNT: a mark comes in: two pings"
+  },
+  "mark_down": {
+   "bus": "big",
+   "priority": 8,
+   "minGapMs": 0,
+   "layers": [
+    {
+     "files": [
+      "mark_down.wav"
+     ],
+     "gainDb": -5,
+     "delayMs": 0,
+     "pitch": [
+      0.97,
+      1.03
+     ],
+     "levelDb": [
+      -1,
+      1
+     ]
+    }
+   ],
+   "note": "HUNT: a mark down, NEST: a nest"
+  },
+  "pod_warn": {
+   "bus": "big",
+   "priority": 9,
+   "minGapMs": 0,
+   "layers": [
+    {
+     "files": [
+      "pod_warn.wav"
+     ],
+     "gainDb": -8,
+     "delayMs": 0,
+     "pitch": [
+      0.97,
+      1.03
+     ],
+     "levelDb": [
+      -1,
+      1
+     ]
+    }
+   ],
+   "note": "the pod is on its way: the radio, three times two notes a tritone apart"
+  },
+  "pickup_drop": {
+   "bus": "impact",
+   "priority": 4,
+   "minGapMs": 60,
+   "layers": [
+    {
+     "files": [
+      "pickup_drop_1.wav",
+      "pickup_drop_2.wav",
+      "pickup_drop_3.wav"
+     ],
+     "gainDb": -10,
+     "delayMs": 0,
+     "pitch": [
+      0.97,
+      1.03
+     ],
+     "levelDb": [
+      -1,
+      1
+     ]
+    }
+   ],
+   "note": "health, ammunition or a power-up dropped: a small bright ding as it lands"
+  },
+  "health_pack": {
+   "bus": "impact",
+   "priority": 7,
+   "minGapMs": 0,
+   "layers": [
+    {
+     "files": [
+      "health_pack.wav"
+     ],
+     "gainDb": -5,
+     "delayMs": 0,
+     "pitch": [
+      0.97,
+      1.03
+     ],
+     "levelDb": [
+      -1,
+      1
+     ]
+    }
+   ],
+   "note": "a health pack: a spray and two warm notes up"
+  },
+  "hero_out": {
+   "bus": "big",
+   "priority": 9,
+   "minGapMs": 0,
+   "layers": [
+    {
+     "files": [
+      "hero_out.wav"
+     ],
+     "gainDb": -4,
+     "delayMs": 0,
+     "pitch": [
+      0.97,
+      1.03
+     ],
+     "levelDb": [
+      -1,
+      1
+     ]
+    }
+   ],
+   "note": "a hero bled out: a long fall into static"
+  },
+  "hero_extract": {
+   "bus": "big",
+   "priority": 7,
+   "minGapMs": 0,
+   "layers": [
+    {
+     "files": [
+      "hero_extract.wav"
+     ],
+     "gainDb": -5,
+     "delayMs": 0,
+     "pitch": [
+      0.97,
+      1.03
+     ],
+     "levelDb": [
+      -1,
+      1
+     ]
+    }
+   ],
+   "note": "a hero into the pod: up and away"
+  },
+  "bubble_pop": {
+   "bus": "impact",
+   "priority": 7,
+   "minGapMs": 0,
+   "layers": [
+    {
+     "files": [
+      "bubble_pop_1.wav",
+      "bubble_pop_2.wav"
+     ],
+     "gainDb": -5,
+     "delayMs": 0,
+     "pitch": [
+      0.97,
+      1.03
+     ],
+     "levelDb": [
+      -1,
+      1
+     ]
+    }
+   ],
+   "note": "a bubble burst (the Bubble power-up spent, a Shielded enemy's broken): glass and a pop"
+  },
+  "ink_splat": {
+   "bus": "impact",
+   "priority": 8,
+   "minGapMs": 0,
+   "layers": [
+    {
+     "files": [
+      "ink_splat_1.wav",
+      "ink_splat_2.wav"
+     ],
+     "gainDb": -3,
+     "delayMs": 0,
+     "pitch": [
+      0.97,
+      1.03
+     ],
+     "levelDb": [
+      -1,
+      1
+     ]
+    }
+   ],
+   "note": "an Inker's glob on a hero"
+  },
+  "gun_vent": {
+   "bus": "gun",
+   "priority": 7,
+   "minGapMs": 0,
+   "layers": [
+    {
+     "files": [
+      "gun_vent.wav"
+     ],
+     "gainDb": -5,
+     "delayMs": 0,
+     "pitch": [
+      0.97,
+      1.03
+     ],
+     "levelDb": [
+      -1,
+      1
+     ]
+    }
+   ],
+   "note": "a burner overheated: the valve, steam"
+  },
+  "elite_arrive": {
+   "bus": "fauna",
+   "priority": 8,
+   "minGapMs": 0,
+   "layers": [
+    {
+     "files": [
+      "elite_arrive.wav"
+     ],
+     "gainDb": -4,
+     "delayMs": 0,
+     "pitch": [
+      0.97,
+      1.03
+     ],
+     "levelDb": [
+      -1,
+      1
+     ]
+    }
+   ],
+   "note": "an elite comes: a thud and a metal ring a tritone off the key"
+  },
+  "weak_open": {
+   "bus": "big",
+   "priority": 9,
+   "minGapMs": 0,
+   "layers": [
+    {
+     "files": [
+      "weak_open.wav"
+     ],
+     "gainDb": -4,
+     "delayMs": 0,
+     "pitch": [
+      0.97,
+      1.03
+     ],
+     "levelDb": [
+      -1,
+      1
+     ]
+    }
+   ],
+   "note": "a weak point open (a boss stuck, a Geode open): shoot it now"
+  },
+  "mult_down": {
+   "bus": "interface",
+   "priority": 5,
+   "minGapMs": 0,
+   "layers": [
+    {
+     "files": [
+      "mult_down.wav"
+     ],
+     "gainDb": -10,
+     "delayMs": 0,
+     "pitch": [
+      0.97,
+      1.03
+     ],
+     "levelDb": [
+      -1,
+      1
+     ]
+    }
+   ],
+   "note": "the pay multiplier loses a step: two notes down a fourth"
+  },
+  "heartbeat": {
+   "bus": "interface",
+   "priority": 6,
+   "minGapMs": 0,
+   "layers": [
+    {
+     "files": [
+      "heartbeat.wav"
+     ],
+     "gainDb": -8,
+     "delayMs": 0,
+     "pitch": [
+      0.97,
+      1.03
+     ],
+     "levelDb": [
+      -1,
+      1
+     ]
+    }
+   ],
+   "note": "low health: lub-dub, once a second while it lasts"
+  },
+  "hit_wall": {
+   "bus": "impact",
+   "priority": 2,
+   "minGapMs": 40,
+   "layers": [
+    {
+     "files": [
+      "hit_wall_1.wav",
+      "hit_wall_2.wav",
+      "hit_wall_3.wav"
+     ],
+     "gainDb": -14,
+     "delayMs": 0,
+     "pitch": [
+      0.97,
+      1.03
+     ],
+     "levelDb": [
+      -1,
+      1
+     ]
+    }
+   ],
+   "note": "your shot into a wall: dust and a tick"
+  },
+  "gadget_throw": {
+   "bus": "impact",
+   "priority": 5,
+   "minGapMs": 0,
+   "layers": [
+    {
+     "files": [
+      "gadget_throw.wav"
+     ],
+     "gainDb": -7,
+     "delayMs": 0,
+     "pitch": [
+      0.97,
+      1.03
+     ],
+     "levelDb": [
+      -1,
+      1
+     ]
+    }
+   ],
+   "note": "a grenade thrown: the pin, the whoosh"
+  },
+  "grenade_clink": {
+   "bus": "impact",
+   "priority": 5,
+   "minGapMs": 60,
+   "layers": [
+    {
+     "files": [
+      "grenade_clink_1.wav",
+      "grenade_clink_2.wav",
+      "grenade_clink_3.wav"
+     ],
+     "gainDb": -8,
+     "delayMs": 0,
+     "pitch": [
+      0.97,
+      1.03
+     ],
+     "levelDb": [
+      -1,
+      1
+     ]
+    }
+   ],
+   "note": "a grenade comes to rest"
   }
  }
 }

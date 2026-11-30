@@ -487,6 +487,7 @@ void Game::startWorld(const sim::WorldConfig& cfg, int localSeat, bool client) {
     resultsAt_ = -1;
     screen_ = Screen::Fight;
     resetView();
+    viewEvents();  // init's own events (Drop: the pod's fall): the first tick clears them before the view saw them
 }
 
 void Game::startContract(int contract, Run run) {
@@ -544,6 +545,7 @@ void Game::startContract(int contract, Run run) {
     resultsAt_ = -1;
     screen_ = Screen::Fight;
     resetView();
+    viewEvents();  // init's own events (Drop: the pod's fall): the first tick clears them before the view saw them
 }
 
 void Game::toScreen(Screen s) {

@@ -965,6 +965,108 @@ event('hz_thump', 'impact', [(variants('hz_thump', 3, lambda i: mix((body(i, 120
 event('hz_egg', 'impact', [(variants('hz_egg', 2, lambda i: mix((body(i, 140, 60, 40, 2.0), 0), (squelch(i, 1.4, 11150), n_of(8))), peak_db=-5), -3, 0)], priority=6)
 
 
+# ------------------------------------------------------------------ pack S14: feedback (2026-11-30, Opus as the planner)
+# The owner, after the visual feedback pass: "Need sounds yes and VFX to ones that make sense". The events that had no sound:
+# a swap, the gadget and a dash charge back, the heavy run dry, a vent, a throw and the grenade's landing, ink, the Bubble
+# bursting, a health pack's own (it borrowed the interface's confirm), a drop, the mission's moments (a mark in and down, a
+# gate passed and open, a lamp lit, a wave clear, the pod coming, a boss), an elite arriving, a weak point open, the
+# multiplier losing a step, a hero bled out or extracted, low health, shots into walls. Good news stays in E minor with the
+# quadrant chord and the stings; warnings are tones a tritone or a fourth apart; machines are mech and noise.
+def slide(n, lo, hi, seed, shape=0.5):
+    """noise in a band that swells and dies away (a draw, a whoosh, a spray)"""
+    return noise(n, seed, lo, hi) * np.sin(np.pi * np.linspace(0, 1, n) ** shape) ** 2
+
+
+def horn(ms, f, hold=0.6):
+    """a brass-like note: four harmonics through a soft clip, 25 ms in, held, then down"""
+    n = n_of(ms)
+    t = t_of(n)
+    x = sum(a * np.sin(2 * np.pi * f * k * t) for k, a in ((1, 1.0), (2, 0.5), (3, 0.3), (4, 0.15)))
+    env = np.minimum(1, t / 0.025 + 0.05) * np.clip((n / SR - t) / (ms / 1000 * (1 - hold)), 0, 1)
+    return (np.tanh(1.8 * x) * env).view(Snd)
+
+
+def radio(x):
+    return np.tanh(2.0 * filt(x, 'bandpass', [350, 3000]))
+
+
+event('weapon_swap', 'gun', [(variants('weapon_swap', 2, lambda i: mix((mech(i, 1700, 10, 14000), 0), (slide(n_of(110), 1500, 7000, 14001 + i), n_of(5)),
+                                                                        (mech(i + 2, 2300, 8, 14002), n_of(105)), (body(i, 190, 110, 12, 1.4) * 0.5, n_of(105))), peak_db=-7), -6, 0)],
+      priority=5, note='a holster and a draw: a latch, the slide, the other latch')
+event('gadget_ready', 'interface', [([save('gadget_ready', mix((mech(0, 1250, 10, 14010) * 0.7, 0), (arp([B * 2, E * 4], 50, 55) * 0.6, n_of(15))), peak_db=-10)], -12, 0)],
+      priority=6, note='the gadget back: a latch and two quick notes up, quiet (every few seconds)')
+event('dash_ready', 'interface', [([save('dash_ready', ring(n_of(90), [B * 4, B * 6], [14, 8], 3) + crack(0, 1.0, 4000, 11000, 14020)[:n_of(90)] * 0.3, peak_db=-12)], -16, 0)],
+      priority=4, note='a dash charge back: a servo tick')
+event('heavy_empty', 'gun', [([save('heavy_empty', mix((mech(0, 950, 7, 14030), 0), (mech(1, 760, 9, 14031), n_of(75)), (body(0, 150, 95, 22, 1.2) * 0.35, n_of(75)),
+                                                      (ring(n_of(260), [220, 410], [45, 28], 2) * 0.35, n_of(80))), peak_db=-7)], -5, 0)],
+      priority=8, note='the heavy run dry: click, clack, a hollow tunk')
+event('gate_open', 'big', [([save('gate_open', mix((body(0, 110, 50, 60, 2.2), 0), (mech(0, 420, 40, 14040) * 0.8, 0), (horn(260, B) * 0.5, n_of(60)),
+                                                  (horn(260, E * 2) * 0.5, n_of(150)), (horn(700, G * 2) * 0.55, n_of(240))), peak_db=-5)], -4, 0)],
+      priority=8, note='RUSH: the gate unlatches, three brass notes up')
+event('gate_pass', 'big', [([save('gate_pass', mix((arp([E * 2, B * 2], 70, 100), 0), (slide(n_of(300), 800, 6000, 14050, 0.4) * 0.3, 0)), peak_db=-7)], -6, 0)],
+      priority=7, note='RUSH: a gate passed')
+_n = n_of(900)
+_hum = filt(signal.square(2 * np.pi * 100 * t_of(_n), 0.5), 'bandpass', [180, 2400]) * np.minimum(1, t_of(_n) / 0.25) * np.exp(-np.maximum(0, t_of(_n) - 0.25) / 0.45)
+_flick = clicks(_n, [0.06, 0.11, 0.19], lambda k: noise(n_of(10), 14070 + k, 2000, 9000) * decay(n_of(10), 2.0) * 0.5)
+event('lamp_on', 'impact', [([save('lamp_on', mix((body(0, 130, 60, 45, 2.0), 0), (mech(0, 520, 25, 14071) * 0.9, 0), (_hum * 0.45, n_of(40)), (_flick, 0)), peak_db=-5)], -4, 0)],
+      priority=8, note='BLACKOUT: a lamp lit: the breaker, the lamp flickering on, its hum')
+_wc = sum(ring(n_of(1500), [f, f * 2, f * 3], [700, 380, 200], j + 20) for j, f in enumerate((E, B, E * 2, G * 2)))
+event('wave_clear', 'big', [([save('wave_clear', _wc * np.minimum(1, t_of(n_of(1500)) / 0.012 + 0.2), peak_db=-7)], -6, 0)],
+      priority=7, note='a wave cleared: the open chord, rung soft')
+_n = n_of(2400)
+_t = t_of(_n)
+_brass = np.tanh(2.5 * (signal.sawtooth(2 * np.pi * 41.2 * _t) + 0.8 * signal.sawtooth(2 * np.pi * 61.74 * _t + 1.0) + 0.5 * signal.sawtooth(2 * np.pi * 82.4 * _t + 2.0)))
+_brass = filt(_brass, 'lowpass', 900) * np.minimum(1, _t / 0.04 + 0.05) * np.exp(-_t / 0.9)
+event('boss_arrive', 'big', [([save('boss_arrive', mix((_brass, 0), (noise(_n, 14090, 30, 180) * np.exp(-_t / 1.2) * 1.2, 0), (slide(n_of(700), 1800, 6000, 14091, 0.3) * 0.18, n_of(120)),
+                                                      (np.tanh(2 * sweep(n_of(900), 80, 30, 2.5) * decay(n_of(900), 400, 5.0)), 0)), peak_db=-4)], -2, 0)],
+      priority=10, note='a boss comes: low brass on E and B an octave down, the floor rumbling, metal scraping')
+event('mark_arrive', 'big', [([save('mark_arrive', mix((ring(n_of(600), [E * 4, E * 8], [150, 60], 1), 0), (ring(n_of(600), [B * 4, B * 8], [180, 70], 2) * 0.8, n_of(140)),
+                                                      (crack(0, 1.0, 3000, 9000, 14100) * 0.4, 0)), peak_db=-8)], -6, 0)],
+      priority=7, note='HUNT: a mark comes in: two pings')
+event('mark_down', 'big', [([save('mark_down', arp([E * 2, G * 2, B * 2, E * 4], 55, 130), peak_db=-6)], -5, 0)], priority=8, note='HUNT: a mark down, NEST: a nest')
+_pw = mix(*[(beep(110, 880 if k % 2 == 0 else 622.25), n_of(130 * k)) for k in range(6)])
+event('pod_warn', 'big', [([save('pod_warn', radio(_pw + noise(len(_pw), 14120, 1000, 4000) * 0.08), peak_db=-6)], -8, 0)],
+      priority=9, note='the pod is on its way: the radio, three times two notes a tritone apart')
+event('pickup_drop', 'impact', [(variants('pickup_drop', 3, lambda i: ring(n_of(220), [B * 4 * (1 + 0.03 * i), B * 6, E * 8], [40, 25, 12], i) * 0.6
+                                          + body(i, 200, 120, 18, 1.2)[:n_of(220)] * 0.4, peak_db=-10), -10, 0)], priority=4, gap_ms=60,
+      note='health, ammunition or a power-up dropped: a small bright ding as it lands')
+event('health_pack', 'impact', [([save('health_pack', mix((slide(n_of(160), 2500, 9000, 14130, 0.4) * 0.5, 0), (arp([G, B], 70, 120) * 0.9, n_of(20)),
+                                                          (body(0, 180, 120, 20, 1.2) * 0.3, 0)), peak_db=-6)], -5, 0)],
+      priority=7, note='a health pack: a spray and two warm notes up')
+event('hero_out', 'big', [([save('hero_out', sweep(n_of(1400), 520, 70, 1.5) * np.linspace(1, 0, n_of(1400)) ** 1.2 * 0.8
+                                 + noise(n_of(1400), 14150, 800, 5000) * np.linspace(0.6, 0, n_of(1400)) * 0.2, peak_db=-6)], -4, 0)],
+      priority=9, note='a hero bled out: a long fall into static')
+_n = n_of(850)
+event('hero_extract', 'big', [([save('hero_extract', mix((np.sin(2 * np.pi * np.cumsum(np.geomspace(220, 1760, _n)) / SR) * arch(_n, 0.3, 1.0) * 0.6, 0),
+                                                        (slide(_n, 2000, 10000, 14160, 0.3) * 0.35, 0), (ring(n_of(500), [E * 4, B * 4], [160, 90], 5) * 0.4, n_of(600))), peak_db=-6)], -5, 0)],
+      priority=7, note='a hero into the pod: up and away')
+event('bubble_pop', 'impact', [(variants('bubble_pop', 2, lambda i: mix((crack(i, 1.5, 2500, 11000, 14170), 0), (ring(n_of(240), [1760 + 120 * i, 2637, 3951], [45, 30, 18], i), 0),
+                                                                        (sweep(n_of(150), 1400, 500, 5.0) * decay(n_of(150), 40) * 0.4, n_of(5))), peak_db=-6), -5, 0)],
+      priority=7, note='a bubble burst (the Bubble power-up spent, a Shielded enemy\'s broken): glass and a pop')
+event('ink_splat', 'impact', [(variants('ink_splat', 2, lambda i: mix((squelch(i, 1.4, 14180), 0), (noise(n_of(200), 14181 + i, 200, 2500) * decay(n_of(200), 35), 0)), peak_db=-5), -3, 0)],
+      priority=8, note='an Inker\'s glob on a hero')
+_n = n_of(700)
+event('gun_vent', 'gun', [([save('gun_vent', mix((mech(0, 1900, 6, 14190), 0), (noise(_n, 14191, 1500, 10000) * arch(_n, 0.15, 1.2) * (0.85 + 0.15 * np.sin(2 * np.pi * 37 * t_of(_n))), n_of(10))),
+                                peak_db=-6)], -5, 0)], priority=7, note='a burner overheated: the valve, steam')
+event('elite_arrive', 'fauna', [([save('elite_arrive', mix((body(0, 120, 45, 70, 2.4), 0), (ring(n_of(900), [622.25, 932.33, 1244.5, 1864.66], [300, 220, 150, 90], 7) * 0.7, n_of(10)),
+                                                          (slide(n_of(300), 3000, 9000, 14200, 0.2) * 0.3, 0)), peak_db=-5)], -4, 0)],
+      priority=8, note='an elite comes: a thud and a metal ring a tritone off the key')
+event('weak_open', 'big', [([save('weak_open', mix((arp([B * 2, E * 4, B * 4], 45, 140), 0), (slide(n_of(500), 4000, 11000, 14210, 0.3) * 0.25, 0)), peak_db=-6)], -4, 0)],
+      priority=9, note='a weak point open (a boss stuck, a Geode open): shoot it now')
+event('mult_down', 'interface', [([save('mult_down', mix((beep(70, B * 2), 0), (beep(90, Fs * 2), n_of(80))) * 0.8, peak_db=-11)], -10, 0)],
+      priority=5, note='the pay multiplier loses a step: two notes down a fourth')
+event('heartbeat', 'interface', [([save('heartbeat', mix((filt(body(0, 62, 38, 45, 2.2), 'lowpass', 300), 0), (filt(body(1, 55, 34, 40, 2.0), 'lowpass', 300) * 0.75, n_of(190))),
+                                  peak_db=-6)], -8, 0)], priority=6, note='low health: lub-dub, once a second while it lasts')
+event('hit_wall', 'impact', [(variants('hit_wall', 3, lambda i: crack(i, 2.5, 700, 6000, 14240) * 0.8 + noise(n_of(80), 14245 + i, 150, 1500) * decay(n_of(80), 12) * 0.6
+                                       + ring(n_of(80), [2800 + 450 * i, 4100], [12, 7], i) * 0.25, peak_db=-10), -14, 0)], priority=2, gap_ms=40,
+      note='your shot into a wall: dust and a tick')
+event('gadget_throw', 'impact', [([save('gadget_throw', mix((mech(0, 2700, 5, 14250) * 0.8, 0), (slide(n_of(220), 700, 5000, 14251, 0.5) * 0.8, n_of(25))), peak_db=-7)], -7, 0)],
+      priority=5, note='a grenade thrown: the pin, the whoosh')
+event('grenade_clink', 'impact', [(variants('grenade_clink', 3, lambda i: ring(n_of(160), [1850 + 210 * i, 3080 + 150 * i, 4620], [28, 16, 9], i) * 0.8
+                                            + body(i, 260, 160, 10, 1.2)[:n_of(160)] * 0.3 + crack(i, 1.0, 3000, 10000, 14260)[:n_of(160)] * 0.4, peak_db=-9), -8, 0)],
+      priority=5, gap_ms=60, note='a grenade comes to rest')
+
+
 # ------------------------------------------------------------------ checks on whole events, and the table
 def composite(name):
     parts = []

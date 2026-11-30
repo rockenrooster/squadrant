@@ -243,6 +243,23 @@ void Fx::flame(V3 pos, float size) {
     }
 }
 
+void Fx::comet(V3 from, V3 to, float seconds, V3 color, float size) {
+    const float len = length(to - from);
+    if (len < 1e-3f || seconds <= 0) return;
+    if (Particle* p = spawn()) {
+        p->pos = from;
+        p->vel = (to - from) * (1.0f / seconds);  // (no drag: it arrives on time)
+        p->life = seconds;
+        p->size = size;
+        p->sprite = u8(sGlow_);
+        p->kind = u8(FxKind::Billboard);
+        p->frame = 0;
+        p->additive = true;
+        p->color = color * look_.addGain;
+    }
+    tracer(from, to, color * 0.6f, len / seconds);
+}
+
 void Fx::glow(V3 pos, float size, V3 color, float life, V3 vel) {
     if (Particle* p = spawn()) {
         p->pos = pos;

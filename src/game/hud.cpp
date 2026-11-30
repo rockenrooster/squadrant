@@ -386,9 +386,10 @@ void Game::drawHud() {
         st.top = st.bottom = hexLinear(kDangerHex);
         font.draw(hudLines_, float(L.w) * 0.5f, float(L.h) * 0.62f, st, me.claimTimer > 0 ? "CLAIM" : "DOWN", TextAlign::Center);
     }
-    // low health (a quarter left): the screen's edge beats red, slowly (steady with REDUCE FLASHING)
+    // low health (a quarter left): the screen's edge beats red with the heartbeat (view.cpp viewChanges; steady with REDUCE
+    // FLASHING)
     if (me.state == PState::Standing && me.health * 4 < me.maxHealth && hurtEdge_ <= 0) {
-        const float k = args_.reduceFlashing ? 0.6f : 0.5f + 0.5f * std::sin(time_ * 5.0f);
+        const float k = args_.reduceFlashing ? 0.6f : 0.35f + 0.65f * std::exp(-maxv(0.0f, time_ - heartAt_) * 5.0f);
         const u8 a = u8(55.0f * k);
         const float e = L.px(14);
         uiBatch_.rect(float(L.w) * 0.5f, e * 0.5f, float(L.w), e, 0, rgba(kDangerHex, a));
