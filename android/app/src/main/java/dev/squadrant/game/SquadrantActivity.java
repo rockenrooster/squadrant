@@ -2,6 +2,7 @@ package dev.squadrant.game;
 
 import android.app.Activity;
 import android.content.Context;
+import android.content.pm.ActivityInfo;
 import android.content.pm.PackageManager;
 import android.net.wifi.WifiManager;
 import android.media.AudioAttributes;
@@ -52,6 +53,15 @@ public class SquadrantActivity extends SDLActivity {
         hideSystemBars();
         chooseDisplayMode();
         ApkUpdater.cleanup(this);  // RAVEFORM's updater: the last attempt's download goes
+    }
+
+    @Override
+    protected void onResume() {
+        super.onResume();
+        if (ApkUpdater.turned) {  // back from Android's installer without updating: landscape again
+            ApkUpdater.turned = false;
+            setRequestedOrientation(ActivityInfo.SCREEN_ORIENTATION_SENSOR_LANDSCAPE);
+        }
     }
 
     @Override

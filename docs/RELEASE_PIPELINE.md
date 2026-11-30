@@ -62,7 +62,7 @@ the first GitHub build needs that copy uninstalled first. To test beside a GitHu
 
 ## The updater
 
-RAVEFORM's in-app updater (`ApkUpdater.java`, `ApkInstallReceiver.java`).
+RAVEFORM's in-app updater (`ApkUpdater.java`, `ApkFileProvider.java`).
 
 - The workflow sets `SQ_BUILD_NUMBER` (the commit count); `build.gradle` passes it to CMake; `build_stamp.h` carries it.
   A local build has 0 and never asks.
@@ -72,9 +72,20 @@ RAVEFORM's in-app updater (`ApkUpdater.java`, `ApkInstallReceiver.java`).
   native code. Nothing else is sent; no answer means no pill.
 - While that number is higher, the title shows a gold `UPDATE: BUILD <n>` pill, top right. Tapping it: Android's
   "Install unknown apps" the first time; then the APK downloads into the cache (`DOWNLOADING 42%`), is checked (size, the
-  SHA-256 file, same package, higher `versionCode`, same signing key) and goes to Android's installer. A failed check is a
+  SHA-256 file, same package, higher `versionCode`, same signing key) and opens in Android's installer (an `ApkFileProvider` link: "update this app?", then "App installed" with Done and Open). A failed check is a
   Toast and nothing installed.
-- `REQUEST_INSTALL_PACKAGES` and the receiver live in `android/app/src/github/AndroidManifest.xml`, merged only into a
+- **Open, not a restart by itself** (owner, 2026-11-30: "the android updater doesn't seem to successfully re-launch the
+  app after an update"; KITTEN SNACKS' fix ada69ac). Android closes the app to replace it and does not let it open
+  itself afterwards: the old `PackageInstaller` session's success broadcast, `MY_PACKAGE_REPLACED` and an activity link
+  were all refused as background activity starts (API 35). The installer's own screen outlives the app and ends on
+  "App installed", whose Open brings the updated game back. A cancel there leaves the UPDATE button free again.
+- **The turn first.** SQUADRANT is landscape and a phone's home screen is not: when Android closed the game the screen
+  turned, the installer's "Installing" page restarted and said "App not installed" (the update in fact installed, no
+  Open). So the game takes the home screen's orientation (`SCREEN_ORIENTATION_BEHIND`) a second before the installer
+  opens, and `SquadrantActivity.onResume` turns it back to landscape after a cancel. Tested on the emulator
+  (2026-11-30): a build 65 with the release key updated itself to GitHub's build-66, "App installed", Open, build 66 in
+  landscape; a cancel brought the game back in landscape.
+- `REQUEST_INSTALL_PACKAGES` and the provider live in `android/app/src/github/AndroidManifest.xml`, merged only into a
   release built with a build number.
 - `--picture screen_title_update` shows the pill as if GitHub had build 999.
 - Tested end to end on the emulator (`Squadrant_API35`, 2026-11-28): a build 59 signed with the release key (built here with `SQ_BUILD_NUMBER=59` and the key's environment, as the workflow does) showed `UPDATE: BUILD 60`; the tap opened "Install unknown apps" once, then `DOWNLOADING 100%`, the checks passed and Android's installer updated it to versionCode 60; GitHub's build-60 then updated itself to build-61 the same way. Builds up to 59 were signed with a key of their own run: the same-key check refuses them an update to 60 or later, so such a copy is uninstalled once.

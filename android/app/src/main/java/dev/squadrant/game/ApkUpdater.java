@@ -1,11 +1,11 @@
 package dev.squadrant.game;
 
 import android.app.Activity;
-import android.app.PendingIntent;
+import android.content.ActivityNotFoundException;
 import android.content.Context;
+import android.content.pm.ActivityInfo;
 import android.content.Intent;
 import android.content.pm.PackageInfo;
-import android.content.pm.PackageInstaller;
 import android.content.pm.PackageManager;
 import android.content.pm.Signature;
 import android.net.Uri;
@@ -32,8 +32,14 @@ import java.util.Set;
 
 /**
  * The in-app updater (2026-11-21; Trueform's, docs/in-app-updater.md in that project): downloads the latest GitHub release's
- * APK, checks it (size, SHA-256, same app, same signing key, newer version code) and hands it to Android's installer, which
+ * APK, checks it (size, SHA-256, same app, same signing key, newer version code) and opens it in Android's installer, which
  * asks the user to confirm. No browser, no storage permission.
+ *
+ * The installer's own screen, not a PackageInstaller session (owner, 2026-11-30: "the android updater doesn't seem to
+ * successfully re-launch the app after an update"; KITTEN SNACKS' fix, ada69ac): Android closes the app to replace it
+ * and does not let an app open itself afterwards (the session's success broadcast, MY_PACKAGE_REPLACED and an activity
+ * link were all blocked as background activity starts, API 35). The installer's screen stays, and its last page, "App
+ * installed", has an Open button that brings the game straight back.
  */
 public final class ApkUpdater {
     public interface Listener {
@@ -47,6 +53,8 @@ public final class ApkUpdater {
     private static volatile boolean busy;
     private static volatile Listener listener;
     private static volatile Context appContext;
+    /** The game turned to the home screen's orientation for the installer; SquadrantActivity.onResume turns it back. */
+    static volatile boolean turned;
 
     /** repo "owner/name"; asset "game.apk" (its checksum is "game.apk.sha256" in the same release). */
     public static void downloadAndInstall(Activity activity, String repo, String asset, Listener l) {
@@ -85,7 +93,25 @@ public final class ApkUpdater {
                 if (!sha256(apk).equals(want)) throw new IOException("the checksum does not match");
                 String why = verify(app, apk);
                 if (why != null) throw new IOException(why);
-                install(app, apk);   // the installer's dialog follows through ApkInstallReceiver
+                // Android's installer takes it from here (the update button is free again, should the player cancel)
+                // The game is landscape and the home screen usually is not: when Android closes the game to replace
+                // it, the screen turns, the installer's "Installing" page restarts and reports "App not installed"
+                // (with the update in fact installed, and no Open; emulator, API 35). So the game takes the home
+                // screen's orientation first (BEHIND), and the installer opens once the turn is done.
+                MAIN.post(() -> {
+                    turned = true;
+                    activity.setRequestedOrientation(ActivityInfo.SCREEN_ORIENTATION_BEHIND);
+                });
+                MAIN.postDelayed(() -> {   // ponytail: a fixed wait for the turn; wait on onConfigurationChanged if 1 s is short
+                    try {
+                        openInstaller(app, apk);
+                        l.onProgress(-1f);
+                    } catch (ActivityNotFoundException e) {
+                        activity.setRequestedOrientation(ActivityInfo.SCREEN_ORIENTATION_SENSOR_LANDSCAPE);
+                        turned = false;
+                        failed("no installer on this phone");
+                    }
+                }, 1000);
             } catch (Exception e) {
                 apk.delete();
                 failed(e.getMessage() != null ? e.getMessage() : e.getClass().getSimpleName());
@@ -102,7 +128,7 @@ public final class ApkUpdater {
         if (old != null) for (File f : old) f.delete();
     }
 
-    /** Also called by ApkInstallReceiver when the installer gives up. */
+    /** The download or its checks failed: the listener hears it, or a Toast says it. */
     static void failed(String reason) {
         MAIN.post(() -> {
             Listener l = listener;
@@ -137,22 +163,11 @@ public final class ApkUpdater {
         return out;
     }
 
-    private static void install(Context c, File apk) throws IOException {
-        PackageInstaller installer = c.getPackageManager().getPackageInstaller();
-        PackageInstaller.SessionParams params = new PackageInstaller.SessionParams(PackageInstaller.SessionParams.MODE_FULL_INSTALL);
-        params.setAppPackageName(c.getPackageName());
-        if (Build.VERSION.SDK_INT >= 31) params.setRequireUserAction(PackageInstaller.SessionParams.USER_ACTION_REQUIRED);
-        int id = installer.createSession(params);
-        try (PackageInstaller.Session session = installer.openSession(id)) {
-            try (OutputStream out = session.openWrite("update.apk", 0, apk.length()); InputStream in = new FileInputStream(apk)) {
-                byte[] buf = new byte[64 * 1024];
-                for (int n; (n = in.read(buf)) > 0; ) out.write(buf, 0, n);
-                session.fsync(out);
-            }
-            int flags = PendingIntent.FLAG_UPDATE_CURRENT | (Build.VERSION.SDK_INT >= 31 ? PendingIntent.FLAG_MUTABLE : 0);
-            PendingIntent done = PendingIntent.getBroadcast(c, id, new Intent(c, ApkInstallReceiver.class), flags);
-            session.commit(done.getIntentSender());
-        }
+    /** Opens the checked APK in Android's installer ("update this app?", then "App installed" with Open). */
+    private static void openInstaller(Context c, File apk) {
+        c.startActivity(new Intent(Intent.ACTION_VIEW)
+                .setDataAndType(ApkFileProvider.uri(c.getPackageName(), apk), ApkFileProvider.MIME)
+                .addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION | Intent.FLAG_ACTIVITY_NEW_TASK));
     }
 
     private static HttpURLConnection open(String url) throws IOException {
