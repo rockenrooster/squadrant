@@ -1,4 +1,29 @@
-# SQUADRANT
+<h1 align="center">SQUADRANT</h1>
+
+<p align="center">
+  <b>Lift with your legs. Shoot with your arms.</b><br>
+  A top-down twin-stick co-op arena shooter for Android and the browser, for one to four players.
+</p>
+
+<p align="center">
+  <a href="https://rockenrooster.github.io/squadrant/"><img src="https://img.shields.io/badge/Play-in%20your%20browser-f5c518?style=for-the-badge&logo=googlechrome&logoColor=black" alt="Play in your browser" height="40"></a>
+  &nbsp;
+  <a href="https://github.com/rockenrooster/squadrant/releases/latest/download/squadrant.apk"><img src="https://img.shields.io/badge/Download-Android%20APK-ff7a2f?style=for-the-badge&logo=android&logoColor=white" alt="Download the Android APK" height="40"></a>
+</p>
+
+<p align="center">
+  <a href="https://github.com/rockenrooster/squadrant/releases/latest"><img src="https://img.shields.io/github/v/release/rockenrooster/squadrant?label=latest%20build&color=f5c518" alt="Latest build"></a>
+  <img src="https://img.shields.io/badge/Android-10%2B-3ddc84" alt="Android 10 or later">
+</p>
+
+<p align="center">
+  <img src="docs/images/title.jpg" width="860" alt="The SQUADRANT title screen: PLAY, QUIT, CO-OP, CREW, LOCKER and SETTINGS over an alien jungle">
+</p>
+
+<p align="center">
+  <img src="docs/images/first-drop.jpg" width="49%" alt="The first drop: LEFT THUMB MOVES. RIGHT THUMB SHOOTS., with the DASH, GADGET, SWAP and OVERTIME buttons">
+  <img src="docs/images/desert.jpg" width="49%" alt="A desert world: the mercenary fighting between fallen pillars, with the kill count and pay multiplier top right">
+</p>
 
 A top-down twin-stick co-op arena shooter for Android and the browser, for one to four players (`docs/PLAN.md` 1). One
 thumb moves, the other aims and fires. The mercenaries of *Squadrant Clearance Co.* drop onto alien worlds on contract,
